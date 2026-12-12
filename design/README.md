@@ -1,58 +1,39 @@
 # AntiScam UTH — Mobile UI
 
-[Chạy prototype từ màn hình logo](https://www.figma.com/proto/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?page-id=6-2&node-id=107-684&starting-point-node-id=107%3A684) · [Mở trang thiết kế trong Figma](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=6-2)
+42 màn hình Android xuất từ thiết kế Figma hiện tại. Mỗi ảnh có kích thước 390 × 780 px.
 
-## Mở ứng dụng và tài khoản
+Màn quét QR có hai kết quả mẫu: QR đã bị tố cáo hiển thị nguy cơ lừa đảo; QR chưa có tố cáo hiển thị trạng thái an toàn kèm nhắc xác minh người nhận.
 
-| [Mở app](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=107-684) | [Đăng nhập](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=107-699) | [Đăng ký](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=107-731) |
+## Màn 01–12
+
+|  |  |  |
 | --- | --- | --- |
-| ![Logo khi mở app](images/splash.png) | ![Màn hình đăng nhập](images/login.png) | ![Màn hình đăng ký](images/register.png) |
+| **01 · Kiểm tra**<br><img src="screens/01.png" alt="Màn 01 Kiểm tra" width="240"> | **02 · Nội dung đã dán**<br><img src="screens/02.png" alt="Màn 02 Nội dung đã dán" width="240"> | **03 · Nguy cơ cao**<br><img src="screens/03.png" alt="Màn 03 Nguy cơ cao" width="240"> |
+| **04 · Xem trước cảnh báo**<br><img src="screens/04.png" alt="Màn 04 Xem trước cảnh báo" width="240"> | **05 · Hộp thư cảnh báo**<br><img src="screens/05.png" alt="Màn 05 Hộp thư cảnh báo" width="240"> | **06 · Lịch sử hồ sơ**<br><img src="screens/06.png" alt="Màn 06 Lịch sử hồ sơ" width="240"> |
+| **07 · Cài đặt**<br><img src="screens/07.png" alt="Màn 07 Cài đặt" width="240"> | **08 · Bảo vệ SMS**<br><img src="screens/08.png" alt="Màn 08 Bảo vệ SMS" width="240"> | **09 · Xác nhận mã QR**<br><img src="screens/09.png" alt="Màn 09 Xác nhận mã QR" width="240"> |
+| **10 · Cần thận trọng**<br><img src="screens/10.png" alt="Màn 10 Cần thận trọng" width="240"> | **11 · Chưa đủ dữ kiện**<br><img src="screens/11.png" alt="Màn 11 Chưa đủ dữ kiện" width="240"> | **12 · Chưa thấy dấu hiệu**<br><img src="screens/12.png" alt="Màn 12 Chưa thấy dấu hiệu" width="240"> |
 
-Logo chuyển sang Đăng nhập sau 1,2 giây. Chọn **Tạo tài khoản** để mở Đăng ký. Hai nút **Đăng nhập** và **Đăng ký** mô phỏng thao tác thành công và dẫn đến màn **Kiểm tra**. Các nút dùng component V2 với trạng thái nhấn 90 ms và chuyển màn 280 ms.
+## Màn 13–24
 
-## Quyền SMS
+|  |  |  |
+| --- | --- | --- |
+| **13 · Bổ sung vào hồ sơ**<br><img src="screens/13.png" alt="Màn 13 Bổ sung vào hồ sơ" width="240"> | **14 · Kết quả tổng hợp**<br><img src="screens/14.png" alt="Màn 14 Kết quả tổng hợp" width="240"> | **15 · Chọn ứng dụng**<br><img src="screens/15.png" alt="Màn 15 Chọn ứng dụng" width="240"> |
+| **16 · Quyền SMS**<br><img src="screens/16.png" alt="Màn 16 Quyền SMS" width="240"> | **17 · Bắt đầu**<br><img src="screens/17.png" alt="Màn 17 Bắt đầu" width="240"> | **18 · Cách kiểm tra**<br><img src="screens/18.png" alt="Màn 18 Cách kiểm tra" width="240"> |
+| **19 · Bản tin**<br><img src="screens/19.png" alt="Màn 19 Bản tin" width="240"> | **20 · Chỉ xem nguy cơ cao**<br><img src="screens/20.png" alt="Màn 20 Chỉ xem nguy cơ cao" width="240"> | **21 · Quyền thông báo**<br><img src="screens/21.png" alt="Màn 21 Quyền thông báo" width="240"> |
+| **22 · Bảo vệ đã bật**<br><img src="screens/22.png" alt="Màn 22 Bảo vệ đã bật" width="240"> | **23 · Chỉ báo trong ứng dụng**<br><img src="screens/23.png" alt="Màn 23 Chỉ báo trong ứng dụng" width="240"> | **24 · Kết thúc chia sẻ thử**<br><img src="screens/24.png" alt="Màn 24 Kết thúc chia sẻ thử" width="240"> |
 
-[Khung Quyền SMS trong Figma](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=80-476) · [Xem ảnh màn hình](images/sms-permission.png)
+## Màn 25–36
 
-Hai nút **Cho phép** và **Không cho phép** có lề hai bên bằng nhau: 20 px khi nghỉ, 25 px khi nhấn.
+|  |  |  |
+| --- | --- | --- |
+| **25 · Chọn mẫu kiểm tra**<br><img src="screens/25.png" alt="Màn 25 Chọn mẫu kiểm tra" width="240"> | **26 · Kiểm tra liên kết**<br><img src="screens/26.png" alt="Màn 26 Kiểm tra liên kết" width="240"> | **27 · Quyền riêng tư**<br><img src="screens/27.png" alt="Màn 27 Quyền riêng tư" width="240"> |
+| **28 · Cài đặt cảnh báo**<br><img src="screens/28.png" alt="Màn 28 Cài đặt cảnh báo" width="240"> | **29 · Giao diện**<br><img src="screens/29.png" alt="Màn 29 Giao diện" width="240"> | **30 · Giao diện**<br><img src="screens/30.png" alt="Màn 30 Giao diện" width="240"> |
+| **31 · Bổ sung dữ kiện**<br><img src="screens/31.png" alt="Màn 31 Bổ sung dữ kiện" width="240"> | **32 · Kết quả tổng hợp**<br><img src="screens/32.png" alt="Màn 32 Kết quả tổng hợp" width="240"> | **33 · Lọc lịch sử**<br><img src="screens/33.png" alt="Màn 33 Lọc lịch sử" width="240"> |
+| **34 · Xem trước qua Tin nhắn**<br><img src="screens/34.png" alt="Màn 34 Xem trước qua Tin nhắn" width="240"> | **35 · Xem trước qua Trò chuyện**<br><img src="screens/35.png" alt="Màn 35 Xem trước qua Trò chuyện" width="240"> | **36 · Xem trước qua Email**<br><img src="screens/36.png" alt="Màn 36 Xem trước qua Email" width="240"> |
 
-## Danh mục màn hình V2
+## Màn 37–42
 
-| Số | Màn hình trong Figma |
-| --- | --- |
-| 01 | [Kiểm tra](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=78-16) |
-| 02 | [Nội dung đã dán](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=78-142) |
-| 03 | [Nguy cơ cao](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=78-266) |
-| 04 | [Xem trước cảnh báo](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=78-322) |
-| 05 | [Hộp thư cảnh báo](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=78-362) |
-| 06 | [Lịch sử hồ sơ](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=78-443) |
-| 07 | [Cài đặt](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=78-607) |
-| 08 | [Bảo vệ SMS](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=78-697) |
-| 09 | [Xác nhận mã QR](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=80-279) |
-| 10 | [Cần thận trọng](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=80-338) |
-| 11 | [Chưa đủ dữ kiện](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=80-387) |
-| 12 | [Chưa thấy dấu hiệu](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=80-435) |
-| 13 | [Bổ sung vào hồ sơ](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=83-340) |
-| 14 | [Kết quả tổng hợp](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=83-390) |
-| 15 | [Chọn ứng dụng](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=83-448) |
-| 16 | [Quyền SMS](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=80-476) |
-| 17 | [Bắt đầu](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=83-513) |
-| 18 | [Cách kiểm tra](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=83-553) |
-| 19 | [Bản tin](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=83-615) |
-| 20 | [Chỉ xem nguy cơ cao](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=78-541) |
-| 21 | [Quyền thông báo](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=84-406) |
-| 22 | [Bảo vệ đã bật](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=84-443) |
-| 23 | [Chỉ báo trong ứng dụng](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=84-509) |
-| 24 | [Kết thúc chia sẻ thử](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=84-575) |
-| 25 | [Chọn mẫu kiểm tra](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=92-682) |
-| 26 | [Kiểm tra liên kết](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=92-768) |
-| 27 | [Quyền riêng tư](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=92-816) |
-| 28 | [Cài đặt cảnh báo](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=98-690) |
-| 29 | [Giao diện](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=96-575) |
-| 30 | [Giao diện](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=96-629) |
-| 31 | [Bổ sung dữ kiện](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=96-683) |
-| 32 | [Kết quả tổng hợp](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=96-733) |
-| 33 | [Lọc lịch sử](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=98-631) |
-| 34 | [Xem trước qua Tin nhắn](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=98-809) |
-| 35 | [Xem trước qua Trò chuyện](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=99-741) |
-| 36 | [Xem trước qua Email](https://www.figma.com/design/dI7EvlvCJn24kyQ9TPwMfA/AntiScamUTH?node-id=99-789) |
+|  |  |  |
+| --- | --- | --- |
+| **37 · Quét QR bằng camera**<br><img src="screens/37.png" alt="Màn 37 Quét QR bằng camera" width="240"> | **38 · QR có nguy cơ lừa đảo**<br><img src="screens/38.png" alt="Màn 38 QR có nguy cơ lừa đảo" width="240"> | **39 · QR an toàn · Chưa có tố cáo**<br><img src="screens/39.png" alt="Màn 39 QR an toàn · Chưa có tố cáo" width="240"> |
+| **40 · Mở app · Logo**<br><img src="screens/40.png" alt="Màn 40 Mở app · Logo" width="240"> | **41 · Đăng nhập**<br><img src="screens/41.png" alt="Màn 41 Đăng nhập" width="240"> | **42 · Đăng ký**<br><img src="screens/42.png" alt="Màn 42 Đăng ký" width="240"> |
