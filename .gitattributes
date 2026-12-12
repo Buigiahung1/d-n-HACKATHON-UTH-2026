@@ -1,2 +1,3 @@
 gradlew text eol=lf
 gradlew.bat text eol=crlf
+antiscamuth_zalo_ai_v3/models/*.json -text

@@ -1,0 +1,2 @@
+{"scope": "Post-freeze audit; full official test unchanged; secondary sensitivity analysis excludes whole test groups related to fit, development, or known validation. Same model and policy; no tuning. Synthetic dataset only.", "fit_test_pairs": 1, "development_test_pairs": 0, "known_validation_test_pairs": 1, "test_groups_excluded": 2, "rows_excluded": 40, "retained": 180}
+filtered scores {'lr': 0.994040362996072, 'cnn': 1.0, 'mean': 1.0}

@@ -1,0 +1,115 @@
+{
+  "scope": "Post-baseline exploratory augmentation. Official tests were previously evaluated for the baseline and are not read here. No independent test for these weights. Fixed train-only accent augmentation, choose deployment as supplementary score only if internal dev worst-condition F1 improves without clean F1 drop >2 percentage points. Known validation descriptive only.",
+  "tasks": {
+    "sms": {
+      "fit_original": 1354,
+      "fit_augmented": 666,
+      "development_baseline": {
+        "clean": {
+          "n": 339,
+          "macro_f1": 0.9529191816676459,
+          "accuracy": 0.9616519174041298
+        },
+        "no_accent": {
+          "n": 339,
+          "macro_f1": 0.8900880037054192,
+          "accuracy": 0.9174041297935103
+        }
+      },
+      "development_robust": {
+        "clean": {
+          "n": 339,
+          "macro_f1": 0.9460105112279026,
+          "accuracy": 0.9557522123893806
+        },
+        "no_accent": {
+          "n": 339,
+          "macro_f1": 0.9341889559965488,
+          "accuracy": 0.9469026548672567
+        }
+      },
+      "accepted_supplementary_signal": true,
+      "artifact_sha256": "fe2ce59f79caf4e1ed3196a7abad07500b7cd8ec9cdf224f09337879cfeb1c7f",
+      "portable_max_abs_error": 8.881784197001252e-16,
+      "known_validation_baseline": {
+        "clean": {
+          "n": 447,
+          "macro_f1": 0.944855304422354,
+          "accuracy": 0.9574944071588367
+        },
+        "no_accent": {
+          "n": 447,
+          "macro_f1": 0.8639173068073207,
+          "accuracy": 0.9038031319910514
+        }
+      },
+      "known_validation_robust": {
+        "clean": {
+          "n": 447,
+          "macro_f1": 0.9594794094794095,
+          "accuracy": 0.9686800894854586
+        },
+        "no_accent": {
+          "n": 447,
+          "macro_f1": 0.9536907536907537,
+          "accuracy": 0.9642058165548099
+        }
+      }
+    },
+    "scenario": {
+      "fit_original": 1153,
+      "fit_augmented": 977,
+      "development_baseline": {
+        "clean": {
+          "n": 391,
+          "macro_f1": 0.9756049600901129,
+          "accuracy": 0.9769820971867008
+        },
+        "no_accent": {
+          "n": 391,
+          "macro_f1": 0.6656793736730837,
+          "accuracy": 0.8158567774936062
+        }
+      },
+      "development_robust": {
+        "clean": {
+          "n": 391,
+          "macro_f1": 0.9724670923126958,
+          "accuracy": 0.9744245524296675
+        },
+        "no_accent": {
+          "n": 391,
+          "macro_f1": 0.9732466156827981,
+          "accuracy": 0.9744245524296675
+        }
+      },
+      "accepted_supplementary_signal": true,
+      "artifact_sha256": "58d255c83dfabde805139547952a9f9dc1bf51540d166e333948140c8a8be67e",
+      "portable_max_abs_error": 9.992007221626409e-16,
+      "known_validation_baseline": {
+        "clean": {
+          "n": 219,
+          "macro_f1": 0.9747496006045938,
+          "accuracy": 0.9726027397260274
+        },
+        "no_accent": {
+          "n": 219,
+          "macro_f1": 0.6474466709760827,
+          "accuracy": 0.7579908675799086
+        }
+      },
+      "known_validation_robust": {
+        "clean": {
+          "n": 219,
+          "macro_f1": 0.9781250339717421,
+          "accuracy": 0.9771689497716894
+        },
+        "no_accent": {
+          "n": 219,
+          "macro_f1": 0.9781250339717421,
+          "accuracy": 0.9771689497716894
+        }
+      }
+    }
+  }
+}

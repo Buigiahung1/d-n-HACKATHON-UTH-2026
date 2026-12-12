@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "windows_verified": false,
+  "python": "3.13.5",
+  "torch": "2.10.0+cpu",
+  "numpy": "2.3.5",
+  "cuda_available": false,
+  "gpu_smoke_pass": false,
+  "steps": [
+    {
+      "step": "test_local.py",
+      "exit_code": 0
+    },
+    {
+      "step": "test_defense.py",
+      "exit_code": 0
+    },
+    {
+      "step": "policy.test.mjs",
+      "exit_code": 0
+    },
+    {
+      "step": "check_integration.py",
+      "exit_code": 0
+    }
+  ],
+  "model_manifest_sha256": "65e1ba2ae449527acce11906c9d07f70c1926643fcf5b92caff3bce0451e14e0",
+  "live_zalo_verified": false,
+  "phobert_training_verified": false
+}

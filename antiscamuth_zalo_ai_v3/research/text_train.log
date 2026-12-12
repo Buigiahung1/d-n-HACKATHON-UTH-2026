@@ -1,0 +1,23 @@
+sms audit {'train_original': 2090, 'train_used': 2085, 'validation': 447, 'train_groups_used': 1425, 'validation_groups': 238, 'near_pairs_ge_0.8': 5, 'excluded_train_groups': 4, 'train_conflicting_normalized_texts': 0, 'source_group_overlap': 0, 'method': 'Jaccard on normalized character 5-grams; exclude whole train groups, validation intact; validation-aware decontamination, not untouched evaluation'} {'exact_duplicate_rows_removed': 392, 'near_duplicate_pairs_in_train': 6288, 'merged_groups': 1416} fit/dev 1354 339
+sms_cnn {'epoch': 1, 'train_weighted_loss': 0.49231962474445473, 'dev_unweighted_log_loss': 0.24519730106075593, 'dev_macro_f1': 0.8831775181475594}
+sms_cnn {'epoch': 2, 'train_weighted_loss': 0.25479454505346727, 'dev_unweighted_log_loss': 0.18317312663087953, 'dev_macro_f1': 0.8987269050464197}
+sms_cnn {'epoch': 3, 'train_weighted_loss': 0.1799395961832789, 'dev_unweighted_log_loss': 0.20252565696729338, 'dev_macro_f1': 0.9034188034188034}
+sms_cnn {'epoch': 4, 'train_weighted_loss': 0.14057619972058202, 'dev_unweighted_log_loss': 0.11880009768690149, 'dev_macro_f1': 0.9403274071466291}
+sms_cnn {'epoch': 5, 'train_weighted_loss': 0.09500225667499193, 'dev_unweighted_log_loss': 0.11935260017063841, 'dev_macro_f1': 0.9354798983441743}
+sms_cnn {'epoch': 6, 'train_weighted_loss': 0.10271735520183248, 'dev_unweighted_log_loss': 0.1286329628993888, 'dev_macro_f1': 0.942929292929293}
+sms_cnn {'epoch': 7, 'train_weighted_loss': 0.08463840398997993, 'dev_unweighted_log_loss': 0.16002084704181319, 'dev_macro_f1': 0.8918660287081339}
+sms_cnn {'epoch': 8, 'train_weighted_loss': 0.06487767842971064, 'dev_unweighted_log_loss': 0.1098813369436347, 'dev_macro_f1': 0.9463364184176367}
+sms_cnn {'epoch': 9, 'train_weighted_loss': 0.07601550412109807, 'dev_unweighted_log_loss': 0.09619085401921498, 'dev_macro_f1': 0.9456759788472837}
+sms_cnn {'epoch': 10, 'train_weighted_loss': 0.061448693572594464, 'dev_unweighted_log_loss': 0.09160023192237746, 'dev_macro_f1': 0.9596520271366897}
+sms_cnn {'epoch': 11, 'train_weighted_loss': 0.05479487380497103, 'dev_unweighted_log_loss': 0.08693115264124225, 'dev_macro_f1': 0.9564043209876543}
+sms_cnn {'epoch': 12, 'train_weighted_loss': 0.04988971481614222, 'dev_unweighted_log_loss': 0.09193523241676946, 'dev_macro_f1': 0.9564043209876543}
+sms known validation {'lr': 0.944855304422354, 'cnn': 0.9216212570811977, 'mean': 0.9498114378933882}
+scenario audit {'train_original': 1658, 'train_used': 1544, 'validation': 219, 'train_groups_used': 106, 'validation_groups': 17, 'near_pairs_ge_0.8': 5, 'excluded_train_groups': 5, 'train_conflicting_normalized_texts': 0, 'source_group_overlap': 0, 'method': 'Jaccard on normalized character 5-grams; exclude whole train groups, validation intact; validation-aware decontamination, not untouched evaluation'} {'exact_duplicate_rows_removed': 0, 'near_duplicate_pairs_in_train': 3, 'merged_groups': 103} fit/dev 1153 391
+scenario_cnn {'epoch': 1, 'train_weighted_loss': 0.9589450955326311, 'dev_unweighted_log_loss': 0.40938807268699456, 'dev_macro_f1': 0.9428909956228297}
+scenario_cnn {'epoch': 2, 'train_weighted_loss': 0.31194730818429955, 'dev_unweighted_log_loss': 0.16278190617058927, 'dev_macro_f1': 0.9578100751449807}
+scenario_cnn {'epoch': 3, 'train_weighted_loss': 0.14424373025312076, 'dev_unweighted_log_loss': 0.061868159696430086, 'dev_macro_f1': 0.9847875892020127}
+scenario_cnn {'epoch': 4, 'train_weighted_loss': 0.11662715545712897, 'dev_unweighted_log_loss': 0.09042039834292166, 'dev_macro_f1': 0.979167379203944}
+scenario_cnn {'epoch': 5, 'train_weighted_loss': 0.08115250212750225, 'dev_unweighted_log_loss': 0.053377599397865565, 'dev_macro_f1': 0.9724361909402067}
+scenario_cnn {'epoch': 6, 'train_weighted_loss': 0.061599300923953486, 'dev_unweighted_log_loss': 0.07279510711254228, 'dev_macro_f1': 0.9820213879694863}
+scenario official test {'lr': 0.9946037619488128, 'cnn': 1.0, 'mean': 1.0}
+scenario known validation {'lr': 0.9747496006045938, 'cnn': 0.9671717171717171, 'mean': 0.9741295442908346}

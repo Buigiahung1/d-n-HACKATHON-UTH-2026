@@ -1,0 +1,15 @@
+{
+  "selected_dev_macro_f1": "cnn",
+  "fit_n": 1153,
+  "dev_n": 391,
+  "fit_groups": 82,
+  "dev_groups": 21,
+  "group_overlap": 0,
+  "split_seed": 42,
+  "fit_groups_sha256": "05cf3c95a8b900e89a03545691611901265986f18e947bf01a97943b46aed22b",
+  "dev_groups_sha256": "3a049ebdd61779ad2283b7da62a135f5527a90199de6e8555811ce4579dbfbaa",
+  "artifacts_sha256": {
+    "scenario_lr.json.gz": "4decbdf7dee31fbe395c0fbb332f6e1eff84b17f4b58655c426b31a55cd0b15b",
+    "scenario_cnn.pt": "62f6db2463f4cca0579360149292d3ab6d99f0a2b1b73dfec26c5c85b3634c4d"
+  }
+}
