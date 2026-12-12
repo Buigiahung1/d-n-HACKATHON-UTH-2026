@@ -52,3 +52,35 @@ jobs:
         run: |
           gzip -dc model/group_cv_v1/android_weights.json.gz |
             cmp - "$RUNNER_TEMP/antiscam-ios/Build/Products/Debug-iphonesimulator/AntiScam.app/sms-weights.json"
+      - name: Build and verify iPhone IPA
+        if: github.ref == 'refs/heads/feature/ios-kmp'
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/antiscam-device"
+          log="$RUNNER_TEMP/antiscam-device-build.log"
+          if ! xcodebuild -project iosApp/AntiScam.xcodeproj -scheme AntiScam \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$out/DerivedData" CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$log"; then
+            awk '/error:|^e:|What went wrong|^FAILURE:/{n=6} n>0 && count<35 {print "::error::" $0; n--; count++}' "$log"
+            exit 1
+          fi
+          app="$out/DerivedData/Build/Products/Release-iphoneos/AntiScam.app"
+          xcrun lipo -verify_arch arm64 "$app/AntiScam"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$app/Info.plist" | grep -Fx iPhoneOS
+          gzip -dc model/group_cv_v1/android_weights.json.gz | cmp - "$app/sms-weights.json"
+          mkdir -p "$out/Payload"
+          ditto "$app" "$out/Payload/AntiScam.app"
+          ipa="$out/AntiScam-UTH.ipa"
+          ditto -c -k --keepParent "$out/Payload" "$ipa"
+          unzip -tq "$ipa"
+          unzip -Z1 "$ipa" | grep -Fx 'Payload/AntiScam.app/AntiScam'
+          shasum -a 256 "$ipa"
+      - name: Upload iPhone IPA
+        if: github.ref == 'refs/heads/feature/ios-kmp'
+        uses: actions/upload-artifact@v7
+        with:
+          name: AntiScam-UTH-iPhone
+          path: ${{ runner.temp }}/antiscam-device/AntiScam-UTH.ipa
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
