@@ -6,6 +6,24 @@ Mã nguồn contract và điều phối nằm trong `src/main/kotlin`. App Andro
 
 `app` dùng `kim-preview/src/main/kotlin` làm source set. `SmsGuardApplication.kimServices` tạo SQLite, scorer từ asset, điều phối và hàng đợi SMS. Màn hình nhập tay gọi `AnalysisCoordinator`; SMS được ghi Job trước khi WorkManager phân tích. Bản tích hợp dùng SQLiteOpenHelper theo lựa chọn Room / SQLite của nhóm. Package `uth.antiscam` là package chung của contract, còn code phụ thuộc Android nằm dưới `com.uth.smsguard.kim`.
 
+### API cho giao diện của Hào
+
+Gọi qua `(application as SmsGuardApplication).kimServices` trong ViewModel. Các `Flow` dưới đây phát giá trị đầu tiên khi bắt đầu thu thập và phát lại khi SQLite thay đổi. Thu thập bằng `collectAsStateWithLifecycle()` trong Compose.
+
+```kotlin
+fun observeHistory(): Flow<List<CaseSummary>>
+fun observeInbox(): Flow<List<InboxEntry>>
+fun observeCase(caseId: String): Flow<CaseFile?>
+fun observeJobs(): Flow<List<JobStatus>>
+fun observeJob(eventKey: String): Flow<JobStatus?>
+suspend fun markInboxSeen(caseId: String): Boolean
+suspend fun retryFailedJob(eventKey: String): Boolean
+suspend fun deleteCase(caseId: String): Boolean
+suspend fun deleteAll()
+```
+
+`CaseSummary` và `InboxEntry` chỉ chứa nội dung cần thiết cho danh sách. Đọc `CaseFile` để mở chi tiết. `JobStatus` chứa trạng thái `QUEUED`, `RUNNING`, `RETRY`, `FAILED`, `DONE`, số lượt và `caseId` khi đã hoàn tất. `RiskFeedViewModel.kt` thu thập các luồng trong `viewModelScope`; `RiskFeed.kt` là màn mẫu quan sát ViewModel. Việc ghi dữ kiện mới vẫn đi qua `AnalysisCoordinator.submit()`.
+
 File `app/src/main/assets/android_weights.json.gz` được lấy từ commit `ef054cef` của Hưng. `ModelTextPreprocessor` port spec `1.1.0`. `ModelAnalyzer` dùng xác suất model và các đoạn trích thực có trong bản đã che để tạo `AnalysisResult`. Khi model không tải hoặc không suy luận được, `RuleFallbackAnalyzer` trả kết quả với `engineVersion=rules-v1`.
 
 Kiểm tra độc lập scorer và preprocessing trên bốn fixture đã khóa bằng `check-model-parity.ps1`. Cần JDK, trình biên dịch Kotlin và JAR `org.json` trong thư mục tạm. Các fixture đã khớp văn bản, xác suất trong sai số `0,0001` và nhãn tại ngưỡng `0,30`.

@@ -12,17 +12,22 @@ import com.uth.smsguard.platform.notification.NotificationHelper
 import com.uth.smsguard.platform.sms.SmsIngestion
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import uth.antiscam.core.model.Analyzer
+import uth.antiscam.core.model.CaseFile
 import uth.antiscam.domain.AnalysisCoordinator
 
 /** Composition root for Kim's persistence, analysis and SMS queue. */
 class KimServices(context: Context, private val notifications: NotificationHelper) : SmsIngestion {
     private val app = context.applicationContext
     private val database = CaseDatabase(app)
+    private val changes = DatabaseChanges()
     private val preprocessor = ModelTextPreprocessor()
     private val hmac = AndroidHmac()
-    val repository = SqliteCaseRepository(database)
-    val jobs = SmsJobStore(database, preprocessor, hmac)
+    val repository = SqliteCaseRepository(database, changes)
+    val jobs = SmsJobStore(database, preprocessor, hmac, changes)
     private val rules = RuleFallbackAnalyzer()
     private val model = try {
         ModelAnalyzer(AndroidSmsScorer(app.assets.open("android_weights.json.gz")))
@@ -57,6 +62,7 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
 
     fun maintain() {
         database.pruneExpired()
+        changes.publish()
         jobs.schedulableKeys().forEach(::enqueue)
         postPendingNotifications()
     }
@@ -69,13 +75,29 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
         }
     }
 
-    fun deleteCase(caseId: String): Boolean {
-        val removed = repository.deleteCase(caseId)
-        if (removed) notifications.cancel(caseId)
-        return removed
+    fun observeHistory(): Flow<List<CaseSummary>> = repository.observeHistory()
+    fun observeInbox(): Flow<List<InboxEntry>> = repository.observeInbox()
+    fun observeCase(caseId: String): Flow<CaseFile?> = repository.observeCase(caseId)
+    fun observeJobs(): Flow<List<JobStatus>> = jobs.observeJobs()
+    fun observeJob(eventKey: String): Flow<JobStatus?> = jobs.observeJob(eventKey)
+
+    suspend fun markInboxSeen(caseId: String): Boolean = withContext(Dispatchers.IO) {
+        repository.markInboxSeen(caseId)
     }
 
-    fun deleteAll() {
+    suspend fun retryFailedJob(eventKey: String): Boolean = withContext(Dispatchers.IO) {
+        val retrying = jobs.retryFailed(eventKey)
+        if (retrying) enqueue(eventKey)
+        retrying
+    }
+
+    suspend fun deleteCase(caseId: String): Boolean = withContext(Dispatchers.IO) {
+        val removed = repository.deleteCase(caseId)
+        if (removed) notifications.cancel(caseId)
+        removed
+    }
+
+    suspend fun deleteAll() = withContext(Dispatchers.IO) {
         repository.deleteAll()
         notifications.cancelAllSmsAlerts()
     }

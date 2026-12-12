@@ -3,6 +3,11 @@ package com.uth.smsguard.kim
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import uth.antiscam.core.model.AnalysisResult
 import uth.antiscam.core.model.CaseFile
@@ -12,27 +17,77 @@ import uth.antiscam.core.model.Signal
 import uth.antiscam.core.model.Source
 import uth.antiscam.data.repository.CaseRepository
 
-class SqliteCaseRepository(private val helper: CaseDatabase) : CaseRepository {
+class SqliteCaseRepository(
+    private val helper: CaseDatabase,
+    private val changes: DatabaseChanges,
+) : CaseRepository {
     private val lock = Any()
+
+    fun observeHistory(): Flow<List<CaseSummary>> = changes.version.map {
+        withContext(Dispatchers.IO) { listHistory() }
+    }.distinctUntilChanged()
+
+    fun observeInbox(): Flow<List<InboxEntry>> = changes.version.map {
+        withContext(Dispatchers.IO) { listInbox() }
+    }.distinctUntilChanged()
+
+    fun observeCase(caseId: String): Flow<CaseFile?> = changes.version.map {
+        withContext(Dispatchers.IO) { getCase(caseId) }
+    }.distinctUntilChanged()
+
+    private fun listHistory(): List<CaseSummary> = synchronized(lock) {
+        val result = mutableListOf<CaseSummary>()
+        helper.readableDatabase.rawQuery(
+            """SELECT case_id, risk, summary, revision, updated_at FROM case_files
+               WHERE updated_at>=? ORDER BY updated_at DESC, case_id DESC""",
+            arrayOf(caseCutoff().toString()),
+        ).use { rows ->
+            while (rows.moveToNext()) result += CaseSummary(
+                rows.string("case_id"), riskOf(rows.string("risk")), rows.string("summary"),
+                rows.long("revision"), rows.long("updated_at"),
+            )
+        }
+        result
+    }
+
+    private fun listInbox(): List<InboxEntry> = synchronized(lock) {
+        val result = mutableListOf<InboxEntry>()
+        helper.readableDatabase.rawQuery(
+            """SELECT c.case_id, c.risk, c.summary, c.updated_at, i.seen
+               FROM inbox_items i JOIN case_files c ON c.case_id=i.case_id
+               WHERE c.updated_at>=? ORDER BY c.updated_at DESC, c.case_id DESC""",
+            arrayOf(caseCutoff().toString()),
+        ).use { rows ->
+            while (rows.moveToNext()) result += InboxEntry(
+                rows.string("case_id"), riskOf(rows.string("risk")), rows.string("summary"),
+                rows.long("updated_at"), rows.getInt(rows.getColumnIndexOrThrow("seen")) != 0,
+            )
+        }
+        result
+    }
 
     override suspend fun getCase(caseId: String): CaseFile? = synchronized(lock) {
         readCase(helper.readableDatabase, caseId)
     }
 
-    override suspend fun createCase(caseFile: CaseFile) = synchronized(lock) {
-        val db = helper.writableDatabase
-        db.beginTransaction()
-        try {
-            insertCase(db, caseFile)
-            caseFile.evidence.forEach { insertEvidence(db, caseFile.caseId, it) }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
+    override suspend fun createCase(caseFile: CaseFile) {
+        synchronized(lock) {
+            val db = helper.writableDatabase
+            db.beginTransaction()
+            try {
+                insertCase(db, caseFile)
+                caseFile.evidence.forEach { insertEvidence(db, caseFile.caseId, it) }
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
         }
+        changes.publish()
     }
 
-    override suspend fun updateCase(caseId: String, update: (CaseFile) -> CaseFile): CaseFile? =
-        synchronized(lock) {
+    override suspend fun updateCase(caseId: String, update: (CaseFile) -> CaseFile): CaseFile? {
+        var didChange = false
+        val result = synchronized(lock) {
             val db = helper.writableDatabase
             db.beginTransaction()
             try {
@@ -48,6 +103,7 @@ class SqliteCaseRepository(private val helper: CaseDatabase) : CaseRepository {
                     val existingIds = current.evidence.mapTo(mutableSetOf()) { it.evidenceId }
                     changed.evidence.filterNot { it.evidenceId in existingIds }
                         .forEach { insertEvidence(db, caseId, it) }
+                    didChange = true
                 }
                 db.setTransactionSuccessful()
                 changed
@@ -55,72 +111,97 @@ class SqliteCaseRepository(private val helper: CaseDatabase) : CaseRepository {
                 db.endTransaction()
             }
         }
-
-    fun deleteCase(caseId: String): Boolean = synchronized(lock) {
-        val db = helper.writableDatabase
-        db.beginTransaction()
-        try {
-            db.delete("sms_jobs", "case_id=?", arrayOf(caseId))
-            val removed = db.delete("case_files", "case_id=?", arrayOf(caseId)) > 0
-            db.setTransactionSuccessful()
-            removed
-        } finally {
-            db.endTransaction()
-        }
+        if (didChange) changes.publish()
+        return result
     }
 
-    fun deleteAll() = synchronized(lock) {
-        val db = helper.writableDatabase
-        db.beginTransaction()
-        try {
-            db.delete("sms_jobs", null, null)
-            db.delete("case_files", null, null)
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
+    fun deleteCase(caseId: String): Boolean {
+        val removed = synchronized(lock) {
+            val db = helper.writableDatabase
+            db.beginTransaction()
+            try {
+                db.delete("sms_jobs", "case_id=?", arrayOf(caseId))
+                val deleted = db.delete("case_files", "case_id=?", arrayOf(caseId)) > 0
+                db.setTransactionSuccessful()
+                deleted
+            } finally {
+                db.endTransaction()
+            }
         }
+        if (removed) changes.publish()
+        return removed
+    }
+
+    fun deleteAll() {
+        synchronized(lock) {
+            val db = helper.writableDatabase
+            db.beginTransaction()
+            try {
+                db.delete("sms_jobs", null, null)
+                db.delete("case_files", null, null)
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        }
+        changes.publish()
+    }
+
+    fun markInboxSeen(caseId: String): Boolean {
+        val updated = synchronized(lock) {
+            helper.writableDatabase.update("inbox_items", ContentValues().apply { put("seen", 1) },
+                "case_id=? AND seen=0", arrayOf(caseId)) > 0
+        }
+        if (updated) changes.publish()
+        return updated
     }
 
     /** The case and SMS job become visible together. A stale claim cannot publish a result. */
-    fun commitSmsCase(eventKey: String, claimToken: String, caseFile: CaseFile): Boolean = synchronized(lock) {
-        val db = helper.writableDatabase
-        db.beginTransaction()
-        try {
-            val owner = db.rawQuery(
-                "SELECT 1 FROM sms_jobs WHERE event_key=? AND state='running' AND claim_token=?",
-                arrayOf(eventKey, claimToken),
-            ).use { it.moveToFirst() }
-            if (!owner) {
-                db.setTransactionSuccessful()
-                return@synchronized false
-            }
-            insertCase(db, caseFile)
-            caseFile.evidence.forEach { insertEvidence(db, caseFile.caseId, it) }
-            if (caseFile.risk == Risk.HIGH || caseFile.risk == Risk.CAUTION) {
-                db.insertOrThrow("inbox_items", null, ContentValues().apply {
+    fun commitSmsCase(eventKey: String, claimToken: String, caseFile: CaseFile): Boolean {
+        val committed = synchronized(lock) {
+            val db = helper.writableDatabase
+            db.beginTransaction()
+            try {
+                val owner = db.rawQuery(
+                    "SELECT 1 FROM sms_jobs WHERE event_key=? AND state='running' AND claim_token=?",
+                    arrayOf(eventKey, claimToken),
+                ).use { it.moveToFirst() }
+                if (!owner) {
+                    db.setTransactionSuccessful()
+                    return@synchronized false
+                }
+                insertCase(db, caseFile)
+                caseFile.evidence.forEach { insertEvidence(db, caseFile.caseId, it) }
+                if (caseFile.risk == Risk.HIGH || caseFile.risk == Risk.CAUTION) {
+                    db.insertOrThrow("inbox_items", null, ContentValues().apply {
+                        put("case_id", caseFile.caseId)
+                        put("severity", caseFile.risk.code)
+                        put("system_state", if (caseFile.risk == Risk.HIGH) "pending" else "none")
+                    })
+                }
+                val changed = db.update("sms_jobs", ContentValues().apply {
+                    put("state", "done")
                     put("case_id", caseFile.caseId)
-                    put("severity", caseFile.risk.code)
-                    put("system_state", if (caseFile.risk == Risk.HIGH) "pending" else "none")
-                })
+                    putNull("payload_masked")
+                    putNull("claim_token")
+                }, "event_key=? AND claim_token=?", arrayOf(eventKey, claimToken))
+                check(changed == 1)
+                db.setTransactionSuccessful()
+                true
+            } finally {
+                db.endTransaction()
             }
-            val changed = db.update("sms_jobs", ContentValues().apply {
-                put("state", "done")
-                put("case_id", caseFile.caseId)
-                putNull("payload_masked")
-                putNull("claim_token")
-            }, "event_key=? AND claim_token=?", arrayOf(eventKey, claimToken))
-            check(changed == 1)
-            db.setTransactionSuccessful()
-            true
-        } finally {
-            db.endTransaction()
         }
+        if (committed) changes.publish()
+        return committed
     }
 
     fun pendingHighRiskCaseIds(): List<String> = synchronized(lock) {
         val ids = mutableListOf<String>()
         helper.readableDatabase.rawQuery(
-            "SELECT case_id FROM inbox_items WHERE severity='high' AND system_state='pending'", null,
+            """SELECT i.case_id FROM inbox_items i JOIN case_files c ON c.case_id=i.case_id
+               WHERE i.severity='high' AND i.system_state='pending' AND c.updated_at>=?""",
+            arrayOf(caseCutoff().toString()),
         ).use { rows -> while (rows.moveToNext()) ids += rows.getString(0) }
         ids
     }
@@ -211,4 +292,5 @@ class SqliteCaseRepository(private val helper: CaseDatabase) : CaseRepository {
         List(array.length()) { array.getString(it) }
     }
     private fun riskOf(code: String) = Risk.entries.single { it.code == code }
+    private fun caseCutoff() = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000
 }

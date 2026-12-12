@@ -13,14 +13,17 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -29,10 +32,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uth.smsguard.platform.notification.NotificationCaseRoute
 import com.uth.smsguard.platform.permissions.PermissionController
 import com.uth.smsguard.platform.permissions.ProtectionMode
+import java.util.concurrent.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import uth.antiscam.core.model.CaseFile
 
 class MainActivity : ComponentActivity() {
@@ -75,10 +79,41 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun SmsGuardScreen(smsConnected: Boolean) {
         val caseId by notificationCaseId.collectAsStateWithLifecycle()
-        val openedCase by produceState<CaseFile?>(initialValue = null, key1 = caseId) {
-            value = caseId?.let { id ->
-                withContext(Dispatchers.IO) { (application as SmsGuardApplication).kimServices.repository.getCase(id) }
-            }
+        val services = (application as SmsGuardApplication).kimServices
+        val caseFlow = remember(caseId) {
+            caseId?.let(services::observeCase) ?: flowOf<CaseFile?>(null)
+        }
+        val openedCase by caseFlow.collectAsStateWithLifecycle(initialValue = null)
+        LaunchedEffect(caseId) { caseId?.let { services.markInboxSeen(it) } }
+        val scope = rememberCoroutineScope()
+        var confirmDeleteCaseId by remember { mutableStateOf<String?>(null) }
+        var deleteError by remember { mutableStateOf<String?>(null) }
+
+        confirmDeleteCaseId?.let { id ->
+            AlertDialog(
+                onDismissRequest = { confirmDeleteCaseId = null },
+                title = { Text("Xóa hồ sơ?") },
+                text = { Text("Cảnh báo và dữ kiện của hồ sơ này sẽ bị xóa.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmDeleteCaseId = null
+                        scope.launch {
+                            try {
+                                services.deleteCase(id)
+                                consumeNotificationCase(id)
+                                deleteError = null
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (_: Exception) {
+                                deleteError = "Không thể xóa hồ sơ."
+                            }
+                        }
+                    }) { Text("Xóa") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmDeleteCaseId = null }) { Text("Hủy") }
+                },
+            )
         }
 
         Column(
@@ -91,6 +126,7 @@ class MainActivity : ComponentActivity() {
                 Text("Hộp thư đồng bộ")
             }
             ProtectionCard(smsConnected)
+            deleteError?.let { Text(it) }
             caseId?.let { id ->
                 Text("Mã hồ sơ từ thông báo: $id")
                 openedCase?.let { case ->
@@ -100,10 +136,12 @@ class MainActivity : ComponentActivity() {
                         Text("• ${signal.excerptMasked}: ${signal.reason}")
                     }
                     case.verificationSteps.forEach { Text(it) }
+                    TextButton(onClick = { confirmDeleteCaseId = id }) { Text("Xóa hồ sơ") }
                 }
                 TextButton(onClick = { consumeNotificationCase(id) }) { Text("Đóng") }
             }
             ManualSmsCheck(application as SmsGuardApplication)
+            RiskFeed { pendingCaseId.value = it }
         }
     }
 
