@@ -173,7 +173,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
     val titles=mapOf("case" to "Kết quả phân tích","share" to "Xem trước cảnh báo",
         "protect" to "Bảo vệ SMS","permission" to "Quyền truy cập","notify" to "Thông báo",
         "samples" to "Bạn muốn check thông tin gì?","qr" to "Kiểm tra ảnh QR","append" to "Bổ sung dữ kiện",
-        "help" to "Cách sử dụng","privacy" to "Quyền riêng tư","appearance" to "Giao diện",
+        "help" to "Hướng dẫn sử dụng","privacy" to "Quyền riêng tư","appearance" to "Giao diện",
         "news" to "Bản tin phòng tránh","about" to "AntiScam UTH",
         "zalo_connect" to "Kết nối với Zalo")
     val navLabels=listOf("Kiểm tra","Cảnh báo","Lịch sử","Cài đặt")
@@ -211,16 +211,16 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                             IconButton(onClick={go("about")}) { Glyph(R.drawable.uth_info) }
                         }
                         Hero(if(protection.canReceiveSms) "BẢO VỆ SMS ĐANG BẬT" else "BẢO VỆ SMS ĐANG TẮT",
-                            if(protection.canReceiveSms) "Tự động kiểm tra" else "Kiểm tra thủ công","",
+                            if(protection.canReceiveSms) "Tự động kiểm tra" else "","",
                             if(protection.canReceiveSms) "Quản lý bảo vệ  ›" else "Bật bảo vệ SMS  ›") { go("protect") }
                         SectionTitle("Kiểm tra nhanh")
                         Panel {
                             OutlinedTextField(draft,{draft=it},Modifier.fillMaxWidth(),minLines=3,
-                                placeholder={Text("Nhập tin nhắn, đường dẫn hoặc số điện thoại cần kiểm tra…")},
+                                placeholder={Text("Nhập hoặc Dán Url vào đây để kiểm tra..")},
                                 enabled=!running,colors=OutlinedTextFieldDefaults.colors(
                                     unfocusedBorderColor=Color.Transparent,focusedBorderColor=Color.Transparent))
                             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                                TextButton(onClick={draft=clipboard.getText()?.text.orEmpty()},enabled=!running) { Text("Dán nội dung") }
+                                TextButton(onClick={draft=clipboard.getText()?.text.orEmpty()},enabled=!running) { Text("Dán") }
                                 if(draft.isBlank()) TextButton(onClick={go("qr")}) { Glyph(R.drawable.uth_qr,UthBlue); Text(" Ảnh QR") }
                                 else TextButton(onClick={draft=""},enabled=!running) { Text("Xóa nội dung") }
                             }
@@ -282,7 +282,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                             context.startActivity(Intent(context,OfficialInboxActivity::class.java))
                         }
                         SectionTitle("TÌM HIỂU THÊM")
-                        MenuRow("Cách kiểm tra","Tin nhắn, liên kết và ảnh QR",R.drawable.uth_info) {go("help")}
+                        MenuRow("Hướng dẫn sử dụng","Cách dùng các tính năng của ứng dụng",R.drawable.uth_info) {go("help")}
                         MenuRow("Bản tin phòng tránh","Nguồn chính thức",R.drawable.uth_link) {go("news")}
                         MenuRow("Giới thiệu AntiScam UTH","PhanTom UTH",R.drawable.uth_home) {go("about")}
                         Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
@@ -364,7 +364,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                             if(protection.canReceiveSms && !protection.canNotify) "Cảnh báo được lưu trong ứng dụng." else "Có thể tắt bất cứ lúc nào.")
                         SectionTitle("Khi bạn bật bảo vệ")
                         MenuRow("Nhận tin mới qua Android","Cần quyền nhận SMS trên thiết bị.",R.drawable.uth_message) {go("permission")}
-                        MenuRow("Phân tích trên điện thoại","Dữ liệu nhạy cảm được che trước khi lưu.",R.drawable.uth_shield) {go("privacy")}
+                        MenuRow("Quyền nhận SMS","Áp dụng cho SMS mới khi bật bảo vệ.",R.drawable.uth_message) {go("permission")}
                         MenuRow("Xem cảnh báo","SMS nguy cơ cao được báo khi có quyền thông báo.",R.drawable.uth_bell) {go("notify")}
                         if(protection.autoEnabled) {
                             Hint("Quyền SMS: "+(if(protection.smsGranted) "Đã cho phép" else "Chưa cấp")+
@@ -403,8 +403,6 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         listOf(
                             "Tin nhắn xin mã OTP" to "Tài khoản sẽ bị khóa trong 5 phút. Gửi mã OTP ngay để xác minh danh tính.",
                             "Liên kết lạ" to "Xác thực ngay để tránh khóa tài khoản tại https://xac-minh.example/kiem-tra",
-                            "Số điện thoại" to "0900000381",
-                            "Tin nhắn thông thường" to "Chiều nay nhóm mình học ở thư viện lúc 3 giờ nhé."
                         ).forEach { (title, value) ->
                             MenuRow(title, R.drawable.uth_message) {
                                 draft = value
@@ -468,12 +466,27 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         SecondaryAction("Về kiểm tra") { resetInput() }
                     }
                     "help" -> {
-                        PageTitle("Bạn muốn kiểm tra gì?","Chọn cách phù hợp với nội dung bạn nhận được.")
-                        MenuRow("Tin nhắn hoặc đường dẫn","Sao chép nội dung rồi chọn Dán nội dung.",R.drawable.uth_message) {resetInput()}
-                        MenuRow("Số điện thoại","Bổ sung nội dung trao đổi để có thêm dữ kiện.",R.drawable.uth_info) {resetInput()}
-                        MenuRow("QR chuyển khoản","Đọc nội dung từ camera hoặc ảnh trên điện thoại.",R.drawable.uth_qr) {go("qr")}
-                        Hint("Hãy kiểm tra qua kênh chính thức trước khi hành động.",true)
-                        PrimaryAction("Thử với tin nhắn mẫu") {go("samples")}
+                        PageTitle("Hướng dẫn sử dụng","Chọn tính năng bạn cần và làm theo các bước bên dưới.")
+                        listOf(
+                            "1. Kiểm tra nội dung" to "Ở mục Kiểm tra, nhập nội dung hoặc sao chép rồi nhấn Dán. Nhấn nút kiểm tra để xem kết quả và hướng dẫn xử lý.",
+                            "2. Đọc mã QR" to "Nhấn Ảnh QR, chọn ảnh trong thư viện hoặc mở camera. Nếu dùng camera, hãy cấp quyền và đặt mã trong khung. App đọc nội dung QR; bạn cần xác minh người nhận trước khi chuyển tiền.",
+                            "3. Hiểu kết quả" to "Đọc mức cảnh báo, lý do và các bước đề xuất. Khi chưa đủ thông tin, hãy kiểm tra thêm qua kênh chính thức. Kết quả không bảo đảm một nội dung an toàn.",
+                            "4. Thử tình huống mẫu" to "Nhấn Bạn muốn check thông tin gì?, chọn Tin nhắn xin mã OTP hoặc Liên kết lạ để điền nội dung thử. Bạn cũng có thể chọn Ảnh QR chuyển khoản.",
+                            "5. Bật bảo vệ SMS" to "Vào Cài đặt → Bảo vệ tự động, chủ động bật và cấp quyền nhận SMS. Kiểm tra trạng thái đang bật hoặc đang tắt. Cấp thêm quyền thông báo nếu muốn nhận cảnh báo trên điện thoại.",
+                            "6. Xem cảnh báo và lịch sử" to "Mở Cảnh báo để xem các trường hợp cần chú ý. Mở Lịch sử để xem lại hồ sơ, lọc nguy cơ cao hoặc mở chi tiết. Bạn có thể bổ sung dữ kiện và xóa hồ sơ không cần giữ.",
+                            "7. Đồng bộ hộp thư" to "Vào Cài đặt → Hộp thư đồng bộ, nhấn Đồng bộ và cấp quyền đọc SMS nếu được hỏi. Trong Cài đặt đồng bộ, bạn có thể quản lý SMS cũ và quyền nhận thông báo từ VNeID, VssID.",
+                            "8. Xóa tin đã đồng bộ" to "Nhấn Xóa tin nhắn dưới tin cần bỏ, rồi xác nhận Xóa. Tin bị xóa khỏi hộp thư đồng bộ và được ghi nhớ để không nhập lại. Xóa hộp thư đồng bộ sẽ xóa toàn bộ bản sao; SMS gốc trên điện thoại vẫn còn.",
+                            "9. Đọc tin phòng tránh" to "Vuốt ngang các thẻ trong Tin Tức, Cảnh Giác ở màn hình đăng nhập. Nhấn một thẻ để mở bài báo gốc. Mục Bản tin phòng tránh trong Cài đặt cung cấp thêm thông tin.",
+                            "10. Tài khoản" to "Dùng Tạo tài khoản để đăng ký, rồi đăng nhập. Nếu quên mật khẩu, chọn Quên mật khẩu? và làm theo biểu mẫu. Phiên đăng nhập được giữ khi đóng app; chọn Đăng xuất trong Cài đặt khi cần thoát tài khoản.",
+                            "11. Kết nối với Zalo" to "Mục này hiện là giao diện chuẩn bị. Mã QR là mẫu; nút Quét mã QR chỉ thông báo tính năng đang phát triển và chưa kết nối tài khoản.",
+                            "12. Các mục cài đặt khác" to "Giới thiệu hiển thị thông tin đơn vị phát triển. Quyền riêng tư giải thích việc xử lý dữ liệu. Giao diện cho phép xem thử cách hiển thị thẻ cảnh báo."
+                        ).forEach { (title, body) ->
+                            Panel {
+                                Text(title, fontWeight=FontWeight.Bold)
+                                Text(body, style=MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        Hint("Khi nghi ngờ lừa đảo: dừng chuyển tiền, không cung cấp mật khẩu hoặc mã OTP và liên hệ đơn vị liên quan qua kênh chính thức.",true)
                     }
                     "privacy" -> {
                         PageTitle("Bạn quyết định chia sẻ gì","Kiểm tra thủ công chỉ xử lý nội dung bạn nhập.")

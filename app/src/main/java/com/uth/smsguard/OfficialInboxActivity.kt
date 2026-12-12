@@ -6,11 +6,11 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.database.sqlite.SQLiteException
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.format.DateUtils
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,6 +60,7 @@ import com.uth.smsguard.platform.inbox.InboxCategory
 import com.uth.smsguard.platform.inbox.NoticeChannel
 import com.uth.smsguard.platform.inbox.OfficialNotice
 import com.uth.smsguard.platform.inbox.OfficialNotificationListener
+import com.uth.smsguard.platform.inbox.InboxSyncState
 import com.uth.smsguard.platform.permissions.PermissionController
 import kotlinx.coroutines.flow.Flow
 
@@ -70,7 +71,10 @@ class OfficialInboxActivity : ComponentActivity() {
     private var listenerAccessGranted by mutableStateOf(false)
     private var historySyncEnabled by mutableStateOf(false)
     private var importingSms by mutableStateOf(false)
+    private var clearingInbox by mutableStateOf(false)
     private var smsImportStatus by mutableStateOf<String?>(null)
+    private var savedSyncState by mutableStateOf(InboxSyncState(null, 0, null))
+    private var lastSyncFailed by mutableStateOf(false)
     private val readSmsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
             enableSmsHistorySync()
@@ -100,7 +104,8 @@ class OfficialInboxActivity : ComponentActivity() {
             packageName in NotificationManagerCompat.getEnabledListenerPackages(this)
         }
         smsGuard.officialInbox.refresh()
-        syncSmsHistory()
+        savedSyncState = smsGuard.officialInbox.syncState()
+        lastSyncFailed = savedSyncState.lastError != null
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -109,6 +114,7 @@ class OfficialInboxActivity : ComponentActivity() {
         val notices by inbox.collectAsStateWithLifecycle(initialValue = emptyList())
         var showSettings by rememberSaveable { mutableStateOf(false) }
         var confirmClear by rememberSaveable { mutableStateOf(false) }
+        var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
         var filter by rememberSaveable { mutableStateOf(InboxFilter.ALL) }
         var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
         val selectedNotice = selectedId?.let { id -> notices.firstOrNull { it.id == id } }
@@ -142,7 +148,16 @@ class OfficialInboxActivity : ComponentActivity() {
                 },
                 actions = {
                     if (!showSettings && selectedNotice == null) {
-                        TextButton(onClick = { showSettings = true }) { Text("Đồng bộ") }
+                        val label = when {
+                            importingSms -> "Đang đồng bộ…"
+                            lastSyncFailed -> "Thử lại"
+                            savedSyncState.lastSuccessAt != null -> "Đã đồng bộ"
+                            else -> "Đồng bộ"
+                        }
+                        TextButton(
+                            enabled = !importingSms && !clearingInbox,
+                            onClick = { if (historySyncEnabled) syncSmsHistory() else showSettings = true },
+                        ) { Text(label) }
                     }
                 },
             )
@@ -150,7 +165,13 @@ class OfficialInboxActivity : ComponentActivity() {
             val content = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
             when {
                 selectedNotice != null -> NoticeDetails(selectedNotice, content)
-                showSettings -> SyncSettings(content, canClear = notices.isNotEmpty()) { confirmClear = true }
+                showSettings -> SyncSettings(
+                    content,
+                    canClear = notices.isNotEmpty() && !importingSms && !clearingInbox,
+                    importing = importingSms,
+                    clearing = clearingInbox,
+                    status = syncStatusText(),
+                ) { confirmClear = true }
                 notices.isEmpty() -> Box(content.padding(24.dp), contentAlignment = Alignment.Center) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -158,7 +179,7 @@ class OfficialInboxActivity : ComponentActivity() {
                     ) {
                         Text("Chưa có tin đồng bộ", style = MaterialTheme.typography.titleLarge)
                         Text(
-                            if (importingSms) "Đang đọc hộp thư trên thiết bị…" else smsImportStatus
+                            if (importingSms) "Đang đồng bộ…" else smsImportStatus ?: syncStatusText()
                                 ?: "Bật đồng bộ để đọc tất cả SMS còn trong hộp thư đến trên điện thoại.",
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -184,23 +205,50 @@ class OfficialInboxActivity : ComponentActivity() {
                     ) {
                         if (visibleNotices.isEmpty()) item { Text("Chưa có tin trong bộ lọc này.") }
                         items(visibleNotices, key = { it.id }) { notice ->
-                            NoticeCard(notice) { selectedId = notice.id }
+                            Column {
+                                NoticeCard(notice) { selectedId = notice.id }
+                                TextButton(enabled = !importingSms && !clearingInbox, onClick = { deleteId = notice.id }) {
+                                    Text("Xóa tin nhắn")
+                                }
+                            }
                         }
                     }
                 }
             }
         }
 
+        deleteId?.let { id ->
+            AlertDialog(
+                onDismissRequest = { deleteId = null },
+                title = { Text("Xóa tin nhắn vĩnh viễn?") },
+                text = { Text("Tin này sẽ bị xóa khỏi hộp thư đồng bộ và không xuất hiện lại khi đồng bộ.") },
+                dismissButton = { TextButton(onClick = { deleteId = null }) { Text("Hủy") } },
+                confirmButton = {
+                    TextButton(onClick = {
+                        deleteId = null
+                        clearingInbox = true
+                        smsGuard.historyExecutor.execute {
+                            val error = runCatching { smsGuard.officialInbox.deleteNotice(id) }.exceptionOrNull()
+                            runOnUiThread {
+                                clearingInbox = false
+                                Toast.makeText(this, if (error == null) "Đã xóa tin nhắn" else
+                                    "Không thể xóa tin nhắn. Vui lòng thử lại.", Toast.LENGTH_SHORT).show()
+                                if (error != null) Log.w(TAG, "notice_delete_failed:${error.javaClass.simpleName}")
+                            }
+                        }
+                    }) { Text("Xóa") }
+                },
+            )
+        }
         if (confirmClear) {
             AlertDialog(
                 onDismissRequest = { confirmClear = false },
-                title = { Text("Xóa hộp thư đồng bộ?") },
-                text = { Text("AntiScam UTH sẽ xóa các bản sao và tắt đồng bộ SMS cũ. Tin gốc vẫn nằm ở ứng dụng nguồn.") },
+                title = { Text("Xóa hộp thư đồng bộ") },
+                text = { Text("Bạn có chắc muốn xóa hộp thư đồng bộ không?") },
                 confirmButton = {
-                    TextButton(onClick = {
+                    TextButton(enabled = !importingSms && !clearingInbox, onClick = {
                         confirmClear = false
-                        disableSmsHistorySync()
-                        smsGuard.historyExecutor.execute { smsGuard.officialInbox.clear() }
+                        clearInbox()
                     }) { Text("Xóa") }
                 },
                 dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Hủy") } },
@@ -209,7 +257,14 @@ class OfficialInboxActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun SyncSettings(modifier: Modifier, canClear: Boolean, onClear: () -> Unit) {
+    private fun SyncSettings(
+        modifier: Modifier,
+        canClear: Boolean,
+        importing: Boolean,
+        clearing: Boolean,
+        status: String?,
+        onClear: () -> Unit,
+    ) {
         val smsState by smsPermissions.state.collectAsStateWithLifecycle()
         Column(
             modifier.verticalScroll(rememberScrollState()).padding(16.dp),
@@ -227,10 +282,11 @@ class OfficialInboxActivity : ComponentActivity() {
             } else {
                 Button(onClick = ::requestSmsHistory) { Text("Bật đồng bộ SMS cũ") }
             }
-            if (importingSms) {
-                Text("Đang đọc hộp thư trên thiết bị…")
-            } else {
-                smsImportStatus?.let { Text(it) }
+            when {
+                importing -> Text("Đang đồng bộ…")
+                clearing -> Text("Đang xóa hộp thư đồng bộ…")
+                smsImportStatus != null -> Text(smsImportStatus!!)
+                status != null -> Text(status)
             }
             Text("Quyền nhận SMS cho phép AntiScam UTH phân tích mọi tin mới. Hộp thư đồng bộ chỉ thêm tin mới khớp VNeID hoặc BHXHVN.")
             if (smsState.autoEnabled && smsState.smsGranted) {
@@ -286,35 +342,92 @@ class OfficialInboxActivity : ComponentActivity() {
         smsImportStatus = null
     }
 
+    private fun clearInbox() {
+        if (clearingInbox || importingSms) return
+        clearingInbox = true
+        smsImportStatus = null
+        try {
+            smsGuard.historyExecutor.execute {
+                val error = runCatching {
+                    smsGuard.officialInbox.clear()
+                    smsGuard.protectionSettings.setSmsHistorySyncEnabled(false)
+                }.exceptionOrNull()
+                runOnUiThread {
+                    if (!isDestroyed) {
+                        clearingInbox = false
+                        if (error == null) {
+                            historySyncEnabled = false
+                            smsImportStatus = "Đã xóa hộp thư đồng bộ"
+                            savedSyncState = smsGuard.officialInbox.syncState()
+                            lastSyncFailed = false
+                            Toast.makeText(this, "Đã xóa hộp thư đồng bộ", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Log.w(TAG, "inbox_clear_failed:${error.javaClass.simpleName}")
+                            smsImportStatus = "Không thể xóa hộp thư đồng bộ. Vui lòng thử lại."
+                            Toast.makeText(this, smsImportStatus, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+        } catch (error: java.util.concurrent.RejectedExecutionException) {
+            clearingInbox = false
+            Log.w(TAG, "inbox_clear_rejected:${error.javaClass.simpleName}")
+            smsImportStatus = "Không thể xóa hộp thư đồng bộ. Vui lòng thử lại."
+        }
+    }
+
+    private fun syncStatusText(): String? {
+        val state = savedSyncState
+        state.lastError?.let { return it }
+        val lastSuccessAt = state.lastSuccessAt ?: return null
+        val formatted = DateUtils.formatDateTime(
+            this,
+            lastSuccessAt,
+            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR,
+        )
+        return "Đã đồng bộ gần nhất: $formatted (${state.lastSuccessCount} SMS)"
+    }
+
     private fun syncSmsHistory() {
         if (!historySyncEnabled || importingSms) return
         if (!canReadSms()) {
             smsImportStatus = "Android chưa cho phép đọc hộp thư SMS."
+            lastSyncFailed = true
             return
         }
         importingSms = true
+        lastSyncFailed = false
+        smsImportStatus = null
         smsGuard.historyExecutor.execute {
+            var failure: String? = null
             val status = try {
                 if (smsGuard.protectionSettings.smsHistorySyncEnabled()) {
                     val result = smsGuard.officialInbox.importSmsHistory(contentResolver)
-                    val oldest = result.oldestReceivedAt?.let {
-                        DateUtils.formatDateTime(this, it, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR)
-                    }
-                    if (oldest == null) "Hộp thư Android không trả về SMS đến."
-                    else "Đã đọc ${result.count} SMS đến. Tin cũ nhất: $oldest."
+                    "Đã đồng bộ ${result.count} SMS đến."
                 } else null
             } catch (_: SecurityException) {
                 "Android chưa cho phép đọc hộp thư SMS."
+                    .also { failure = it }
             } catch (_: IllegalStateException) {
                 "Android không trả về hộp thư SMS. Hãy thử lại."
+                    .also { failure = it }
             } catch (_: IllegalArgumentException) {
                 "Android không hỗ trợ truy vấn hộp thư SMS trên thiết bị này."
-            } catch (_: SQLiteException) {
-                "Chưa thể đồng bộ SMS. Hãy mở lại hộp thư để thử lại."
+                    .also { failure = it }
+            } catch (error: Exception) {
+                Log.w(TAG, "sms_history_sync_failed:${error.javaClass.simpleName}")
+                "Chưa thể đồng bộ SMS. Hãy thử lại."
+                    .also { failure = it }
+            }
+            failure?.let { message ->
+                runCatching { smsGuard.officialInbox.recordSyncFailure(message) }
+                    .onFailure { error -> Log.w(TAG, "sync_status_write_failed:${error.javaClass.simpleName}") }
             }
             runOnUiThread {
                 if (!isDestroyed) {
                     importingSms = false
+                    savedSyncState = smsGuard.officialInbox.syncState()
+                    lastSyncFailed = failure != null || savedSyncState.lastError != null
                     if (historySyncEnabled) smsImportStatus = status
                 }
             }
@@ -332,6 +445,10 @@ class OfficialInboxActivity : ComponentActivity() {
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(this, "Thiết bị không có màn hình cấp quyền này.", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private companion object {
+        const val TAG = "OfficialInbox"
     }
 }
 
