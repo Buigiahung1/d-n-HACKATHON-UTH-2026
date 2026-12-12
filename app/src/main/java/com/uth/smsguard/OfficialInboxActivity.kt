@@ -17,10 +17,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +35,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -41,16 +44,19 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.uth.smsguard.platform.inbox.InboxCategory
 import com.uth.smsguard.platform.inbox.NoticeChannel
 import com.uth.smsguard.platform.inbox.OfficialNotice
 import com.uth.smsguard.platform.inbox.OfficialNotificationListener
@@ -103,18 +109,39 @@ class OfficialInboxActivity : ComponentActivity() {
         val notices by inbox.collectAsStateWithLifecycle(initialValue = emptyList())
         var showSettings by rememberSaveable { mutableStateOf(false) }
         var confirmClear by rememberSaveable { mutableStateOf(false) }
-        BackHandler(enabled = showSettings) { showSettings = false }
+        var filter by rememberSaveable { mutableStateOf(InboxFilter.ALL) }
+        var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+        val selectedNotice = selectedId?.let { id -> notices.firstOrNull { it.id == id } }
+        val visibleNotices = remember(notices, filter) {
+            val category = filter.category
+            if (category == null) notices else notices.filter { it.category == category }
+        }
+        BackHandler(enabled = showSettings || selectedId != null) {
+            if (selectedId != null) selectedId = null else showSettings = false
+        }
 
         Scaffold(topBar = {
             TopAppBar(
-                title = { Text(if (showSettings) "Cài đặt đồng bộ" else "Hộp thư đồng bộ") },
+                title = {
+                    Text(when {
+                        selectedNotice != null -> "Chi tiết tin nhắn"
+                        showSettings -> "Cài đặt đồng bộ"
+                        else -> "Hộp thư đồng bộ"
+                    })
+                },
                 navigationIcon = {
-                    TextButton(onClick = { if (showSettings) showSettings = false else finish() }) {
+                    TextButton(onClick = {
+                        when {
+                            selectedId != null -> selectedId = null
+                            showSettings -> showSettings = false
+                            else -> finish()
+                        }
+                    }) {
                         Text("Quay lại")
                     }
                 },
                 actions = {
-                    if (!showSettings) {
+                    if (!showSettings && selectedNotice == null) {
                         TextButton(onClick = { showSettings = true }) { Text("Đồng bộ") }
                     }
                 },
@@ -122,6 +149,7 @@ class OfficialInboxActivity : ComponentActivity() {
         }) { innerPadding ->
             val content = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
             when {
+                selectedNotice != null -> NoticeDetails(selectedNotice, content)
                 showSettings -> SyncSettings(content, canClear = notices.isNotEmpty()) { confirmClear = true }
                 notices.isEmpty() -> Box(content.padding(24.dp), contentAlignment = Alignment.Center) {
                     Column(
@@ -131,7 +159,7 @@ class OfficialInboxActivity : ComponentActivity() {
                         Text("Chưa có tin đồng bộ", style = MaterialTheme.typography.titleLarge)
                         Text(
                             if (importingSms) "Đang đọc hộp thư trên thiết bị…" else smsImportStatus
-                                ?: "Tự đồng bộ SMS từ VNeID và BHXHVN trong 30 ngày qua. Dữ liệu lưu trên điện thoại.",
+                                ?: "Bật đồng bộ để đọc tất cả SMS còn trong hộp thư đến trên điện thoại.",
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -140,12 +168,25 @@ class OfficialInboxActivity : ComponentActivity() {
                         }
                     }
                 }
-                else -> LazyColumn(
-                    modifier = content,
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(notices, key = { it.id }) { NoticeCard(it) }
+                else -> Column(content) {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        InboxFilter.entries.forEach { option ->
+                            FilterChip(selected = filter == option, onClick = { filter = option }, label = { Text(option.label) })
+                        }
+                    }
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (visibleNotices.isEmpty()) item { Text("Chưa có tin trong bộ lọc này.") }
+                        items(visibleNotices, key = { it.id }) { notice ->
+                            NoticeCard(notice) { selectedId = notice.id }
+                        }
+                    }
                 }
             }
         }
@@ -174,12 +215,14 @@ class OfficialInboxActivity : ComponentActivity() {
             modifier.verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("SMS từ VNeID và BHXHVN", style = MaterialTheme.typography.titleMedium)
-            Text("Mỗi lần mở hộp thư, app đọc SMS phù hợp trong 30 ngày qua trên điện thoại. Android yêu cầu quyền đọc SMS.")
+            Text("Lịch sử SMS đến", style = MaterialTheme.typography.titleMedium)
+            Text("Khi mở hộp thư, app đọc toàn bộ SMS đến còn trên máy, gồm tin cũ hơn 30 ngày, tin cá nhân và spam. Android yêu cầu quyền đọc SMS.")
             if (historySyncEnabled) {
                 TextButton(onClick = ::disableSmsHistorySync, enabled = !importingSms) { Text("Tắt đồng bộ SMS cũ") }
                 if (!canReadSms()) {
                     Button(onClick = ::requestSmsHistory) { Text("Cấp quyền đọc SMS") }
+                } else {
+                    TextButton(onClick = ::syncSmsHistory, enabled = !importingSms) { Text("Đồng bộ lại lịch sử") }
                 }
             } else {
                 Button(onClick = ::requestSmsHistory) { Text("Bật đồng bộ SMS cũ") }
@@ -189,7 +232,7 @@ class OfficialInboxActivity : ComponentActivity() {
             } else {
                 smsImportStatus?.let { Text(it) }
             }
-            Text("Android cần quyền nhận SMS mới. Hộp thư đối chiếu tên gửi và ghi rõ khi SMS chưa xác thực nguồn.")
+            Text("Quyền nhận SMS cho phép SMS Guard phân tích mọi tin mới. Hộp thư đồng bộ chỉ thêm tin mới khớp VNeID hoặc BHXHVN.")
             if (smsState.autoEnabled && smsState.smsGranted) {
                 TextButton(onClick = { smsPermissions.setAutoEnabled(false) }) { Text("Tắt nhận SMS") }
             } else {
@@ -215,7 +258,7 @@ class OfficialInboxActivity : ComponentActivity() {
                     TextButton(onClick = { setAppNoticeSync(false) }) { Text("Tắt nhận thông báo") }
                 }
             }
-            Text("Mã xác thực và một số thông tin nhạy cảm được ẩn. Hộp thư lưu trên thiết bị tối đa 30 ngày.")
+            Text("Mã xác thực và một số thông tin nhạy cảm được ẩn. Mỗi bản sao lưu trên thiết bị tối đa 30 ngày tính từ lúc ghi vào SMS Guard.")
             TextButton(onClick = onClear, enabled = canClear) { Text("Xóa hộp thư đồng bộ") }
         }
     }
@@ -253,12 +296,12 @@ class OfficialInboxActivity : ComponentActivity() {
         smsGuard.historyExecutor.execute {
             val status = try {
                 if (smsGuard.protectionSettings.smsHistorySyncEnabled()) {
-                    val matched = smsGuard.officialInbox.importSmsHistory(contentResolver)
-                    if (matched == 0) {
-                        "Không tìm thấy SMS phù hợp từ VNeID hoặc BHXHVN trong 30 ngày qua."
-                    } else {
-                        "Đã đồng bộ SMS cũ trên điện thoại."
+                    val result = smsGuard.officialInbox.importSmsHistory(contentResolver)
+                    val oldest = result.oldestReceivedAt?.let {
+                        DateUtils.formatDateTime(this, it, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR)
                     }
+                    if (oldest == null) "Hộp thư Android không trả về SMS đến."
+                    else "Đã đọc ${result.count} SMS đến. Tin cũ nhất: $oldest."
                 } else null
             } catch (_: SecurityException) {
                 "Android chưa cho phép đọc hộp thư SMS."
@@ -292,26 +335,54 @@ class OfficialInboxActivity : ComponentActivity() {
     }
 }
 
+private enum class InboxFilter(val label: String, val category: InboxCategory?) {
+    ALL("Tất cả", null),
+    GOVERNMENT("Cơ quan nhà nước", InboxCategory.GOVERNMENT),
+    SUSPICIOUS("Nghi spam", InboxCategory.SUSPICIOUS),
+}
+
 @Composable
-private fun NoticeCard(notice: OfficialNotice) {
-    val context = LocalContext.current
-    Card(Modifier.fillMaxWidth()) {
+private fun NoticeCard(notice: OfficialNotice, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            NoticeHeading(notice)
             Text(
-                if (notice.channel == NoticeChannel.APP) notice.source.label else notice.source.smsSender,
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                if (notice.channel == NoticeChannel.APP) "Thông báo ứng dụng" else "SMS · Chưa xác thực nguồn",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (notice.title.isNotBlank()) Text(notice.title, style = MaterialTheme.typography.titleSmall)
-            if (notice.text.isNotBlank()) Text(notice.text)
-            Text(
-                DateUtils.formatDateTime(context, notice.receivedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                notice.text.ifBlank { notice.title.ifBlank { "Tin nhắn trống" } },
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
+}
+
+@Composable
+private fun NoticeDetails(notice: OfficialNotice, modifier: Modifier) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        NoticeHeading(notice)
+        if (notice.title.isNotBlank()) Text(notice.title, style = MaterialTheme.typography.titleSmall)
+        Text(notice.text.ifBlank { "Tin nhắn trống" })
+    }
+}
+
+@Composable
+private fun NoticeHeading(notice: OfficialNotice) {
+    val context = LocalContext.current
+    val sender = if (notice.channel == NoticeChannel.APP) {
+        notice.source?.label.orEmpty()
+    } else {
+        notice.source?.smsSender ?: notice.senderLabel
+    }
+    val type = if (notice.channel == NoticeChannel.APP) "Thông báo ứng dụng" else "SMS · Chưa xác thực nguồn"
+    val category = when (notice.category) {
+        InboxCategory.GOVERNMENT -> "Cơ quan nhà nước"
+        InboxCategory.SUSPICIOUS -> "Nghi spam"
+        InboxCategory.OTHER -> null
+    }
+    Text(sender.ifBlank { "Người gửi không rõ" }, style = MaterialTheme.typography.titleMedium)
+    Text(listOfNotNull(type, category).joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        DateUtils.formatDateTime(context, notice.receivedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_YEAR),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

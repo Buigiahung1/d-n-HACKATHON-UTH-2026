@@ -12,10 +12,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision", nargs="?", default="origin/duy-tân")
     parser.add_argument("variant", nargs="?", default="debug")
-    parser.add_argument("--apk", type=Path, help="Inspect a freshly built local APK")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--apk", type=Path, help="Inspect a freshly built local APK")
+    source.add_argument("--git-path", help="Inspect a named APK stored in the revision")
     parser.add_argument("--require-kim", action="store_true", help="Fail if Kim's integration is absent")
     args = parser.parse_args()
-    path = f"app/build/outputs/apk/{args.variant}/app-{args.variant}.apk"
+    path = args.git_path or f"app/build/outputs/apk/{args.variant}/app-{args.variant}.apk"
     apk = args.apk.read_bytes() if args.apk else subprocess.run(
         ["git", "show", f"{args.revision}:{path}"],
         check=True,
@@ -29,12 +31,14 @@ def main() -> None:
         model_asset = archive.read("assets/android_weights.json.gz.bin")
     markers = (
         "KimServices", "RiskFeed", "SqliteCaseRepository", "SmsAnalysisWorker",
-        "ModelSmsAnalyzer", "OfficialInboxStore", "android_weights.json.gz.bin",
+        "ModelSmsAnalyzer", "OfficialInboxStore", "InboxCategory", "SmsHistoryResult",
+        "android_weights.json.gz.bin",
     )
     print(f"Source: {args.apk if args.apk else args.revision}")
     print(f"APK: {args.apk if args.apk else path}")
     print(f"Size: {len(apk)} bytes")
     print(f"SHA-256: {hashlib.sha256(apk).hexdigest()}")
+    print(f"DEX SHA-256: {hashlib.sha256(dex).hexdigest()}")
     print(f"ZIP integrity: {'OK' if corrupt_entry is None else 'CORRUPT: ' + corrupt_entry}")
     print(f"Assets: {assets}")
     reference = Path("app/src/main/assets/android_weights.json.gz")

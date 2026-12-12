@@ -194,7 +194,7 @@ class MainActivity : ComponentActivity() {
                     Button(onClick = { showExplanation = true }) { Text("Bật đồng bộ SMS") }
                 }
                 if (showExplanation) {
-                    Text("SMS Guard cần quyền nhận SMS mới. Hộp thư chỉ giữ tin khớp tên gửi VNeID hoặc BHXHVN.")
+                    Text("SMS Guard phân tích mọi SMS mới để cảnh báo lừa đảo. Hộp thư đồng bộ chỉ thêm tin khớp VNeID hoặc BHXHVN; hồ sơ rủi ro lưu dữ kiện đã che.")
                     Button(onClick = {
                         showExplanation = false
                         permissionController.setAutoEnabled(true)

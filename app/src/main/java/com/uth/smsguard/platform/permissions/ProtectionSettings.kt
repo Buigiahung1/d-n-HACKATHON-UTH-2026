@@ -49,7 +49,7 @@ class ProtectionSettings(context: Context) {
 
     private companion object {
         const val AUTO_ENABLED = "auto_enabled"
-        const val SMS_HISTORY_SYNC = "sms_history_sync"
+        const val SMS_HISTORY_SYNC = "all_incoming_sms_history_sync"
         const val APP_NOTICE_SYNC = "app_notice_sync"
     }
 }

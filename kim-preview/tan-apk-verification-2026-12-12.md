@@ -1,18 +1,22 @@
 # Kiểm tra APK của Tân, ngày 12/12/2026
 
-Nguồn: `origin/duy-tân` tại commit `31e2649`. Nhánh này rẽ từ `da28f5c`;
-nhánh tích hợp của Kim trước lần ghép ở commit `e6345b6`.
-Lần kiểm tra lại sau khi cập nhật toàn bộ nhánh GitHub vẫn thấy `duy-tân` ở
-`31e2649`; chưa có APK mới trên nhánh này. GitHub cũng không có tag hoặc Release
-cho repository này tại thời điểm kiểm tra.
+Nguồn mới nhất: `origin/duy-tân` tại commit `4af455b`. Nhánh tích hợp của Kim
+đã nhận thay đổi mã nguồn từ nhánh này, nhưng các APK đính kèm vẫn được build
+riêng từ nhánh Tân và chưa có phần Kim.
 
 ## Kết quả trên APK Tân đã tải lên
 
 | Bản | SHA-256 | Có điều phối/SQLite/Worker của Kim? | Có asset model? |
 |---|---|---|---|
-| `app-debug.apk` | `1cabe5bab3bab67aed7b79ad28477edda691d2358b4b27af99c0a30acea61d05` | Không | Có |
-| `app-syncTest.apk` | `47e0100d2ad640572ca34c2dad5f625630fdcfefa5011318ee480d6c25520fdf` | Không | Có |
+| `app-debug.apk` | `fbf592f6cd41e088ecc66f52dd6fae6d5fd13dedc28c3ac131e2c407a5e9d981` | Không | Có |
+| `app-syncTest.apk` | `e0f69519cabfc4c1a0a9c7f664448e9a1654c268efb62eef907202d4cc267bc5` | Không | Có |
+| `SMS-Guard-Test-Toan-Bo-SMS.apk` | `61bb4df7c2ad9bde026cad86ba3acdd18cfff2be89341c2b2d0c5c3c029d9c97` | Không | Có |
+| `SMS-Guard-Test-Lich-Su-SMS.apk` | `9670788eef18f0ada3f4def9172d7cd465381e0b528ae3488070bfff4f8c63e2` | Không | Có |
 | `app-demo.apk` | `567d572f08fa00806fe7542a0cb9be45303a22a58ce86a8a2cfcb0a401a48adf` | Không; bản demo | Có |
+
+`SMS-Guard-Test-Bo-Loc.apk` trùng byte với `app-syncTest.apk`. Các APK mới kiểm
+tra đều có ZIP hợp lệ. DEX của bản mới chứa `InboxCategory` và
+`SmsHistoryResult`, đúng với tính năng bộ lọc và nhập lịch sử mới của Tân.
 
 Script `inspect-apk.py` mở APK ngay trong Git, kiểm tra DEX và asset mà không cài đặt.
 Asset `android_weights.json.gz.bin` trong APK debug khớp byte với asset Hưng/Kim
@@ -51,6 +55,11 @@ APK cũ trả lỗi `APK does not contain Kim's complete integration`.
   khi người dùng đã xóa hồ sơ hoặc toàn bộ dữ liệu.
 - Chỉ nạp asset model khi thực sự phân tích, tránh công việc này trong lúc
   khởi tạo dịch vụ nhận SMS.
+- Bản đồng bộ toàn bộ SMS của Tân không còn giữ transaction SQLite khi chạy
+  model cho từng tin, để SMS mới không phải đợi một lượt phân tích lịch sử dài.
+- Khi nâng cấp database hộp thư cũ, các SMS chính thức đã lưu được gán lại nhãn
+  “Cơ quan nhà nước”; migration kiểm tra cột trước khi thêm để chịu được các
+  bản APK thử nghiệm đã cài trước đó.
 
 ## Bảng nghiệm thu P0 trên Android
 
