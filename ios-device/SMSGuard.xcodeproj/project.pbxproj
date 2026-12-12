@@ -1,0 +1,20 @@
+// !$*UTF8*$!
+{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {
+000000000000000000000001 = {isa = PBXProject; buildConfigurationList = 00000000000000000000000C; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en, Base); mainGroup = 000000000000000000000002; projectDirPath = ""; projectRoot = ""; targets = (000000000000000000000008); };
+000000000000000000000002 = {isa = PBXGroup; children = (000000000000000000000004,000000000000000000000005,000000000000000000000003); sourceTree = "<group>"; };
+000000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+000000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = folder; name = ios; path = ../ios; sourceTree = "<group>"; };
+000000000000000000000003 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = SMSGuard.app; sourceTree = BUILT_PRODUCTS_DIR; };
+000000000000000000000006 = {isa = PBXBuildFile; fileRef = 000000000000000000000004; };
+000000000000000000000007 = {isa = PBXBuildFile; fileRef = 000000000000000000000005; };
+000000000000000000000008 = {isa = PBXNativeTarget; buildConfigurationList = 00000000000000000000000D; buildPhases = (000000000000000000000009,00000000000000000000000B,00000000000000000000000A); buildRules = (); dependencies = (); name = SMSGuard; productName = SMSGuard; productReference = 000000000000000000000003; productType = "com.apple.product-type.application"; };
+000000000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000006); runOnlyForDeploymentPostprocessing = 0; };
+00000000000000000000000A = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000007); runOnlyForDeploymentPostprocessing = 0; };
+00000000000000000000000B = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+00000000000000000000000C = {isa = XCConfigurationList; buildConfigurations = (00000000000000000000000E,00000000000000000000000F); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+00000000000000000000000D = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000010,000000000000000000000011); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+00000000000000000000000E = {isa = XCBuildConfiguration; name = Debug; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES; }; };
+000000000000000000000010 = {isa = XCBuildConfiguration; name = Debug; buildSettings = { CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "SMS Guard"; INFOPLIST_KEY_NSCameraUsageDescription = "AntiScam UTH cần Camera để quét mã QR."; INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "AntiScam UTH cần Ảnh để chọn mã QR."; INFOPLIST_KEY_UILaunchScreen_Generation = YES; PRODUCT_NAME = SMSGuard; PRODUCT_BUNDLE_IDENTIFIER = vn.duytan.smsguard.personal; CURRENT_PROJECT_VERSION = 2; MARKETING_VERSION = 2.0; TARGETED_DEVICE_FAMILY = 1; }; };
+00000000000000000000000F = {isa = XCBuildConfiguration; name = Release; buildSettings = { SDKROOT = iphoneos; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SWIFT_VERSION = 5.0; CLANG_ENABLE_MODULES = YES; }; };
+000000000000000000000011 = {isa = XCBuildConfiguration; name = Release; buildSettings = { CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "SMS Guard"; INFOPLIST_KEY_NSCameraUsageDescription = "AntiScam UTH cần Camera để quét mã QR."; INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "AntiScam UTH cần Ảnh để chọn mã QR."; INFOPLIST_KEY_UILaunchScreen_Generation = YES; PRODUCT_NAME = SMSGuard; PRODUCT_BUNDLE_IDENTIFIER = vn.duytan.smsguard.personal; CURRENT_PROJECT_VERSION = 2; MARKETING_VERSION = 2.0; TARGETED_DEVICE_FAMILY = 1; }; };
+}; rootObject = 000000000000000000000001; }

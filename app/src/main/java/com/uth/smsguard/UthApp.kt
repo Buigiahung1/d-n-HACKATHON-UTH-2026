@@ -1,0 +1,548 @@
+package com.uth.smsguard
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.core.content.ContextCompat
+import com.uth.smsguard.kim.JobState
+import com.uth.smsguard.qr.QrDecodeResult
+import com.uth.smsguard.platform.permissions.PermissionController
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import uth.antiscam.core.model.*
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private const val SHARE_TEXT = "Cẩn thận với yêu cầu xác thực qua tin nhắn. Đừng gửi mã OTP hay mở liên kết lạ. Hãy tự mở ứng dụng ngân hàng hoặc gọi số in trên thẻ để xác minh."
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
+    notificationId: String?, consumeNotification: (String) -> Unit,
+    onLogout: () -> Unit,
+    feed: RiskFeedViewModel = viewModel()) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    val services = app.kimServices
+    val protection by permissions.state.collectAsStateWithLifecycle()
+    val inbox by feed.inbox.collectAsStateWithLifecycle()
+    val history by feed.history.collectAsStateWithLifecycle()
+    val jobs by feed.jobs.collectAsStateWithLifecycle()
+    val feedError by feed.error.collectAsStateWithLifecycle()
+    var route by rememberSaveable { mutableStateOf("check") }
+    var root by rememberSaveable { mutableStateOf("check") }
+    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var draft by rememberSaveable { mutableStateOf("") }
+    var appendId by rememberSaveable { mutableStateOf<String?>(null) }
+    var appendRevision by rememberSaveable { mutableStateOf<Long?>(null) }
+    var highOnly by rememberSaveable { mutableStateOf(false) }
+    var running by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var qrPreview by remember { mutableStateOf<QrDecodeResult.Ready?>(null) }
+    fun readQr(decode: suspend () -> QrDecodeResult) {
+        if (running) return
+        running = true
+        error = null
+        qrPreview = null
+        scope.launch {
+            try {
+                when (val result = decode()) {
+                    is QrDecodeResult.Ready -> { qrPreview = result; route = "qr_confirm" }
+                    QrDecodeResult.Error.QR_NOT_FOUND -> error = "Không tìm thấy mã QR trong ảnh."
+                    QrDecodeResult.Error.MULTIPLE_CODES -> error = "Hãy chọn ảnh chỉ chứa một mã QR."
+                    else -> error = "Không đọc được nội dung QR. Hãy thử ảnh khác."
+                }
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (_: Exception) {
+                error = "Không thể đọc ảnh QR."
+            } finally {
+                running = false
+            }
+        }
+    }
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { readQr { services.qr.decode(it) } }
+    }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        bitmap?.let { readQr { services.qr.decode(it) } }
+    }
+    fun launchCamera() {
+        try {
+            camera.launch(null)
+        } catch (_: android.content.ActivityNotFoundException) {
+            error = "Thiết bị không có ứng dụng camera."
+        }
+    }
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) launchCamera()
+        else error = "Hãy cấp quyền camera hoặc chọn ảnh QR."
+    }
+    fun openCamera() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+            launchCamera()
+        } else cameraPermission.launch(Manifest.permission.CAMERA)
+    }
+    var deleteTarget by remember { mutableStateOf<String?>(null) }
+    var darkPreview by rememberSaveable { mutableStateOf(false) }
+    val flow = remember(selectedId) { selectedId?.let(services::observeCase) ?: flowOf<CaseFile?>(null) }
+    val case by flow.collectAsStateWithLifecycle(initialValue=null)
+    fun go(destination: String) {
+        route = destination
+        error = null
+    }
+    fun openCase(id: String) { selectedId=id; feed.markSeen(id); go("case") }
+    fun openHistory() { root="history"; go("history") }
+    fun resetInput() { appendId=null; appendRevision=null; draft=""; root="check"; go("check") }
+    fun analyze(qr: QrDecodeResult.Ready? = null) {
+        if ((qr == null && draft.isBlank()) || running) return
+        val payload = draft
+        val target = appendId
+        val revision = appendRevision
+        running=true
+        error=null
+        scope.launch {
+            try {
+                val result=withContext(Dispatchers.IO) {
+                    if (qr != null) services.qr.submitConfirmed(qr, target, revision)
+                    else services.coordinator.submit(SubmitRequest(Source.MANUAL,payload,target,revision))
+                }
+                when(result) {
+                    is SubmitResult.Completed -> {
+                        selectedId=result.caseId
+                        qrPreview=null
+                        appendId=null
+                        appendRevision=null
+                        go("case")
+                    }
+                    is SubmitResult.Queued -> error="Đã lưu vào hàng chờ phân tích."
+                    is SubmitResult.Rejected -> error=when(result.error) {
+                        SubmitError.REVISION_CONFLICT -> "Hồ sơ vừa thay đổi. Mở lại hồ sơ để bổ sung."
+                        SubmitError.EMPTY_PAYLOAD -> "Hãy nhập nội dung cần kiểm tra."
+                        else -> "Chưa thể phân tích hoặc lưu hồ sơ. Vui lòng thử lại."
+                    }
+                }
+            } catch(e: CancellationException) { throw e }
+            catch(_: Exception) { error="Không thể phân tích lúc này. Nội dung nhập vẫn được giữ." }
+            finally { running=false }
+        }
+    }
+    LaunchedEffect(notificationId) {
+        notificationId?.let { openCase(it); consumeNotification(it) }
+    }
+    val roots=listOf("check","alerts","history","settings")
+    fun back() {
+        if(route=="qr_confirm") { qrPreview=null; go("qr") }
+        else if(route=="qr" && appendId!=null) go("append")
+        else if(route=="share" || route=="append") go("case")
+        else if(route=="case") go(root)
+        else go(root)
+    }
+    BackHandler(enabled=route !in roots) { if(!running) back() }
+    val titles=mapOf("case" to "Kết quả phân tích","share" to "Xem trước cảnh báo",
+        "protect" to "Bảo vệ SMS","permission" to "Quyền truy cập","notify" to "Thông báo",
+        "samples" to "Chọn mẫu kiểm tra","qr" to "Kiểm tra mã QR", "qr_confirm" to "Xác nhận mã QR","append" to "Bổ sung dữ kiện",
+        "help" to "Cách sử dụng","privacy" to "Quyền riêng tư","appearance" to "Giao diện",
+        "news" to "Bản tin phòng tránh","about" to "AntiScam UTH")
+    val navLabels=listOf("Kiểm tra","Cảnh báo","Lịch sử","Cài đặt")
+    val navIcons=listOf(R.drawable.uth_home,R.drawable.uth_bell,R.drawable.uth_clock,R.drawable.uth_settings)
+    Scaffold(containerColor=MaterialTheme.colorScheme.background,
+        topBar={
+            if(route !in roots) CenterAlignedTopAppBar(title={Text(titles[route] ?: "",fontSize=18.sp,fontWeight=FontWeight.SemiBold)},
+                navigationIcon={IconButton(onClick={if(!running) back()}) { Glyph(R.drawable.uth_arrow) }},
+                colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=MaterialTheme.colorScheme.background))
+        },
+        bottomBar={
+            if(route in roots) Surface(Modifier.navigationBarsPadding().padding(horizontal=12.dp,vertical=6.dp),
+                shape=RoundedCornerShape(32.dp),color=Color.White,shadowElevation=4.dp) {
+                NavigationBar(containerColor=Color.Transparent,tonalElevation=0.dp,windowInsets=WindowInsets(0,0,0,0)) {
+                    roots.forEachIndexed { i,destination ->
+                        NavigationBarItem(selected=route==destination,onClick={root=destination;go(destination)},
+                            icon={Glyph(navIcons[i],if(route==destination) UthBlue else UthMuted)},
+                            label={Text(navLabels[i],fontSize=11.sp,maxLines=1)},
+                            colors=NavigationBarItemDefaults.colors(indicatorColor=Color(0xFFE1EFFA)))
+                    }
+                }
+            }
+        }) { padding ->
+        key(route) {
+            Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+                .imePadding().verticalScroll(rememberScrollState()).padding(horizontal=20.dp,vertical=12.dp),
+                verticalArrangement=Arrangement.spacedBy(16.dp)) {
+                error?.let { Hint(it) }
+                feedError?.let { Hint(it) }
+                when(route) {
+                    "check" -> {
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
+                            horizontalArrangement=Arrangement.SpaceBetween) {
+                            Brand()
+                            IconButton(onClick={go("about")}) { Glyph(R.drawable.uth_info) }
+                        }
+                        Hero(if(protection.canReceiveSms) "BẢO VỆ SMS ĐANG BẬT" else "BẢO VỆ SMS ĐANG TẮT",
+                            if(protection.canReceiveSms) "Tự động kiểm tra" else "Kiểm tra thủ công","",
+                            if(protection.canReceiveSms) "Quản lý bảo vệ  ›" else "Bật bảo vệ SMS  ›") { go("protect") }
+                        SectionTitle("Kiểm tra nhanh")
+                        Panel {
+                            OutlinedTextField(draft,{draft=it},Modifier.fillMaxWidth(),minLines=3,
+                                placeholder={Text("Nhập tin nhắn, đường dẫn hoặc số điện thoại cần kiểm tra…")},
+                                enabled=!running,colors=OutlinedTextFieldDefaults.colors(
+                                    unfocusedBorderColor=Color.Transparent,focusedBorderColor=Color.Transparent))
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                                TextButton(onClick={draft=clipboard.getText()?.text.orEmpty()},enabled=!running) { Text("Dán nội dung") }
+                                if(draft.isBlank()) TextButton(onClick={go("qr")}) { Glyph(R.drawable.uth_qr,UthBlue); Text(" Ảnh QR") }
+                                else TextButton(onClick={draft=""},enabled=!running) { Text("Xóa nội dung") }
+                            }
+                        }
+                        if(draft.isBlank()) PrimaryAction("Chọn mẫu kiểm tra") { go("samples") }
+                        else PrimaryAction(if(running) "Đang phân tích…" else "Phân tích ngay") { analyze() }
+                        Row(Modifier.align(Alignment.CenterHorizontally),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                            Glyph(R.drawable.uth_shield,Color(0xFF087561),16)
+                            Text("Nội dung được xử lý trên thiết bị",fontSize=12.sp,color=UthMuted)
+                        }
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,
+                            verticalAlignment=Alignment.CenterVertically) {
+                            SectionTitle("Cảnh báo gần đây")
+                            TextButton(onClick={root="alerts";go("alerts")}) { Text("Xem tất cả  ›") }
+                        }
+                        if(inbox.isEmpty()) Hint("Chưa có cảnh báo. Kiểm tra một nội dung hoặc bật bảo vệ SMS.")
+                        inbox.take(2).forEach { entry ->
+                            CaseTile(entry.risk,entry.summary,entry.updatedAtMillis,!entry.seen) { openCase(entry.caseId) }
+                        }
+                    }
+                    "alerts" -> {
+                        PageTitle("Cảnh báo","Xem những SMS có dấu hiệu đáng ngờ.")
+                        if(inbox.isEmpty()) Hint("Chưa có cảnh báo được lưu.")
+                        if(inbox.any{!it.seen}) SectionTitle("CẦN XEM TRƯỚC")
+                        inbox.filter{!it.seen}.forEach { CaseTile(it.risk,it.summary,it.updatedAtMillis,true) {openCase(it.caseId)} }
+                        if(inbox.any{it.seen}) SectionTitle("TRƯỚC ĐÓ")
+                        inbox.filter{it.seen}.forEach { CaseTile(it.risk,it.summary,it.updatedAtMillis,false) {openCase(it.caseId)} }
+                        Hint("Khi tắt thông báo Android, bạn vẫn có thể xem cảnh báo đã lưu tại đây.")
+                        jobs.filter{it.state!=JobState.DONE}.forEach { job ->
+                            Panel {
+                                Text("Xử lý SMS · "+when(job.state) {
+                                    JobState.FAILED -> "Cần thử lại"
+                                    JobState.RUNNING -> "Đang phân tích"
+                                    else -> "Đang chờ"
+                                })
+                                if(job.state==JobState.FAILED) TextButton(onClick={feed.retryFailedJob(job.eventKey)}) {Text("Thử lại")}
+                            }
+                        }
+                        MenuRow("Bản tin phòng tránh","Xem nguồn chính thức",R.drawable.uth_link) {go("news")}
+                    }
+                    "history" -> {
+                        PageTitle("Lịch sử","Hồ sơ đã kiểm tra trên thiết bị này.")
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            FilterChip(!highOnly,{highOnly=false},label={Text("Tất cả")})
+                            FilterChip(highOnly,{highOnly=true},label={Text("Nguy cơ cao")})
+                        }
+                        val visible=if(highOnly) history.filter{it.risk==Risk.HIGH} else history
+                        if(visible.isEmpty()) Hint("Chưa có hồ sơ trong danh sách này.")
+                        visible.forEach { CaseTile(it.risk,it.summary,it.updatedAtMillis,false) {openCase(it.caseId)} }
+                        MenuRow("Hộp thư đồng bộ","SMS cũ và thông báo ứng dụng",R.drawable.uth_message) {
+                            context.startActivity(Intent(context,OfficialInboxActivity::class.java))
+                        }
+                        if(history.isNotEmpty()) TextButton(onClick={deleteTarget="all"}) { Text("Xóa dữ liệu kiểm tra",color=MaterialTheme.colorScheme.error) }
+                    }
+                    "settings" -> {
+                        PageTitle("Cài đặt","Bạn quyết định nội dung được kiểm tra.")
+                        SectionTitle("BẢO VỆ SMS")
+                        MenuRow("Bảo vệ tự động",if(protection.canReceiveSms) "Đang bật · Quản lý quyền" else "Đang tắt · Nhấn để thiết lập",R.drawable.uth_shield) {go("protect")}
+                        Hint("Bạn vẫn có thể dán và kiểm tra nội dung khi không cấp quyền SMS.",true)
+                        MenuRow("Hộp thư đồng bộ","Đọc lịch sử SMS và quản lý nguồn",R.drawable.uth_message) {
+                            context.startActivity(Intent(context,OfficialInboxActivity::class.java))
+                        }
+                        SectionTitle("TÌM HIỂU THÊM")
+                        MenuRow("Cách kiểm tra","Tin nhắn, liên kết và ảnh QR",R.drawable.uth_info) {go("help")}
+                        MenuRow("Bản tin phòng tránh","Nguồn chính thức",R.drawable.uth_link) {go("news")}
+                        MenuRow("Giới thiệu AntiScam UTH","PhanTom UTH",R.drawable.uth_home) {go("about")}
+                        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                            OutlinedButton({go("appearance")},Modifier.weight(1f)) {Text("Giao diện")}
+                            OutlinedButton({go("privacy")},Modifier.weight(1f)) {Text("Quyền riêng tư")}
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        SecondaryAction("Đăng xuất") { onLogout() }
+                    }
+                    "case" -> {
+                        val current=case
+                        if(current==null) Hint("Đang tải hồ sơ. Nếu hồ sơ đã bị xóa, hãy trở lại lịch sử.")
+                        else {
+                            Surface(color=current.risk.tint().copy(alpha=.07f),shape=RoundedCornerShape(18.dp),
+                                border=androidx.compose.foundation.BorderStroke(1.dp,current.risk.tint().copy(alpha=.2f))) {
+                                Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                                    RiskBadge(current.risk)
+                                    Text(current.summary,color=current.risk.tint(),style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
+                                    current.evidence.lastOrNull()?.let { Text(it.contentMasked,color=UthMuted) }
+                                }
+                            }
+                            SectionTitle("Vì sao có kết quả này?")
+                            Panel {
+                                val signals=current.evidence.flatMap{it.analysis.signals}
+                                if(signals.isEmpty()) Text("Kết quả chỉ dựa trên nội dung đã cung cấp.",color=UthMuted)
+                                signals.forEachIndexed { index,signal ->
+                                    if(index>0) HorizontalDivider(color=UthLine)
+                                    Text(signal.excerptMasked,fontWeight=FontWeight.SemiBold)
+                                    Text(signal.reason,color=UthMuted)
+                                }
+                            }
+                            SectionTitle("Bạn nên làm gì?")
+                            current.verificationSteps.forEach { Text(it,color=UthMuted) }
+                            if(current.evidence.size>1) Panel {
+                                SectionTitle("Dữ kiện trong hồ sơ")
+                                current.evidence.forEach { Text(it.contentMasked); RiskBadge(it.analysis.risk) }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            PrimaryAction("Chia sẻ cảnh báo") {go("share")}
+                            SecondaryAction("Bổ sung dữ kiện") {appendId=current.caseId;appendRevision=current.revision;draft="";go("append")}
+                            TextButton(onClick={deleteTarget=current.caseId}) {Text("Xóa hồ sơ",color=MaterialTheme.colorScheme.error)}
+                        }
+                    }
+                    "append" -> {
+                        PageTitle("Cùng một sự việc?","Chỉ ghép dữ kiện thuộc cùng một cuộc trao đổi.")
+                        Panel {
+                            Text("DỮ KIỆN ĐÃ CÓ",fontSize=11.sp,color=UthMuted)
+                            Text(case?.summary.orEmpty())
+                        }
+                        OutlinedTextField(draft,{draft=it},Modifier.fillMaxWidth(),minLines=5,
+                            label={Text("Nội dung bổ sung")},enabled=!running)
+                        Hint("Kết quả mới sẽ cập nhật hồ sơ đang mở. Dữ kiện cũ vẫn được giữ lại.")
+                        PrimaryAction(if(running) "Đang phân tích…" else "Ghép và kiểm tra lại") {analyze()}
+                        SecondaryAction("Hủy") {if(!running) {appendId=null;appendRevision=null;go("case")}}
+                    }
+                    "share" -> {
+                        PageTitle("Nhắc người thân","Xem lại lời nhắn trước khi chia sẻ.")
+                        Panel { Brand(); SectionTitle("Cẩn thận với tin nhắn giả mạo"); Text(SHARE_TEXT,color=UthMuted) }
+                        Hint("Chỉ chia sẻ lời nhắc chung. Bạn sẽ chọn người nhận và xác nhận gửi trong ứng dụng tiếp theo.",true)
+                        PrimaryAction("Chọn ứng dụng chia sẻ") {
+                            try {
+                                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+                                    type="text/plain";putExtra(Intent.EXTRA_TEXT,SHARE_TEXT)
+                                },"Chia sẻ cảnh báo"))
+                            } catch(_: android.content.ActivityNotFoundException) {error="Chưa có ứng dụng hỗ trợ chia sẻ."}
+                        }
+                        SecondaryAction("Hủy") {go("case")}
+                    }
+                    "protect" -> {
+                        Hero(if(protection.canReceiveSms) "ĐÃ BẬT KIỂM TRA SMS" else "KIỂM TRA TỰ ĐỘNG",
+                            if(protection.canReceiveSms) {if(protection.canNotify) "Đang bảo vệ" else "Bảo vệ hạn chế"} else "Nhận SMS mới",
+                            if(protection.canReceiveSms && !protection.canNotify) "Cảnh báo được lưu trong ứng dụng." else "Có thể tắt bất cứ lúc nào.")
+                        SectionTitle("Khi bạn bật bảo vệ")
+                        MenuRow("Nhận tin mới qua Android","Cần quyền nhận SMS trên thiết bị.",R.drawable.uth_message) {go("permission")}
+                        MenuRow("Phân tích trên điện thoại","Dữ liệu nhạy cảm được che trước khi lưu.",R.drawable.uth_shield) {go("privacy")}
+                        MenuRow("Xem cảnh báo","SMS nguy cơ cao được báo khi có quyền thông báo.",R.drawable.uth_bell) {go("notify")}
+                        if(protection.autoEnabled) {
+                            Hint("Quyền SMS: "+(if(protection.smsGranted) "Đã cho phép" else "Chưa cấp")+
+                                "\nThông báo: "+(if(protection.canNotify) "Đã cho phép" else "Đang hạn chế"))
+                            if(!protection.smsGranted) PrimaryAction("Cấp quyền nhận SMS") {go("permission")}
+                            if(protection.smsGranted && !protection.canNotify) PrimaryAction("Bật thông báo") {go("notify")}
+                            SecondaryAction("Tắt bảo vệ SMS") {permissions.setAutoEnabled(false)}
+                        } else PrimaryAction("Tiếp tục cấp quyền") {go("permission")}
+                        SecondaryAction("Quay lại") {go(root)}
+                    }
+                    "permission" -> {
+                        Panel {
+                            Box(Modifier.align(Alignment.CenterHorizontally).padding(10.dp)) {Glyph(R.drawable.uth_message,UthBlue,38)}
+                            PageTitle("Cho phép AntiScam UTH nhận SMS mới?","SMS mới sẽ được kiểm tra trên máy khi bật bảo vệ.")
+                            HorizontalDivider(color=UthLine)
+                            PrimaryAction(if(protection.smsGranted) "Đã cấp quyền · Tiếp tục" else "Cho phép") {
+                                permissions.setAutoEnabled(true)
+                                if(protection.smsGranted) go("notify") else permissions.requestSmsPermission()
+                            }
+                            SecondaryAction("Không cho phép") {go("protect")}
+                        }
+                        TextButton(onClick=permissions::openAppSettings) {Text("Mở cài đặt quyền Android")}
+                        Hint("Đồng bộ tin cũ được bật riêng trong Hộp thư đồng bộ.")
+                    }
+                    "notify" -> {
+                        PageTitle("Nhận thông báo khi có SMS nguy cơ cao?","Bạn vẫn xem được cảnh báo đã lưu trong ứng dụng.")
+                        PrimaryAction("Cho phép thông báo") {
+                            if(protection.canReceiveSms) permissions.requestNotificationPermission()
+                            else {route="permission";error="Cần bật bảo vệ và cấp quyền SMS trước."}
+                        }
+                        Hint(if(protection.canNotify) "Đã cho phép thông báo." else "Thông báo đang tắt hoặc bị hạn chế.",protection.canNotify)
+                        SecondaryAction("Chỉ xem trong ứng dụng") {go("protect")}
+                        TextButton(onClick=permissions::openNotificationSettings) {Text("Cài đặt thông báo Android")}
+                    }
+                    "samples" -> {
+                        PageTitle("Bạn muốn thử gì?","Chọn một tình huống mẫu để đưa vào ô kiểm tra.")
+                        listOf("Tin nhắn xin mã OTP" to "Tài khoản sẽ bị khóa trong 5 phút. Gửi mã OTP ngay để xác minh danh tính.",
+                            "Liên kết lạ" to "Xác thực ngay để tránh khóa tài khoản tại https://xac-minh.example/kiem-tra",
+                            "Số điện thoại" to "0900000381",
+                            "Tin nhắn thông thường" to "Chiều nay nhóm mình học ở thư viện lúc 3 giờ nhé.").forEach { (title,value) ->
+                            MenuRow(title,value,R.drawable.uth_message) {draft=value;appendId=null;appendRevision=null;go("check");root="check"}
+                        }
+                        MenuRow("Ảnh QR chuyển khoản","Đối chiếu khoản đặt cọc · Mẫu",R.drawable.uth_qr) {go("qr")}
+                        SecondaryAction("Hủy") {go("check")}
+                    }
+                    "gallery_picker" -> {
+                        PageTitle("Thêm ảnh QR", "Chọn một ảnh QR từ thư viện trên điện thoại.")
+                        Hint("Android sẽ mở trình chọn ảnh hệ thống. Ứng dụng không cần quyền camera cho thao tác này.")
+                        SecondaryAction("Quay lại") { go("qr") }
+                    }
+                    "qr" -> {
+                        PageTitle("Kiểm tra mã QR", "Dùng ảnh có sẵn hoặc chụp mã QR.")
+                        Panel {
+                            Glyph(R.drawable.uth_qr, UthBlue, 46)
+                            SectionTitle("Thêm ảnh QR từ điện thoại")
+                            Hint("Bạn sẽ xem trước nội dung và xác nhận trước khi phân tích.")
+                        }
+                        if (running) CircularProgressIndicator()
+                        else {
+                            PrimaryAction("Chọn ảnh QR") { galleryPicker.launch("image/*") }
+                            SecondaryAction("Chụp mã QR") { openCamera() }
+                        }
+                    }
+                    "qr_confirm" -> {
+                        val ready = qrPreview
+                        if (ready == null) {
+                            Hint("Hãy chọn lại ảnh QR để xem nội dung.")
+                            PrimaryAction("Chọn lại") { go("qr") }
+                        } else {
+                            PageTitle("Xác nhận thông tin", "Kiểm tra nội dung đã đọc từ ảnh.")
+                            Panel {
+                                SectionTitle(when (ready.kind) {
+                                    com.uth.smsguard.qr.QrKind.LINK -> "Liên kết"
+                                    com.uth.smsguard.qr.QrKind.PAYMENT -> "Thanh toán"
+                                    com.uth.smsguard.qr.QrKind.TEXT -> "Văn bản"
+                                    com.uth.smsguard.qr.QrKind.OTHER -> "Định dạng khác"
+                                })
+                                Text(ready.previewText)
+                            }
+                            if (running) CircularProgressIndicator()
+                            else {
+                                PrimaryAction("Xác nhận kiểm tra") { analyze(ready) }
+                                SecondaryAction("Chọn lại") { qrPreview = null; go("qr") }
+                            }
+                        }
+                    }
+                    "help" -> {
+                        PageTitle("Bạn muốn kiểm tra gì?","Chọn cách phù hợp với nội dung bạn nhận được.")
+                        MenuRow("Tin nhắn hoặc đường dẫn","Sao chép nội dung rồi chọn Dán nội dung.",R.drawable.uth_message) {resetInput()}
+                        MenuRow("Số điện thoại","Bổ sung nội dung trao đổi để có thêm dữ kiện.",R.drawable.uth_info) {resetInput()}
+                        MenuRow("QR chuyển khoản","Xem luồng đối chiếu bằng mẫu.",R.drawable.uth_qr) {go("qr")}
+                        Hint("Hãy kiểm tra qua kênh chính thức trước khi hành động.",true)
+                        PrimaryAction("Thử với tin nhắn mẫu") {go("samples")}
+                    }
+                    "privacy" -> {
+                        PageTitle("Bạn quyết định chia sẻ gì","Kiểm tra thủ công chỉ xử lý nội dung bạn nhập.")
+                        Hero("KIỂM TRA THỦ CÔNG","Chọn nội dung","Dữ liệu được phân tích trên thiết bị.")
+                        MenuRow("Quyền nhận SMS","Áp dụng cho SMS mới khi bật bảo vệ.",R.drawable.uth_message) {go("permission")}
+                        Hint("Hộp thư đồng bộ đọc SMS cũ sau khi bạn cấp quyền đọc SMS. Dữ kiện trong hồ sơ được che thông tin nhạy cảm.")
+                        Hint("Bạn có thể xóa các hồ sơ đã lưu trong mục Lịch sử.",true)
+                        SecondaryAction("Xem cách kiểm tra") {go("help")}
+                    }
+                    "appearance" -> {
+                        PageTitle("Xem thử giao diện","So sánh độ tương phản của thẻ cảnh báo.")
+                        Surface(color=if(darkPreview) Color(0xFF10213E) else Color.White,shape=RoundedCornerShape(20.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                                Text("AntiScam UTH",color=if(darkPreview) Color.White else Color(0xFF10213E),fontWeight=FontWeight.Bold)
+                                RiskBadge(Risk.HIGH)
+                                Text("Không gửi mã OTP",color=if(darkPreview) Color.White else Color(0xFF10213E),fontWeight=FontWeight.Bold)
+                                Text("Có người yêu cầu cung cấp mã xác thực qua tin nhắn.",color=if(darkPreview) Color(0xFFC6D6EC) else UthMuted)
+                            }
+                        }
+                        Hint("Thay đổi áp dụng cho khung xem thử trên màn hình này.")
+                        PrimaryAction(if(darkPreview) "Xem nền sáng" else "Xem nền tối") {darkPreview=!darkPreview}
+                        SecondaryAction("Về cài đặt") {go("settings");root="settings"}
+                    }
+                    "news" -> {
+                        Hero("NGUỒN CHÍNH THỨC","Thủ đoạn cần lưu ý","Tra cứu bản tin từ cơ quan chức năng.")
+                        Hint("Ứng dụng mở trang nguồn bằng trình duyệt. Ngày và nội dung cập nhật nằm trên trang nguồn.")
+                        MenuRow("Bộ Công an","Mở cổng thông tin chính thức",R.drawable.uth_link) {
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://bocongan.gov.vn")))
+                            } catch(_: android.content.ActivityNotFoundException) {
+                                error="Thiết bị chưa có ứng dụng mở trang web."
+                            }
+                        }
+                    }
+                    "about" -> {
+                        Hero("PHANTOM UTH","AntiScam UTH","Kiểm tra trước khi tin.")
+                        PageTitle("Kiểm tra trước khi tin.","Dán nội dung để xem dấu hiệu đáng ngờ và cách xác minh.")
+                        Hint("Dùng ngay không cần tài khoản. Cấp quyền SMS khi bạn muốn kiểm tra tự động.",true)
+                        PrimaryAction("Bắt đầu kiểm tra") {resetInput()}
+                        SecondaryAction("Xem cách sử dụng") {go("help")}
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+    deleteTarget?.let { target ->
+        AlertDialog(onDismissRequest={deleteTarget=null},title={Text("Xóa dữ liệu kiểm tra?")},
+            text={Text(if(target=="all") "Xóa các hồ sơ, cảnh báo và tác vụ đã lưu." else "Xóa hồ sơ này cùng cảnh báo liên quan.")},
+            confirmButton={TextButton(onClick={
+                deleteTarget=null
+                scope.launch {
+                    try {
+                        if(target=="all") services.deleteAll() else services.deleteCase(target)
+                        selectedId=null
+                        openHistory()
+                    } catch(e:CancellationException) {throw e}
+                    catch(_:Exception) {error="Không thể xóa dữ liệu. Vui lòng thử lại."}
+                }
+            }) {Text("Xóa")}},dismissButton={TextButton(onClick={deleteTarget=null}) {Text("Hủy")}})
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(text,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
+}
+
+@Composable
+private fun PageTitle(title: String, subtitle: String) {
+    Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
+        Text(title,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
+        Text(subtitle,color=UthMuted,style=MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun CaseTile(risk: Risk,summary: String,time: Long,unseen: Boolean,onClick: () -> Unit) {
+    Surface(onClick=onClick,modifier=Modifier.fillMaxWidth(),color=Color.White,shape=RoundedCornerShape(18.dp),
+        border=androidx.compose.foundation.BorderStroke(1.dp,UthLine)) {
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                RiskBadge(risk)
+                if(unseen) Text("Chưa xem",color=UthBlue,fontSize=11.sp)
+            }
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Text(summary,Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
+                Text(" ›",color=UthMuted,fontSize=22.sp)
+            }
+            Text(SimpleDateFormat("dd/MM/yyyy · HH:mm",Locale("vi","VN")).format(Date(time)),color=UthMuted,fontSize=12.sp)
+        }
+    }
+}
+

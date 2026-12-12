@@ -38,7 +38,7 @@ internal fun DemoConversation(checks: List<CheckedSms>, modifier: Modifier = Mod
     if (checks.isEmpty()) {
         Box(modifier.padding(horizontal = 28.dp), contentAlignment = Alignment.Center) {
             Text(
-                text = "Dán nội dung tin nhắn cần kiểm tra. SMS Guard phân tích ngay trên thiết bị.",
+                text = "Dán nội dung tin nhắn cần kiểm tra. AntiScam UTH phân tích ngay trên thiết bị.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

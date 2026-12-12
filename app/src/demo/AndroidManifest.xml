@@ -7,7 +7,7 @@
     <queries tools:node="remove" />
 
     <application
-        android:label="SMS Guard Demo"
+        android:label="AntiScam UTH Demo"
         tools:remove="android:name"
         tools:replace="android:label">
         <activity android:name=".MainActivity" tools:node="remove" />

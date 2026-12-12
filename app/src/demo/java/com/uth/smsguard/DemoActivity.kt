@@ -23,7 +23,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -32,7 +31,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -41,24 +39,12 @@ import com.uth.smsguard.analysis.AnalysisResult
 import com.uth.smsguard.analysis.RuleBasedSmsAnalyzer
 import com.uth.smsguard.analysis.SmsInput
 
-private val demoColors = lightColorScheme(
-    primary = Color(0xFF145B4E),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFCDECE1),
-    onPrimaryContainer = Color(0xFF14382F),
-    secondaryContainer = Color(0xFFE8EFEC),
-    onSecondaryContainer = Color(0xFF1E322B),
-    surface = Color(0xFFFAFCFB),
-    onSurface = Color(0xFF192C26),
-    onSurfaceVariant = Color(0xFF465D54),
-)
-
 class DemoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme(colorScheme = demoColors) { DemoInbox() }
+            UthTheme { DemoInbox() }
         }
     }
 }
@@ -133,7 +119,7 @@ private fun DemoInbox(model: DemoMessagesModel = viewModel()) {
                     modifier = Modifier.clickable { page = DemoPage.SYNC },
                 )
                 ListItem(
-                    headlineContent = { Text("SMS Guard") },
+                    headlineContent = { Text("AntiScam UTH") },
                     supportingContent = {
                         val last = model.checks.lastOrNull()
                         Text(last?.let { "Kết quả gần nhất: ${it.analysis.riskLevel.label}" }

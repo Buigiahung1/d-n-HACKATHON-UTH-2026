@@ -84,7 +84,7 @@ class OfficialInboxActivity : ComponentActivity() {
         enableEdgeToEdge()
         smsPermissions = PermissionController(this, smsGuard.protectionSettings)
         val inbox = smsGuard.officialInbox.observe()
-        setContent { MaterialTheme { InboxScreen(inbox) } }
+        setContent { UthTheme { InboxScreen(inbox) } }
     }
 
     override fun onResume() {
@@ -195,7 +195,7 @@ class OfficialInboxActivity : ComponentActivity() {
             AlertDialog(
                 onDismissRequest = { confirmClear = false },
                 title = { Text("Xóa hộp thư đồng bộ?") },
-                text = { Text("SMS Guard sẽ xóa các bản sao và tắt đồng bộ SMS cũ. Tin gốc vẫn nằm ở ứng dụng nguồn.") },
+                text = { Text("AntiScam UTH sẽ xóa các bản sao và tắt đồng bộ SMS cũ. Tin gốc vẫn nằm ở ứng dụng nguồn.") },
                 confirmButton = {
                     TextButton(onClick = {
                         confirmClear = false
@@ -232,7 +232,7 @@ class OfficialInboxActivity : ComponentActivity() {
             } else {
                 smsImportStatus?.let { Text(it) }
             }
-            Text("Quyền nhận SMS cho phép SMS Guard phân tích mọi tin mới. Hộp thư đồng bộ chỉ thêm tin mới khớp VNeID hoặc BHXHVN.")
+            Text("Quyền nhận SMS cho phép AntiScam UTH phân tích mọi tin mới. Hộp thư đồng bộ chỉ thêm tin mới khớp VNeID hoặc BHXHVN.")
             if (smsState.autoEnabled && smsState.smsGranted) {
                 TextButton(onClick = { smsPermissions.setAutoEnabled(false) }) { Text("Tắt nhận SMS") }
             } else {
@@ -246,7 +246,7 @@ class OfficialInboxActivity : ComponentActivity() {
             }
 
             Text("Thông báo ứng dụng", style = MaterialTheme.typography.titleMedium)
-            Text("Android cấp quyền truy cập thông báo cho ứng dụng. SMS Guard chỉ đưa vào hộp thư thông báo từ VNeID và VssID cài qua Google Play.")
+            Text("Android cấp quyền truy cập thông báo cho ứng dụng. AntiScam UTH chỉ đưa vào hộp thư thông báo từ VNeID và VssID cài qua Google Play.")
             if (appNoticeSyncEnabled && listenerAccessGranted) {
                 TextButton(onClick = { setAppNoticeSync(false) }) { Text("Tắt nhận thông báo") }
             } else {
@@ -258,7 +258,7 @@ class OfficialInboxActivity : ComponentActivity() {
                     TextButton(onClick = { setAppNoticeSync(false) }) { Text("Tắt nhận thông báo") }
                 }
             }
-            Text("Mã xác thực và một số thông tin nhạy cảm được ẩn. Mỗi bản sao lưu trên thiết bị tối đa 30 ngày tính từ lúc ghi vào SMS Guard.")
+            Text("Mã xác thực và một số thông tin nhạy cảm được ẩn. Mỗi bản sao lưu trên thiết bị tối đa 30 ngày tính từ lúc ghi vào AntiScam UTH.")
             TextButton(onClick = onClear, enabled = canClear) { Text("Xóa hộp thư đồng bộ") }
         }
     }
@@ -343,7 +343,10 @@ private enum class InboxFilter(val label: String, val category: InboxCategory?) 
 
 @Composable
 private fun NoticeCard(notice: OfficialNotice, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, UthLine),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             NoticeHeading(notice)
             Text(
@@ -358,9 +361,12 @@ private fun NoticeCard(notice: OfficialNotice, onClick: () -> Unit) {
 @Composable
 private fun NoticeDetails(notice: OfficialNotice, modifier: Modifier) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        NoticeHeading(notice)
-        if (notice.title.isNotBlank()) Text(notice.title, style = MaterialTheme.typography.titleSmall)
-        Text(notice.text.ifBlank { "Tin nhắn trống" })
+        Panel {
+            NoticeHeading(notice)
+            androidx.compose.material3.HorizontalDivider(color = UthLine)
+            if (notice.title.isNotBlank()) Text(notice.title, style = MaterialTheme.typography.titleSmall)
+            Text(notice.text.ifBlank { "Tin nhắn trống" })
+        }
     }
 }
 

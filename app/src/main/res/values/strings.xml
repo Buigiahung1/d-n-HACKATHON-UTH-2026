@@ -1,6 +1,6 @@
 <resources>
-    <string name="official_notification_listener">SMS Guard · Thông báo VNeID và VssID</string>
+    <string name="official_notification_listener">AntiScam UTH · Thông báo VNeID và VssID</string>
     <string name="sms_alert_channel">Cảnh báo SMS nguy cơ cao</string>
     <string name="sms_alert_title">Phát hiện SMS nguy cơ cao</string>
-    <string name="sms_alert_body">Mở SMS Guard để xem hồ sơ và các bước xác minh.</string>
+    <string name="sms_alert_body">Mở AntiScam UTH để xem hồ sơ và các bước xác minh.</string>
 </resources>

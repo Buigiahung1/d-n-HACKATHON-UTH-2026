@@ -1,4 +1,4 @@
 <resources>
-    <string name="sync_test_app_name">SMS Guard Test</string>
-    <string name="official_notification_listener">SMS Guard Test · Thông báo VNeID và VssID</string>
+    <string name="sync_test_app_name">AntiScam UTH Test</string>
+    <string name="official_notification_listener">AntiScam UTH Test · Thông báo VNeID và VssID</string>
 </resources>

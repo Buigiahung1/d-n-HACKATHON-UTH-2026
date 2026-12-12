@@ -33,14 +33,21 @@ internal class QrDecoder(private val resolver: ContentResolver) {
         } ?: return@withContext QrDecodeResult.Error.IMAGE_UNREADABLE
 
         try {
-            val texts = readCodes(bitmap)
-            when (texts.size) {
-                0 -> QrDecodeResult.Error.QR_NOT_FOUND
-                1 -> androidQrPayload.preview(texts.single())
-                else -> QrDecodeResult.Error.MULTIPLE_CODES
-            }
+            decodeBitmap(bitmap)
         } finally {
             bitmap.recycle()
+        }
+    }
+
+    suspend fun decode(cameraPreview: Bitmap): QrDecodeResult =
+        withContext(Dispatchers.Default) { decodeBitmap(cameraPreview) }
+
+    private fun decodeBitmap(bitmap: Bitmap): QrDecodeResult {
+        val codes = readCodes(bitmap)
+        return when (codes.size) {
+            0 -> QrDecodeResult.Error.QR_NOT_FOUND
+            1 -> androidQrPayload.preview(codes.single())
+            else -> QrDecodeResult.Error.MULTIPLE_CODES
         }
     }
 
