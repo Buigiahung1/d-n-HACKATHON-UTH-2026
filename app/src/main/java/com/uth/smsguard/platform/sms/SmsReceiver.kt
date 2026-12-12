@@ -6,7 +6,6 @@ import android.content.Intent
 import android.provider.Telephony
 import android.util.Log
 import com.uth.smsguard.SmsGuardApplication
-import com.uth.smsguard.platform.inbox.NoticeChannel
 import com.uth.smsguard.platform.inbox.OfficialSources
 
 class SmsReceiver : BroadcastReceiver() {
@@ -23,19 +22,10 @@ class SmsReceiver : BroadcastReceiver() {
                         app.smsIngestion?.recordJob(event)
                         val source = OfficialSources.forSms(event.sender, event.body)
                         if (source != null) {
-                            val sim = event.metadata.subscriptionId?.let { "subscription:$it" }
-                                ?: event.metadata.simSlotIndex?.let { "slot:$it" }.orEmpty()
-                            app.officialInbox.record(
+                            app.officialInbox.recordSms(
                                 source = source,
-                                channel = NoticeChannel.SMS,
-                                identity = listOf(
-                                    sim, event.timestampMillis.toString(),
-                                    event.metadata.concatReference?.toString().orEmpty(),
-                                    event.metadata.concatReferenceBits?.toString().orEmpty(),
-                                    event.body,
-                                ),
-                                title = "",
-                                text = event.body,
+                                body = event.body,
+                                sentAt = event.timestampMillis,
                                 receivedAt = System.currentTimeMillis(),
                             )
                         }

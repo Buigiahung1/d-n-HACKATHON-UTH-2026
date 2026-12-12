@@ -31,6 +31,12 @@
     }
     .preview-bar p { margin: 0; color: var(--muted); font-size: .875rem; }
     .download { color: var(--accent); font-weight: 650; text-underline-offset: .2rem; }
+    .sync-preview { margin-block-end: 1rem; padding: .875rem 1rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); }
+    .sync-preview summary { cursor: pointer; color: var(--accent); font-weight: 650; }
+    .sync-preview p { margin-block: .5rem; }
+    .sync-preview ul { margin: .25rem 0 .75rem; padding-inline-start: 1.25rem; }
+    .sync-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem 1rem; }
+    .sync-preview .compose { margin: .25rem .25rem .25rem 0; }
     .app {
       height: min(44rem, calc(100dvh - 6rem));
       min-height: 23rem;
@@ -167,8 +173,28 @@
   <main>
     <header class="preview-bar">
       <p>SMS Guard Demo · Bản xem trước</p>
-      <a class="download" href="../app/build/outputs/apk/demo/app-demo.apk" download="SMS-Guard-Demo.apk">Tải APK</a>
+      <a class="download" href="../app/build/outputs/apk/demo/app-demo.apk" download="SMS-Guard-Demo-Dong-Bo.apk">Tải Demo đồng bộ mẫu</a>
+      <a class="download" href="../app/build/outputs/apk/syncTest/app-syncTest.apk" download="SMS-Guard-Test.apk">Tải bản thử đồng bộ</a>
     </header>
+
+    <details class="sync-preview">
+      <summary>Mô phỏng đồng bộ SMS</summary>
+      <p>Dùng tin mẫu ngay trong trình duyệt. Trình duyệt không đọc SMS trên điện thoại.</p>
+      <div class="sync-columns">
+        <section aria-labelledby="sample-source-title">
+          <h3 id="sample-source-title">Hộp thư Android mô phỏng</h3>
+          <ul id="sample-source"></ul>
+        </section>
+        <section aria-labelledby="sample-synced-title">
+          <h3 id="sample-synced-title">Hộp thư SMS Guard</h3>
+          <ul id="sample-synced" aria-live="polite"></ul>
+          <p id="sample-sync-status" role="status">Đồng bộ đang tắt.</p>
+        </section>
+      </div>
+      <button id="sample-enable" class="compose" type="button">Bật đồng bộ mẫu</button>
+      <button id="sample-arrival" class="compose" type="button" disabled>Giả lập tin mới</button>
+      <button id="sample-reset" class="back" type="button" aria-label="Đặt lại mô phỏng">↻</button>
+    </details>
 
     <div class="app">
       <section id="inbox" class="screen" aria-labelledby="inbox-title">
@@ -206,6 +232,55 @@
   </main>
 
   <script>
+    const sampleHistory = [["BHXHVN", "Thông báo hồ sơ mẫu đã được tiếp nhận."],
+      ["QUANGCAO", "Tin quảng cáo mẫu."]];
+    const sampleIncoming = [["VNeID", "Thông báo trạng thái hồ sơ mẫu."],
+      ["QUANGCAO", "Tin quảng cáo mẫu mới."]];
+    const sampleAllowed = new Set(["BHXHVN", "VNeID"]);
+    const sampleSource = document.querySelector("#sample-source");
+    const sampleSynced = document.querySelector("#sample-synced");
+    const sampleStatus = document.querySelector("#sample-sync-status");
+    const sampleEnable = document.querySelector("#sample-enable");
+    const sampleArrival = document.querySelector("#sample-arrival");
+
+    function showSampleMessages(list, items) {
+      for (const [sender, body] of items) {
+        const item = document.createElement("li");
+        item.textContent = `${sender} · ${body}`;
+        list.append(item);
+      }
+    }
+
+    function syncSampleMessages(items, status) {
+      const matching = items.filter(([sender]) => sampleAllowed.has(sender));
+      showSampleMessages(sampleSynced, matching);
+      sampleStatus.textContent = `${status} ${matching.length} tin mẫu được đồng bộ.`;
+    }
+
+    function resetSample() {
+      sampleSource.replaceChildren();
+      sampleSynced.replaceChildren();
+      showSampleMessages(sampleSource, sampleHistory);
+      sampleStatus.textContent = "Đồng bộ đang tắt.";
+      sampleEnable.disabled = false;
+      sampleArrival.disabled = true;
+    }
+
+    sampleEnable.addEventListener("click", () => {
+      syncSampleMessages(sampleHistory, "Đã đọc lịch sử mẫu.");
+      sampleEnable.disabled = true;
+      sampleArrival.disabled = false;
+      sampleArrival.focus();
+    });
+    sampleArrival.addEventListener("click", () => {
+      showSampleMessages(sampleSource, sampleIncoming);
+      syncSampleMessages(sampleIncoming, "Đã nhận tin mới.");
+      sampleArrival.disabled = true;
+      document.querySelector("#sample-reset").focus();
+    });
+    document.querySelector("#sample-reset").addEventListener("click", resetSample);
+    resetSample();
+
     const rules = [
       [/khẩn|ngay lập tức|sắp bị khóa|hết hạn|xác minh|verify|urgent/,
         "Tin nhắn tạo áp lực hoặc thúc giục thao tác."],

@@ -1,15 +1,19 @@
 package com.uth.smsguard
 
+import android.Manifest
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.database.sqlite.SQLiteException
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -45,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uth.smsguard.platform.inbox.NoticeChannel
 import com.uth.smsguard.platform.inbox.OfficialNotice
@@ -57,6 +62,16 @@ class OfficialInboxActivity : ComponentActivity() {
     private lateinit var smsPermissions: PermissionController
     private var appNoticeSyncEnabled by mutableStateOf(false)
     private var listenerAccessGranted by mutableStateOf(false)
+    private var historySyncEnabled by mutableStateOf(false)
+    private var importingSms by mutableStateOf(false)
+    private var smsImportStatus by mutableStateOf<String?>(null)
+    private val readSmsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            enableSmsHistorySync()
+        } else {
+            smsImportStatus = "Chưa có quyền đọc SMS. Android hoặc nguồn cài đặt có thể giới hạn quyền này."
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,6 +84,7 @@ class OfficialInboxActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         appNoticeSyncEnabled = smsGuard.protectionSettings.appNoticeSyncEnabled()
+        historySyncEnabled = smsGuard.protectionSettings.smsHistorySyncEnabled()
         listenerAccessGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             val notifications = getSystemService(NotificationManager::class.java)
             notifications?.isNotificationListenerAccessGranted(
@@ -78,6 +94,7 @@ class OfficialInboxActivity : ComponentActivity() {
             packageName in NotificationManagerCompat.getEnabledListenerPackages(this)
         }
         smsGuard.officialInbox.refresh()
+        syncSmsHistory()
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -111,13 +128,16 @@ class OfficialInboxActivity : ComponentActivity() {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text("Chưa có tin mới", style = MaterialTheme.typography.titleLarge)
+                        Text("Chưa có tin đồng bộ", style = MaterialTheme.typography.titleLarge)
                         Text(
-                            "Bật nguồn bạn muốn nhận. Tin đến sau khi cấp quyền sẽ xuất hiện ở đây.",
+                            if (importingSms) "Đang đọc hộp thư trên thiết bị…" else smsImportStatus
+                                ?: "Tự đồng bộ SMS từ VNeID và BHXHVN trong 30 ngày qua. Dữ liệu lưu trên điện thoại.",
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Button(onClick = { showSettings = true }) { Text("Cài đặt đồng bộ") }
+                        if (!historySyncEnabled) {
+                            Button(onClick = ::requestSmsHistory) { Text("Bật đồng bộ SMS cũ") }
+                        }
                     }
                 }
                 else -> LazyColumn(
@@ -134,10 +154,11 @@ class OfficialInboxActivity : ComponentActivity() {
             AlertDialog(
                 onDismissRequest = { confirmClear = false },
                 title = { Text("Xóa hộp thư đồng bộ?") },
-                text = { Text("Các bản sao trong SMS Guard sẽ bị xóa. Tin gốc vẫn nằm ở ứng dụng nguồn.") },
+                text = { Text("SMS Guard sẽ xóa các bản sao và tắt đồng bộ SMS cũ. Tin gốc vẫn nằm ở ứng dụng nguồn.") },
                 confirmButton = {
                     TextButton(onClick = {
                         confirmClear = false
+                        disableSmsHistorySync()
                         smsGuard.smsExecutor.execute { smsGuard.officialInbox.clear() }
                     }) { Text("Xóa") }
                 },
@@ -154,6 +175,20 @@ class OfficialInboxActivity : ComponentActivity() {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text("SMS từ VNeID và BHXHVN", style = MaterialTheme.typography.titleMedium)
+            Text("Mỗi lần mở hộp thư, app đọc SMS phù hợp trong 30 ngày qua trên điện thoại. Android yêu cầu quyền đọc SMS.")
+            if (historySyncEnabled) {
+                TextButton(onClick = ::disableSmsHistorySync, enabled = !importingSms) { Text("Tắt đồng bộ SMS cũ") }
+                if (!canReadSms()) {
+                    Button(onClick = ::requestSmsHistory) { Text("Cấp quyền đọc SMS") }
+                }
+            } else {
+                Button(onClick = ::requestSmsHistory) { Text("Bật đồng bộ SMS cũ") }
+            }
+            if (importingSms) {
+                Text("Đang đọc hộp thư trên thiết bị…")
+            } else {
+                smsImportStatus?.let { Text(it) }
+            }
             Text("Android cần quyền nhận SMS mới. Hộp thư đối chiếu tên gửi và ghi rõ khi SMS chưa xác thực nguồn.")
             if (smsState.autoEnabled && smsState.smsGranted) {
                 TextButton(onClick = { smsPermissions.setAutoEnabled(false) }) { Text("Tắt nhận SMS") }
@@ -182,6 +217,64 @@ class OfficialInboxActivity : ComponentActivity() {
             }
             Text("Mã xác thực và một số thông tin nhạy cảm được ẩn. Hộp thư lưu trên thiết bị tối đa 30 ngày.")
             TextButton(onClick = onClear, enabled = canClear) { Text("Xóa hộp thư đồng bộ") }
+        }
+    }
+
+    private fun requestSmsHistory() {
+        if (canReadSms()) {
+            enableSmsHistorySync()
+        } else {
+            readSmsPermission.launch(Manifest.permission.READ_SMS)
+        }
+    }
+
+    private fun canReadSms(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
+
+    private fun enableSmsHistorySync() {
+        smsGuard.protectionSettings.setSmsHistorySyncEnabled(true)
+        historySyncEnabled = true
+        syncSmsHistory()
+    }
+
+    private fun disableSmsHistorySync() {
+        smsGuard.protectionSettings.setSmsHistorySyncEnabled(false)
+        historySyncEnabled = false
+        smsImportStatus = null
+    }
+
+    private fun syncSmsHistory() {
+        if (!historySyncEnabled || importingSms) return
+        if (!canReadSms()) {
+            smsImportStatus = "Android chưa cho phép đọc hộp thư SMS."
+            return
+        }
+        importingSms = true
+        smsGuard.smsExecutor.execute {
+            val status = try {
+                if (smsGuard.protectionSettings.smsHistorySyncEnabled()) {
+                    val matched = smsGuard.officialInbox.importSmsHistory(contentResolver)
+                    if (matched == 0) {
+                        "Không tìm thấy SMS phù hợp từ VNeID hoặc BHXHVN trong 30 ngày qua."
+                    } else {
+                        "Đã đồng bộ SMS cũ trên điện thoại."
+                    }
+                } else null
+            } catch (_: SecurityException) {
+                "Android chưa cho phép đọc hộp thư SMS."
+            } catch (_: IllegalStateException) {
+                "Android không trả về hộp thư SMS. Hãy thử lại."
+            } catch (_: IllegalArgumentException) {
+                "Android không hỗ trợ truy vấn hộp thư SMS trên thiết bị này."
+            } catch (_: SQLiteException) {
+                "Chưa thể đồng bộ SMS. Hãy mở lại hộp thư để thử lại."
+            }
+            runOnUiThread {
+                if (!isDestroyed) {
+                    importingSms = false
+                    if (historySyncEnabled) smsImportStatus = status
+                }
+            }
         }
     }
 
