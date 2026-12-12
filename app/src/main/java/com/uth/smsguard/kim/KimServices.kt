@@ -8,6 +8,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.uth.smsguard.analysis.OnDeviceSmsModel
 import com.uth.smsguard.platform.notification.NotificationHelper
 import com.uth.smsguard.platform.sms.SmsIngestion
 import java.util.concurrent.TimeUnit
@@ -31,7 +32,7 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
     private val rules = RuleFallbackAnalyzer()
     private val model by lazy {
         try {
-            ModelAnalyzer(AndroidSmsScorer(app.assets.open("android_weights.json.gz")))
+            ModelAnalyzer(AndroidSmsScorer(app.assets.open(OnDeviceSmsModel.WEIGHTS_ASSET)))
         } catch (_: Exception) {
             null
         }
