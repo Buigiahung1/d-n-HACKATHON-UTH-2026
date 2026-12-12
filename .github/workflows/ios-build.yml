@@ -30,9 +30,24 @@ jobs:
       - name: Build unsigned simulator app
         run: |
           set -o pipefail
-          xcodebuild -project iosApp/AntiScam.xcodeproj -scheme AntiScam \
+          log="$RUNNER_TEMP/antiscam-xcodebuild.log"
+          if ! xcodebuild -project iosApp/AntiScam.xcodeproj -scheme AntiScam \
             -configuration Debug -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/antiscam-ios" CODE_SIGNING_ALLOWED=NO build
+            -derivedDataPath "$RUNNER_TEMP/antiscam-ios" CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$log"; then
+            python3 - "$log" <<'PY'
+          import pathlib, re, sys
+
+          lines = pathlib.Path(sys.argv[1]).read_text(errors="replace").splitlines()
+          clues = set()
+          for i, line in enumerate(lines):
+              if re.search(r"\berror:|^e:|What went wrong|^FAILURE:", line):
+                  clues.update(range(i, min(i + 6, len(lines))))
+          selected = [lines[i] for i in sorted(clues)] if clues else lines[-25:]
+          for line in selected[:50]:
+              print("::error::" + line[:1000].replace("%", "%25").replace("\r", "%0D"))
+          PY
+            exit 1
+          fi
       - name: Check bundled weights
         run: |
           gzip -dc model/group_cv_v1/android_weights.json.gz |
