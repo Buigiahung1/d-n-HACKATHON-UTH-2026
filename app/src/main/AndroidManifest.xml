@@ -8,6 +8,7 @@
     <queries>
         <package android:name="com.vnid" />
         <package android:name="com.bhxhapp" />
+        <package android:name="com.zing.zalo" />
     </queries>
 
     <application

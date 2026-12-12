@@ -83,7 +83,7 @@ class AnalysisCoordinator(
             if (masked.isBlank()) return null
 
             val evidenceId = newId()
-            val analysis = analyzer.analyze(evidenceId, masked, source)
+            val analysis = analyzer.analyzeInput(evidenceId, normalized, masked, source)
             if (!analysis.isValidFor(evidenceId, masked)) return null
 
             Evidence(evidenceId, source, masked, fingerprint, nowMillis(), analysis)

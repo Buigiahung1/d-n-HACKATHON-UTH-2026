@@ -281,7 +281,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                     "settings" -> {
                         PageTitle("Cài đặt")
                         MenuRow("Bảo vệ tự động",if(protection.canReceiveSms) "Đang bật · Quản lý quyền" else "Đang tắt · Nhấn để thiết lập",R.drawable.uth_shield) {go("protect")}
-                        MenuRow("Kết nối với Zalo","Kết nối tài khoản trong ứng dụng bằng QR",R.drawable.uth_link) {go("zalo_connect")}
+                        MenuRow("Kết nối với Zalo","Mở Zalo để quét mã đăng nhập của bot trên máy tính",R.drawable.uth_link) {go("zalo_connect")}
                         MenuRow("Hộp thư đồng bộ","Đọc lịch sử SMS và quản lý nguồn",R.drawable.uth_message) {
                             context.startActivity(Intent(context,OfficialInboxActivity::class.java))
                         }
@@ -297,9 +297,11 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         SecondaryAction("Đăng xuất") { onLogout() }
                     }
                     "zalo_connect" -> ZaloConnectScreen(
-                        onScanClick = {
-                            // TODO: Integrate the QR scanner and connection API when available.
-                            error = "Tính năng quét mã QR đang được phát triển."
+                        onOpenZalo = {
+                            val zalo = context.packageManager.getLaunchIntentForPackage("com.zing.zalo")
+                            if (zalo == null) error = "Không tìm thấy ứng dụng Zalo trên điện thoại. Hãy cài Zalo rồi thử lại."
+                            else try { context.startActivity(zalo) }
+                            catch (_: Exception) { error = "Không mở được Zalo. Hãy mở Zalo thủ công để quét mã đăng nhập." }
                         },
                         onBackClick = { go("settings") }
                     )
@@ -487,7 +489,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                             "8. Xóa tin đã đồng bộ" to "Nhấn Xóa tin nhắn dưới tin cần bỏ, rồi xác nhận Xóa. Tin bị xóa khỏi hộp thư đồng bộ và được ghi nhớ để không nhập lại. Xóa hộp thư đồng bộ sẽ xóa toàn bộ bản sao; SMS gốc trên điện thoại vẫn còn.",
                             "9. Đọc tin phòng tránh" to "Vuốt ngang các thẻ trong Tin Tức, Cảnh Giác ở màn hình đăng nhập. Nhấn một thẻ để mở bài báo gốc. Mục Bản tin phòng tránh trong Cài đặt cung cấp thêm thông tin.",
                             "10. Tài khoản" to "Dùng Tạo tài khoản để đăng ký, rồi đăng nhập. Nếu quên mật khẩu, chọn Quên mật khẩu? và làm theo biểu mẫu. Phiên đăng nhập được giữ khi đóng app; chọn Đăng xuất trong Cài đặt khi cần thoát tài khoản.",
-                            "11. Kết nối với Zalo" to "Mục này hiện là giao diện chuẩn bị. Mã QR là mẫu; nút Quét mã QR chỉ thông báo tính năng đang phát triển và chưa kết nối tài khoản.",
+                            "11. Kết nối với Zalo" to "Chạy bot trên máy tính để hiện mã QR đăng nhập. Chủ tài khoản mở Zalo trên điện thoại, quét mã đó và xác nhận đăng nhập. Kiểm tra trạng thái tại cửa sổ bot. Mã QR hồ sơ cá nhân không cấp quyền đọc tin nhắn.",
                             "12. Các mục cài đặt khác" to "Giới thiệu hiển thị thông tin đơn vị phát triển. Quyền riêng tư giải thích việc xử lý dữ liệu. Giao diện cho phép xem thử cách hiển thị thẻ cảnh báo."
                         ).forEach { (title, body) ->
                             Panel {

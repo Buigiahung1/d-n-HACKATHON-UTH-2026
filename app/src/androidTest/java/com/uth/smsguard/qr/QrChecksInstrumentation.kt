@@ -34,7 +34,8 @@ internal fun verifyQrChecks(app: SmsGuardApplication): String = runBlocking {
         val linkCase = requireNotNull(services.repository.getCase(created.caseId))
         val evidence = linkCase.evidence.single()
         check(evidence.source == Source.QR && evidence.contentMasked == "http://example.test")
-        check(linkCase.risk == Risk.CAUTION && evidence.analysis.signals.single().kind == "qr_http")
+        check(linkCase.risk in listOf(Risk.CAUTION, Risk.HIGH))
+        check(evidence.analysis.engineVersion.startsWith("url_v4:"))
 
         val payment = app.decodeFixture("000201020812345678530370454051000063040000") as QrDecodeResult.Ready
         check(payment.kind == QrKind.PAYMENT && payment.previewText == "Số tiền ghi trong mã: 10000 VND")

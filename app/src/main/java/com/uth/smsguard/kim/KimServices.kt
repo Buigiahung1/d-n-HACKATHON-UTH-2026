@@ -20,6 +20,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import uth.antiscam.core.model.Analyzer
+import uth.antiscam.core.model.AnalysisResult
+import uth.antiscam.core.model.Risk
+import uth.antiscam.core.model.Signal
 import uth.antiscam.core.model.CaseFile
 import uth.antiscam.core.model.Source
 import uth.antiscam.core.model.TextPreprocessor
@@ -58,8 +61,65 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
         override fun mask(normalizedText: String, source: Source): String =
             preprocessor.mask(if (source == Source.QR) androidQrPayload.storageText(normalizedText) else normalizedText)
     }
+    private val urlModel by lazy {
+        runCatching { AndroidUrlV4(app.assets.open("url_v4.json.gz.bin")) }.getOrNull()
+    }
+    private val interactiveAnalyzer = object : Analyzer {
+        override suspend fun analyze(evidenceId: String, canonicalText: String, source: Source) =
+            analyzer.analyze(evidenceId, canonicalText, source)
+
+        override suspend fun analyzeInput(evidenceId: String, normalized: String, masked: String, source: Source): AnalysisResult {
+            if (source == Source.QR && !Regex("(?i)^(https?://|www\\.)").containsMatchIn(normalized)) {
+                androidQrPayload.limitedAnalysis(evidenceId, normalized)?.let { return it }
+            }
+            val matches = Regex("(?i)(?:https?://|www\\.)[^\\s]+").findAll(normalized).map { it.value }.toList()
+            val candidates = matches.ifEmpty {
+                listOfNotNull(normalized.takeIf { Regex("(?i)^[a-z0-9-]+(?:\\.[a-z0-9-]+)+(?:[/:?#]\\S*)?$").matches(it) })
+            }
+            if (candidates.isEmpty()) return analyze(evidenceId, masked, source)
+            val results = candidates.map { runCatching { checkNotNull(urlModel).score(it) }.getOrNull() }
+            val result = results.filterNotNull().maxByOrNull {
+                when {
+                    it.score >= it.strong -> 3.0
+                    it.score >= it.review -> 2.0
+                    else -> 0.0
+                } + it.score
+            }
+            val risk = when {
+                result == null -> Risk.INSUFFICIENT
+                result.score >= result.strong -> Risk.HIGH
+                result.score >= result.review -> Risk.CAUTION
+                source == Source.QR && normalized.startsWith("http://", true) -> Risk.CAUTION
+                results.any { it == null } -> Risk.INSUFFICIENT
+                else -> Risk.NO_SIGNAL
+            }
+            if (candidates.size != 1 || candidates.single() != normalized) {
+                val textAnalysis = analyze(evidenceId, masked, source)
+                if (textAnalysis.risk == Risk.HIGH ||
+                    (textAnalysis.risk == Risk.CAUTION && risk != Risk.HIGH)) {
+                    return textAnalysis.copy(engineVersion = textAnalysis.engineVersion + "+url_v4")
+                }
+            }
+            return AnalysisResult(
+                risk,
+                when (risk) {
+                    Risk.HIGH -> "URL có tín hiệu rủi ro mạnh."
+                    Risk.CAUTION -> "URL cần được kiểm tra thêm."
+                    Risk.NO_SIGNAL -> "Chưa phát hiện dấu hiệu rủi ro URL vượt ngưỡng."
+                    else -> "Chưa đủ dữ liệu để phân tích URL này."
+                },
+                listOf(Signal(evidenceId, "url_v4", masked,
+                    "Đánh giá cấu trúc URL ngoại tuyến bằng V4. Hãy xác minh qua kênh chính thức.")) +
+                    if (source == Source.QR && normalized.startsWith("http://", true))
+                        listOf(Signal(evidenceId, "qr_http", "http://", "Liên kết QR dùng kết nối HTTP không mã hóa."))
+                    else emptyList(),
+                listOf("Tự mở ứng dụng hoặc website chính thức để xác minh.", "Không cung cấp OTP hoặc chuyển tiền chỉ dựa trên kết quả kiểm tra."),
+                "url_v4:" + (urlModel?.modelSha256 ?: "unavailable"), result?.score,
+            )
+        }
+    }
     val coordinator = AnalysisCoordinator(
-        repository, analyzer, interactivePreprocessor,
+        repository, interactiveAnalyzer, interactivePreprocessor,
         { UUID.randomUUID().toString() }, System::currentTimeMillis, hmac::content,
     )
     val qr = QrChecks(app.contentResolver, coordinator)

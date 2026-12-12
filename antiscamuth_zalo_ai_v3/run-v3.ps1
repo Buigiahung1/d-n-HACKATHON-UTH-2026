@@ -13,7 +13,13 @@ $ErrorActionPreference='Stop'
 $base=$PSScriptRoot
 $root=Split-Path -Parent $base
 $py=Join-Path $root '.venv-dl\Scripts\python.exe'
-if (-not (Test-Path -LiteralPath $py)) { throw 'Extract this package into the project root containing .venv-dl' }
+if (-not (Test-Path -LiteralPath $py)) {
+  if ($Action -in @('bot','setup-zalo')) {
+    $systemPython=Get-Command python -ErrorAction SilentlyContinue
+    if (-not $systemPython) {throw 'Python 3 is required to start the Zalo bot'}
+    $py=$systemPython.Source
+  } else {throw 'Create .venv-dl before running model training or evaluation'}
+}
 $env:PYTHONUTF8='1'
 $assets=Join-Path $base 'local_assets'
 $runs=Join-Path $base 'local_runs'

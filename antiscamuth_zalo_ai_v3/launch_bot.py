@@ -1,5 +1,5 @@
 """Start only this package's own local API and opt-in Zalo connector; no old process stopped."""
-import argparse,os,sys,subprocess,socket,secrets,time,json,urllib.request
+import argparse,importlib.util,os,sys,subprocess,socket,secrets,time,json,urllib.request
 from pathlib import Path
 BASE=Path(__file__).resolve().parent
 
@@ -16,6 +16,9 @@ def main():
     if (sdk/'node_modules/zca-js/package.json').is_file():env['ANTISCAM_ZALO_PACKAGE_ROOT']=str(sdk)
     elif not (BASE/'connector/node_modules/zca-js/package.json').is_file():raise SystemExit('zca-js missing: run setup-zalo first')
     cmd=[sys.executable,'-u',str(BASE/'service.py'),'--port',str(a.port)]
+    if importlib.util.find_spec('torch') is None:
+        print('PyTorch unavailable; using the included linear models for this session.',flush=True)
+        cmd.append('--linear-only')
     if bool(a.phobert_run)!=bool(a.phobert_assets):raise SystemExit('Both PhoBERT arguments required')
     if a.phobert_run:cmd+=['--phobert-run',a.phobert_run,'--phobert-assets',a.phobert_assets]
     proc=subprocess.Popen(cmd,env=env,cwd=BASE)

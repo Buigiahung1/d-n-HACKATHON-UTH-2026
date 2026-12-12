@@ -40,4 +40,9 @@ try{
   });
   api.listener.on('connected',()=>log({status:'listener_connected'}));api.listener.on('disconnected',()=>{handler.stop();log({status:'listener_disconnected_disarmed'});});api.listener.on('error',()=>{handler.stop();log({status:'listener_error_disarmed'});});
   api.listener.start({retryOnClose:false});
-}catch{console.error('Zalo login/listener failed; no message sent automatically.');await clean();process.exitCode=1;}
+}catch(error){
+  console.error('Zalo login/listener failed; no message sent automatically.',
+    String(error?.name||'Error'),String(error?.code||'unknown'),
+    String(error?.message||'').replace(/https?:\/\/\S+/g,'[url]').slice(0,120));
+  await clean();process.exitCode=1;
+}

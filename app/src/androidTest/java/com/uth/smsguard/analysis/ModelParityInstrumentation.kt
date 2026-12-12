@@ -7,6 +7,8 @@ import com.uth.smsguard.LocalAccountStore
 import com.uth.smsguard.SmsGuardApplication
 import com.uth.smsguard.kim.jvmModelTextPreprocessor
 import com.uth.smsguard.kim.verifyKimStorage
+import com.uth.smsguard.kim.verifyUrlV4
+import com.uth.smsguard.kim.verifyUrlV4Flow
 import com.uth.smsguard.platform.inbox.verifyInboxMigration
 import com.uth.smsguard.qr.verifyQrChecks
 import kotlin.math.abs
@@ -43,6 +45,11 @@ class ModelParityInstrumentation : Instrumentation() {
             result.putBoolean("inbox_migration_passed", verifyInboxMigration(targetContext))
             result.putString("qr_checks", verifyQrChecks(targetContext.applicationContext as SmsGuardApplication))
             result.putBoolean("local_account_session_passed", verifyLocalAccountSession())
+            result.putInt("url_v4_fixtures_passed", verifyUrlV4(
+                targetContext.assets.open("url_v4.json.gz.bin"),
+                context.assets.open("url_v4_fixtures.json"),
+            ))
+            result.putBoolean("url_v4_manual_flow_passed", verifyUrlV4Flow(targetContext.applicationContext as SmsGuardApplication))
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {
             result.putString("error", error.message ?: error.javaClass.simpleName)
