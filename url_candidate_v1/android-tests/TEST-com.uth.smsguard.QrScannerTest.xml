@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.uth.smsguard.QrScannerTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-12T18:55:41" hostname="MSI" time="0.184">
+  <properties/>
+  <testcase name="multipleQrDoesNotChooseAnArbitraryPayload" classname="com.uth.smsguard.QrScannerTest" time="0.139"/>
+  <testcase name="decodesActualPixelsFromImageAndCameraFrames" classname="com.uth.smsguard.QrScannerTest" time="0.039"/>
+  <testcase name="blankImageDoesNotProduceASampleResult" classname="com.uth.smsguard.QrScannerTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

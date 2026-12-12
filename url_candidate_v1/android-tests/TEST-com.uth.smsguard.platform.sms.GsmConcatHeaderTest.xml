@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.uth.smsguard.platform.sms.GsmConcatHeaderTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-12T18:55:42" hostname="MSI" time="0.009">
+  <properties/>
+  <testcase name="reads8BitReferenceAndSkipsUnrelatedHeaderElement" classname="com.uth.smsguard.platform.sms.GsmConcatHeaderTest" time="0.004"/>
+  <testcase name="rejectsInvalidSequence" classname="com.uth.smsguard.platform.sms.GsmConcatHeaderTest" time="0.001"/>
+  <testcase name="reads16BitReference" classname="com.uth.smsguard.platform.sms.GsmConcatHeaderTest" time="0.001"/>
+  <testcase name="allowsHeaderWithoutConcatenation" classname="com.uth.smsguard.platform.sms.GsmConcatHeaderTest" time="0.0"/>
+  <testcase name="rejectsTruncatedElement" classname="com.uth.smsguard.platform.sms.GsmConcatHeaderTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
