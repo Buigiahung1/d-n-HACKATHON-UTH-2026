@@ -11,6 +11,8 @@ import androidx.work.WorkManager
 import com.uth.smsguard.platform.notification.NotificationHelper
 import com.uth.smsguard.platform.sms.SmsIngestion
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.CancellationException
+import uth.antiscam.core.model.Analyzer
 import uth.antiscam.domain.AnalysisCoordinator
 
 /** Composition root for Kim's persistence, analysis and SMS queue. */
@@ -21,7 +23,21 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
     private val hmac = AndroidHmac()
     val repository = SqliteCaseRepository(database)
     val jobs = SmsJobStore(database, preprocessor, hmac)
-    val analyzer = ModelAnalyzer(AndroidSmsScorer(app.assets.open("android_weights.json.gz")))
+    private val rules = RuleFallbackAnalyzer()
+    private val model = try {
+        ModelAnalyzer(AndroidSmsScorer(app.assets.open("android_weights.json.gz")))
+    } catch (_: Exception) {
+        null
+    }
+    val analyzer: Analyzer = Analyzer { evidenceId, canonicalText, source ->
+        try {
+            (model ?: rules).analyze(evidenceId, canonicalText, source)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            rules.analyze(evidenceId, canonicalText, source)
+        }
+    }
     val coordinator = AnalysisCoordinator(repository, analyzer, preprocessor, hmac::content)
     private val workManager = WorkManager.getInstance(app)
 

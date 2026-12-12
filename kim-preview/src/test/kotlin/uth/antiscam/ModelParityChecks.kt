@@ -3,6 +3,7 @@ package uth.antiscam
 import com.uth.smsguard.kim.AndroidSmsScorer
 import com.uth.smsguard.kim.ModelTextPreprocessor
 import com.uth.smsguard.kim.ModelAnalyzer
+import com.uth.smsguard.kim.RuleFallbackAnalyzer
 import java.io.File
 import org.json.JSONArray
 import kotlin.math.abs
@@ -35,5 +36,9 @@ suspend fun main(args: Array<String>) {
     check(benign.risk == Risk.NO_SIGNAL && benign.signals.isEmpty())
     check(benign.engineVersion.contains(scorer.modelSha256))
     println("PASS: negated OTP advice keeps a no-signal result")
+    val fallback = RuleFallbackAnalyzer()
+    check(fallback.analyze("sample", "Gửi mã OTP cho nhân viên", Source.SMS).risk == Risk.HIGH)
+    check(fallback.analyze("sample", "Không gửi OTP cho bất kỳ ai", Source.SMS).risk == Risk.NO_SIGNAL)
+    println("PASS: local fallback keeps OTP request and negation separate")
     println("All ${fixtures.length()} Android scorer fixtures matched.")
 }

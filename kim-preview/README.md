@@ -6,7 +6,7 @@ Mã nguồn contract và điều phối nằm trong `src/main/kotlin`. App Andro
 
 `app` dùng `kim-preview/src/main/kotlin` làm source set. `SmsGuardApplication.kimServices` tạo SQLite, scorer từ asset, điều phối và hàng đợi SMS. Màn hình nhập tay gọi `AnalysisCoordinator`; SMS được ghi Job trước khi WorkManager phân tích. Bản tích hợp dùng SQLiteOpenHelper theo lựa chọn Room / SQLite của nhóm. Package `uth.antiscam` là package chung của contract, còn code phụ thuộc Android nằm dưới `com.uth.smsguard.kim`.
 
-File `app/src/main/assets/android_weights.json.gz` được lấy từ commit `ef054cef` của Hưng. `ModelTextPreprocessor` port spec `1.1.0`. `ModelAnalyzer` dùng xác suất model và các đoạn trích thực có trong bản đã che để tạo `AnalysisResult`.
+File `app/src/main/assets/android_weights.json.gz` được lấy từ commit `ef054cef` của Hưng. `ModelTextPreprocessor` port spec `1.1.0`. `ModelAnalyzer` dùng xác suất model và các đoạn trích thực có trong bản đã che để tạo `AnalysisResult`. Khi model không tải hoặc không suy luận được, `RuleFallbackAnalyzer` trả kết quả với `engineVersion=rules-v1`.
 
 Kiểm tra độc lập scorer và preprocessing trên bốn fixture đã khóa bằng `check-model-parity.ps1`. Cần JDK, trình biên dịch Kotlin và JAR `org.json` trong thư mục tạm. Các fixture đã khớp văn bản, xác suất trong sai số `0,0001` và nhãn tại ngưỡng `0,30`.
 
