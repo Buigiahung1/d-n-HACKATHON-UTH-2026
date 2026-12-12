@@ -25,6 +25,10 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            applicationIdSuffix = ".qrfix"
+        }
+
         create("syncTest") {
             initWith(getByName("debug"))
             applicationIdSuffix = ".synctest"
@@ -53,6 +57,7 @@ kotlin {
 }
 
 dependencies {
+    implementation("com.google.zxing:core:3.5.3")
     val composeBom = platform("androidx.compose:compose-bom:2024.09.03")
     implementation(composeBom)
     androidTestImplementation(composeBom)
