@@ -11,6 +11,8 @@ import androidx.work.WorkManager
 import com.uth.smsguard.analysis.OnDeviceSmsModel
 import com.uth.smsguard.platform.notification.NotificationHelper
 import com.uth.smsguard.platform.sms.SmsIngestion
+import com.uth.smsguard.qr.QrChecks
+import com.uth.smsguard.qr.QrPayload
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +20,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import uth.antiscam.core.model.Analyzer
 import uth.antiscam.core.model.CaseFile
+import uth.antiscam.core.model.Source
+import uth.antiscam.core.model.TextPreprocessor
 import uth.antiscam.domain.AnalysisCoordinator
 
 /** Composition root for Kim's persistence, analysis and SMS queue. */
@@ -38,6 +42,9 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
         }
     }
     val analyzer: Analyzer = Analyzer { evidenceId, canonicalText, source ->
+        if (source == Source.QR) {
+            QrPayload.limitedAnalysis(evidenceId, canonicalText)?.let { return@Analyzer it }
+        }
         try {
             (model ?: rules).analyze(evidenceId, canonicalText, source)
         } catch (error: CancellationException) {
@@ -46,7 +53,12 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
             rules.analyze(evidenceId, canonicalText, source)
         }
     }
-    val coordinator = AnalysisCoordinator(repository, analyzer, preprocessor, hmac::content)
+    private val interactivePreprocessor = object : TextPreprocessor by preprocessor {
+        override fun mask(normalizedText: String, source: Source): String =
+            preprocessor.mask(if (source == Source.QR) QrPayload.storageText(normalizedText) else normalizedText)
+    }
+    val coordinator = AnalysisCoordinator(repository, analyzer, interactivePreprocessor, hmac::content)
+    val qr = QrChecks(app.contentResolver, coordinator)
     private val workManager = WorkManager.getInstance(app)
     // Keep posting and deletion ordered so a deleted case cannot alert afterward.
     private val alertsLock = Any()

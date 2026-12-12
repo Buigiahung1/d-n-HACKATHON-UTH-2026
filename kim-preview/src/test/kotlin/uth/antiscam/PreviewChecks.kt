@@ -60,11 +60,11 @@ suspend fun main() {
     check(maskedCase.risk == Risk.INSUFFICIENT && "123456" !in maskedCase.toString())
     println("PASS: preview masks arbitrary input")
 
-    for (source in listOf(Source.SMS, Source.QR)) {
-        check(demo.coordinator.submit(SubmitRequest(source, DemoSamples.HIGH)) ==
-            SubmitResult.Rejected(SubmitError.UNSUPPORTED_SOURCE))
-    }
-    println("PASS: SMS and QR remain outside the preview")
+    check(demo.coordinator.submit(SubmitRequest(Source.SMS, DemoSamples.HIGH)) ==
+        SubmitResult.Rejected(SubmitError.UNSUPPORTED_SOURCE))
+    val qr = demo.coordinator.submit(SubmitRequest(Source.QR, DemoSamples.HIGH)).completed()
+    check(demo.repository.getCase(qr.caseId)?.evidence?.single()?.source == Source.QR)
+    println("PASS: Confirmed QR uses the interactive flow; SMS stays separate")
     println("All kim-preview checks passed.")
 }
 

@@ -3,11 +3,8 @@ package com.uth.smsguard
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.hardware.Camera
 import android.net.Uri
 import android.provider.Settings
-import android.view.SurfaceHolder
-import android.view.SurfaceView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,12 +27,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.content.ContextCompat
 import com.uth.smsguard.kim.JobState
 import com.uth.smsguard.platform.permissions.PermissionController
+import com.uth.smsguard.qr.QrDecodeResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
@@ -74,19 +71,39 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
     var error by remember { mutableStateOf<String?>(null) }
     var cameraReady by rememberSaveable { mutableStateOf(false) }
     var qrOutcome by rememberSaveable { mutableStateOf("risk") }
+    var qrContent by rememberSaveable { mutableStateOf<String?>(null) }
+    var qrSource by rememberSaveable { mutableStateOf("") }
+    var readingQr by remember { mutableStateOf(false) }
     val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) { route = "qr"; error = null }
+        if (uri != null) {
+            qrContent = null
+            readingQr = true
+            error = null
+            scope.launch {
+                try {
+                    val content = withContext(Dispatchers.IO) { readQrImage(context, uri) }
+                    if (content == null) error = "Không tìm thấy mã QR đọc được trong ảnh. Hãy chọn ảnh rõ hơn."
+                    else {
+                        qrContent = (services.qr.preview(content) as? QrDecodeResult.Ready)?.previewText ?: content
+                        qrSource = "Ảnh đã chọn"
+                        route = "qr_result"
+                    }
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { error = "Không đọc được ảnh. Hãy chọn lại ảnh khác." }
+                finally { readingQr = false }
+            }
+        }
     }
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) cameraReady = true
         else error = "Ứng dụng cần quyền camera để quét mã QR. Hãy bật quyền trong Cài đặt Android."
     }
     fun openCamera() {
+        qrContent = null
+        error = null
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            if (route == "qr_camera" && cameraReady) {
-                qrOutcome = "risk"
-                route = "qr_result"
-            } else cameraReady = true
+            cameraReady = true
+            route = "qr_camera"
         } else cameraPermission.launch(Manifest.permission.CAMERA)
     }
     fun openCameraSettings() {
@@ -414,7 +431,12 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         if (!cameraReady) PrimaryAction("Cấp quyền camera") { openCamera() }
                         PageTitle("Quét QR bằng camera", "Đưa điện thoại ổn định để mã nằm trọn trong khung.")
                         Box(Modifier.size(224.dp).align(Alignment.CenterHorizontally).background(Color(0xFF071827), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-                            if (cameraReady) EmbeddedCameraPreview(Modifier.fillMaxSize())
+                            if (cameraReady) EmbeddedCameraPreview(Modifier.fillMaxSize(), onDecoded = { content ->
+                                qrContent = (services.qr.preview(content) as? QrDecodeResult.Ready)?.previewText ?: content
+                                qrSource = "Camera"
+                                error = null
+                                route = "qr_result"
+                            }, onError = { error = "Không mở được camera. Hãy thử lại hoặc chọn ảnh." })
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Glyph(R.drawable.uth_camera, Color(0xFF36B5FF), 48)
                                 Spacer(Modifier.height(10.dp))
@@ -428,7 +450,14 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         SecondaryAction("Thêm từ ảnh") { go("qr_sources") }
                     }
                     "qr_result" -> {
-                        if (qrOutcome == "risk") {
+                        if (qrContent != null) {
+                            SectionTitle("Nội dung QR đã đọc")
+                            Panel {
+                                Text(qrContent ?: "", fontWeight = FontWeight.SemiBold)
+                                Text(qrSource, color = UthMuted, fontSize = 13.sp)
+                            }
+                            Hint("Nội dung được đọc trực tiếp từ mã QR, chưa được xác thực. Hãy xác minh người nhận qua kênh chính thức trước khi giao dịch.")
+                        } else if (qrOutcome == "risk") {
                             Surface(Modifier.fillMaxWidth(), color = Color(0xFFFFF7E5), shape = RoundedCornerShape(18.dp)) {
                                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("⚠ Cẩn thận", color = Color(0xFF9A6417), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -553,37 +582,6 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
 }
 
 @Composable
-private fun EmbeddedCameraPreview(modifier: Modifier = Modifier) {
-    AndroidView(
-        modifier = modifier,
-        factory = { context ->
-            SurfaceView(context).also { view ->
-                view.holder.addCallback(object : SurfaceHolder.Callback {
-                    private var camera: Camera? = null
-                    override fun surfaceCreated(holder: SurfaceHolder) {
-                        try {
-                            camera = Camera.open()
-                            camera?.setDisplayOrientation(90)
-                            camera?.setPreviewDisplay(holder)
-                            camera?.startPreview()
-                        } catch (_: Exception) {
-                            camera?.release()
-                            camera = null
-                        }
-                    }
-                    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
-                    override fun surfaceDestroyed(holder: SurfaceHolder) {
-                        camera?.stopPreview()
-                        camera?.release()
-                        camera = null
-                    }
-                })
-            }
-        }
-    )
-}
-
-@Composable
 private fun SectionTitle(text: String) {
     Text(text,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
 }
@@ -613,4 +611,3 @@ private fun CaseTile(risk: Risk,summary: String,time: Long,unseen: Boolean,onCli
         }
     }
 }
-

@@ -7,6 +7,7 @@ import com.uth.smsguard.SmsGuardApplication
 import com.uth.smsguard.kim.ModelTextPreprocessor
 import com.uth.smsguard.kim.verifyKimStorage
 import com.uth.smsguard.platform.inbox.verifyInboxMigration
+import com.uth.smsguard.qr.verifyQrChecks
 import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -38,6 +39,7 @@ class ModelParityInstrumentation : Instrumentation() {
             result.putLong("java_heap_delta_bytes", heapDelta)
             result.putInt("kim_storage_scenarios_passed", verifyKimStorage(targetContext))
             result.putBoolean("inbox_migration_passed", verifyInboxMigration(targetContext))
+            result.putString("qr_checks", verifyQrChecks(targetContext.applicationContext as SmsGuardApplication))
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {
             result.putString("error", error.message ?: error.javaClass.simpleName)
