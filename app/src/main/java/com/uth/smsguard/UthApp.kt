@@ -31,8 +31,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.content.ContextCompat
 import com.uth.smsguard.kim.JobState
-import com.uth.smsguard.qr.QrDecodeResult
 import com.uth.smsguard.platform.permissions.PermissionController
+import com.uth.smsguard.qr.QrDecodeResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
@@ -110,6 +110,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
         else error = "Hãy cấp quyền camera hoặc chọn ảnh QR."
     }
     fun openCamera() {
+        error = null
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             launchCamera()
         } else cameraPermission.launch(Manifest.permission.CAMERA)
@@ -545,4 +546,3 @@ private fun CaseTile(risk: Risk,summary: String,time: Long,unseen: Boolean,onCli
         }
     }
 }
-

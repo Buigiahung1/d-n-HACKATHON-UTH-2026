@@ -18,6 +18,8 @@ class QrChecks internal constructor(
     suspend fun decode(image: Uri): QrDecodeResult = decoder.decode(image)
     suspend fun decode(cameraPreview: Bitmap): QrDecodeResult = decoder.decode(cameraPreview)
 
+    fun preview(rawText: String): QrDecodeResult = androidQrPayload.preview(rawText)
+
     /** Call from the explicit confirmation action, with the target case when supplementing. */
     suspend fun submitConfirmed(
         preview: QrDecodeResult.Ready,

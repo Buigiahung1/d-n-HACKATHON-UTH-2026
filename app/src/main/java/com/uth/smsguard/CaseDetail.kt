@@ -62,7 +62,7 @@ internal fun CaseDetail(app: SmsGuardApplication, case: CaseFile, onDelete: () -
         }
     }
     if (addingEvidence) {
-        ManualSmsCheck(app, caseFile = case, onCompleted = { addingEvidence = false })
+        ManualCaseEvidence(app, caseFile = case, onCompleted = { addingEvidence = false })
         TextButton(onClick = { addingEvidence = false }) { Text("Hủy bổ sung") }
     } else {
         TextButton(onClick = { addingEvidence = true }) { Text("Bổ sung dữ kiện") }

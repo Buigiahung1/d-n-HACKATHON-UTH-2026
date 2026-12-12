@@ -1,0 +1,15 @@
+{
+  "schema": "antiscamuth.cascade.sms.preview.v1",
+  "labels": [
+    "normal_source_label",
+    "spam_or_scam"
+  ],
+  "production_approved": false,
+  "files": {
+    "lr.json": "80895f58eecafde353245e2d9af3500627a9eebbb992e6a4115e81a972c91a6b",
+    "cnn_vocab.json": "abaead278aee17a5d8fe012c5f70eee4a9f9ed4c1f2d7d84a37775a60c27dafa",
+    "cnn_weights.npz": "8125499997ebbfa28a76042f9091bb36a47006592d9f05cdc8cfe4df53c4dada",
+    "policy.json": "019f1d7eee25e2664435719fe19222b05a297a3501be8595e623d6efd70ae303",
+    "metrics.json": "2bbb2c0dcd85fae144ac0fb3a3227d3577245fcfabee124765b29af26a78d198"
+  }
+}
