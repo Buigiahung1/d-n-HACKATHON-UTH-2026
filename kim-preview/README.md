@@ -1,0 +1,62 @@
+# Kotlin cho luồng nhập tay của Kim
+
+Mã nguồn nằm trong `src/main/kotlin`. Package `uth.antiscam` là tên tạm. Khi Tân chốt namespace, chuyển các package này vào source set Kotlin của `app` và cập nhật package/import. Các file trong `demo` phục vụ bản xem trước của Hào.
+
+## Chạy kiểm tra trên Windows
+
+Có thể dùng [JDK 21](https://learn.microsoft.com/en-us/java/openjdk/download) và [trình biên dịch Kotlin dòng lệnh](https://kotlinlang.org/docs/command-line.html). Sau khi thêm hai thư mục `bin` vào `PATH`, mở PowerShell mới và chạy từ thư mục gốc của repo.
+
+```powershell
+java -version
+kotlinc -version
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\kim-preview\test-preview.ps1
+```
+
+Với bản ZIP giải nén, có thể truyền trực tiếp hai thư mục `bin` vào lệnh.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\kim-preview\test-preview.ps1 -JdkBin 'C:\tools\jdk-21\bin' -KotlinBin 'C:\tools\kotlinc\bin'
+```
+
+Khi đạt, terminal in `All kim-preview checks passed.` Bài kiểm tra JVM chạy bốn mẫu rủi ro, đọc lại hồ sơ, từ chối đầu vào rỗng, bổ sung dữ kiện, dán trùng và giữ kết quả cũ khi revision đã thay đổi. Bài kiểm tra cũng xác nhận dữ liệu ngoài bộ mẫu được che và hai nguồn SMS, QR chưa nhận xử lý. APK, Room, BroadcastReceiver, WorkManager và model thật sẽ được kiểm tra sau khi nối vào app.
+
+## Nối màn hình của Hào
+
+Giữ một instance `DemoAnalysis` cho cả màn hình kiểm tra và chi tiết. Hàm sau có thể gọi từ coroutine của ViewModel.
+
+```kotlin
+import uth.antiscam.core.model.Source
+import uth.antiscam.core.model.SubmitRequest
+import uth.antiscam.core.model.SubmitResult
+import uth.antiscam.demo.DemoAnalysis
+import uth.antiscam.demo.DemoSamples
+
+suspend fun openSample(demo: DemoAnalysis) {
+    when (val result = demo.coordinator.submit(SubmitRequest(Source.MANUAL, DemoSamples.HIGH))) {
+        is SubmitResult.Completed -> {
+            val caseFile = demo.repository.getCase(result.caseId)
+            // Đưa caseFile vào trạng thái màn hình chi tiết.
+        }
+        is SubmitResult.Rejected -> {
+            // Đưa result.error vào trạng thái lỗi của màn hình.
+        }
+        is SubmitResult.Queued -> Unit // Dành cho SMS khi có hàng đợi bền vững.
+    }
+}
+```
+
+| Đầu vào | Kết quả mẫu |
+|---|---|
+| `DemoSamples.HIGH` | `high`, có đoạn trích và hướng dẫn xác minh |
+| `DemoSamples.CAUTION` | `caution` |
+| `DemoSamples.NO_SIGNAL` | `no_signal` |
+| `DemoSamples.INSUFFICIENT` | `insufficient` |
+| `DemoSamples.EMPTY` | `Rejected(EMPTY_PAYLOAD)` |
+
+Để bổ sung dữ kiện, truyền `caseId` và `expectedRevision` của hồ sơ đang mở vào `SubmitRequest`. Khi có bản cập nhật song song, Điều phối dùng bản hiện tại để tổng hợp. Dán trùng trong cùng hồ sơ giữ nguyên revision. Nếu thử nội dung ngoài bộ mẫu, demo che toàn bộ và trả `insufficient`. Kho dữ liệu demo chỉ tồn tại trong bộ nhớ.
+
+## Nối các module thật
+
+- Hưng triển khai `Analyzer` và phép chuẩn hóa/che qua `TextPreprocessor`. `AnalysisCoordinator` gọi analyzer với đúng bản đã che dùng để lưu. Hàm tạo HMAC của bản tích hợp cần dùng khóa riêng của bản cài.
+- Kim thay `InMemoryCaseRepository` bằng Room. `updateCase()` cần đọc và ghi trong cùng transaction. Khi nối SMS, chỉ trả `Queued` sau khi ghi Job bền vững. Phiên bản này trả `UNSUPPORTED_SOURCE` cho SMS và QR.
+- Hào dùng `Risk.code` để ánh xạ bốn giá trị rủi ro và xử lý `SubmitResult.Rejected` ở trạng thái lỗi của màn hình.
