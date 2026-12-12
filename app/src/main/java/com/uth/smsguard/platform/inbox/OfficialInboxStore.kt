@@ -10,6 +10,9 @@ import android.provider.Telephony
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import com.uth.smsguard.analysis.ModelSmsAnalyzer
+import com.uth.smsguard.analysis.RiskLevel
+import com.uth.smsguard.analysis.SmsInput
 import java.nio.ByteBuffer
 import java.security.KeyStore
 import javax.crypto.KeyGenerator
@@ -24,15 +27,22 @@ import kotlinx.coroutines.flow.update
 
 internal data class OfficialNotice(
     val id: String,
-    val source: OfficialSource,
+    val source: OfficialSource?,
+    val senderLabel: String,
     val channel: NoticeChannel,
     val title: String,
     val text: String,
     val receivedAt: Long,
+    val category: InboxCategory,
 )
+
+internal enum class InboxCategory { GOVERNMENT, SUSPICIOUS, OTHER }
+
+internal data class SmsHistoryResult(val count: Int, val oldestReceivedAt: Long?)
 
 internal class OfficialInboxStore(context: Context) {
     private val database = InboxDatabase(context.applicationContext)
+    private val smsAnalyzer = ModelSmsAnalyzer(context)
     private val revision = MutableStateFlow(0L)
     private val key: SecretKey by lazy {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -58,7 +68,9 @@ internal class OfficialInboxStore(context: Context) {
     ) {
         val db = database.writableDatabase
         removeExpired(db)
-        if (insert(db, source, channel, identity, title, text, receivedAt, System.currentTimeMillis() + RETENTION_MILLIS)) {
+        val id = eventId(listOf(channel.name, source.name) + identity)
+        if (insert(db, source, channel, id, title, text, receivedAt, System.currentTimeMillis() + RETENTION_MILLIS,
+                category = InboxCategory.GOVERNMENT)) {
             refresh()
         }
     }
@@ -67,35 +79,51 @@ internal class OfficialInboxStore(context: Context) {
         record(source, NoticeChannel.SMS, listOf("sent", sentAt.toString(), body), "", body, receivedAt)
     }
 
-    fun importSmsHistory(resolver: ContentResolver): Int {
-        val cutoff = System.currentTimeMillis() - RETENTION_MILLIS
-        val senders = OfficialSource.entries.map { it.smsSender }
-        val placeholders = senders.joinToString(", ") { "?" }
+    fun importSmsHistory(resolver: ContentResolver): SmsHistoryResult {
+        val expiresAt = System.currentTimeMillis() + RETENTION_MILLIS
         val cursor = checkNotNull(resolver.query(
             Telephony.Sms.Inbox.CONTENT_URI,
             arrayOf(BaseColumns._ID, Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE, Telephony.Sms.DATE_SENT),
-            "UPPER(TRIM(${Telephony.Sms.ADDRESS})) IN ($placeholders) AND ${Telephony.Sms.DATE} > ?",
-            (senders + cutoff.toString()).toTypedArray(),
+            null,
+            null,
             null,
         ))
-        var matched = 0
+        var count = 0
+        var oldestReceivedAt: Long? = null
         cursor.use {
             val db = database.writableDatabase
             db.beginTransaction()
             try {
                 removeExpired(db)
-                while (cursor.moveToNext()) {
-                    val body = cursor.getString(2) ?: continue
-                    val source = OfficialSources.forSms(cursor.getString(1), body) ?: continue
-                    val receivedAt = cursor.getLong(3)
-                    val sentAt = cursor.getLong(4)
-                    val identity = if (sentAt > 0) {
-                        listOf("sent", sentAt.toString(), body)
-                    } else {
-                        listOf("inbox", cursor.getString(0), receivedAt.toString(), body)
+                val storedNotices = db.query("notices", arrayOf("event_id", "category"), null, null, null, null, null).use { stored ->
+                    buildMap {
+                        while (stored.moveToNext()) put(stored.getString(0), !stored.isNull(1))
                     }
-                    matched++
-                    insert(db, source, NoticeChannel.SMS, identity, "", body, receivedAt, receivedAt + RETENTION_MILLIS)
+                }
+                while (cursor.moveToNext()) {
+                    val receivedAt = cursor.getLong(3)
+                    count++
+                    oldestReceivedAt = oldestReceivedAt?.let { minOf(it, receivedAt) } ?: receivedAt
+                    val sender = cursor.getString(1).orEmpty()
+                    val source = OfficialSources.forSender(sender)
+                    val id = if (source == null) {
+                        "sms:inbox:${cursor.getLong(0)}:$receivedAt"
+                    } else {
+                        val sentAt = cursor.getLong(4)
+                        val body = cursor.getString(2).orEmpty()
+                        val identity = if (sentAt > 0) listOf("sent", sentAt.toString(), body)
+                        else listOf("inbox", cursor.getString(0), receivedAt.toString(), body)
+                        eventId(listOf(NoticeChannel.SMS.name, source.name) + identity)
+                    }
+                    if (storedNotices[id] == true) continue
+                    val body = cursor.getString(2).orEmpty()
+                    val category = classifySms(sender, body)
+                    if (id in storedNotices) {
+                        db.update("notices", ContentValues().apply { put("category", category.name) }, "event_id = ?", arrayOf(id))
+                    } else {
+                        val senderLabel = if (source == null) OfficialSources.redact("", sender).second else ""
+                        insert(db, source, NoticeChannel.SMS, id, "", body, receivedAt, expiresAt, senderLabel, category)
+                    }
                 }
                 db.setTransactionSuccessful()
             } finally {
@@ -103,29 +131,40 @@ internal class OfficialInboxStore(context: Context) {
             }
         }
         refresh()
-        return matched
+        return SmsHistoryResult(count, oldestReceivedAt)
+    }
+
+    private fun classifySms(sender: String, body: String): InboxCategory = when {
+        OfficialSources.forSms(sender, body) != null -> InboxCategory.GOVERNMENT
+        sender.trim().equals("QUANGCAO", ignoreCase = true) ||
+            body.trimStart().startsWith("[QC]", ignoreCase = true) -> InboxCategory.SUSPICIOUS
+        smsAnalyzer.analyze(SmsInput(body, sender)).riskLevel == RiskLevel.SUSPICIOUS -> InboxCategory.SUSPICIOUS
+        else -> InboxCategory.OTHER
     }
 
     private fun insert(
         db: SQLiteDatabase,
-        source: OfficialSource,
+        source: OfficialSource?,
         channel: NoticeChannel,
-        identity: List<String>,
+        id: String,
         title: String,
         text: String,
         receivedAt: Long,
         expiresAt: Long,
+        senderLabel: String = "",
+        category: InboxCategory,
     ): Boolean {
         val (safeTitle, safeText) = OfficialSources.redact(title, text)
-        val eventId = eventId(listOf(channel.name, source.name) + identity)
         val values = ContentValues().apply {
-            put("event_id", eventId)
-            put("source", source.name)
+            put("event_id", id)
+            put("source", source?.name.orEmpty())
+            put("sender_label", senderLabel)
             put("channel", channel.name)
             put("title", safeTitle)
             put("body", safeText)
             put("received_at", receivedAt)
             put("expires_at", expiresAt)
+            put("category", category.name)
         }
         return db.insertWithOnConflict("notices", null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1L
     }
@@ -139,19 +178,23 @@ internal class OfficialInboxStore(context: Context) {
         val db = database.writableDatabase
         removeExpired(db)
         return db.query(
-            "notices", arrayOf("event_id", "source", "channel", "title", "body", "received_at"),
+            "notices", arrayOf("event_id", "source", "channel", "title", "body", "received_at", "sender_label", "category"),
             null, null, null, null, "received_at DESC, rowid DESC",
         ).use { cursor ->
             buildList {
                 while (cursor.moveToNext()) {
+                    val channel = NoticeChannel.valueOf(cursor.getString(2))
                     add(
                         OfficialNotice(
                             id = cursor.getString(0),
-                            source = OfficialSource.valueOf(cursor.getString(1)),
-                            channel = NoticeChannel.valueOf(cursor.getString(2)),
+                            source = cursor.getString(1).takeIf { it.isNotEmpty() }?.let { OfficialSource.valueOf(it) },
+                            senderLabel = cursor.getString(6),
+                            channel = channel,
                             title = cursor.getString(3),
                             text = cursor.getString(4),
                             receivedAt = cursor.getLong(5),
+                            category = cursor.getString(7)?.let { InboxCategory.valueOf(it) }
+                                ?: if (channel == NoticeChannel.APP) InboxCategory.GOVERNMENT else InboxCategory.OTHER,
                         ),
                     )
                 }
@@ -173,24 +216,28 @@ internal class OfficialInboxStore(context: Context) {
         return Base64.encodeToString(mac.doFinal(), Base64.NO_WRAP)
     }
 
-    private class InboxDatabase(context: Context) : SQLiteOpenHelper(context, "official_inbox.db", null, 1) {
+    private class InboxDatabase(context: Context) : SQLiteOpenHelper(context, "official_inbox.db", null, 3) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(
                 """CREATE TABLE notices (
                     event_id TEXT NOT NULL PRIMARY KEY,
                     source TEXT NOT NULL,
+                    sender_label TEXT NOT NULL DEFAULT '',
                     channel TEXT NOT NULL,
                     title TEXT NOT NULL,
                     body TEXT NOT NULL,
                     received_at INTEGER NOT NULL,
-                    expires_at INTEGER NOT NULL
+                    expires_at INTEGER NOT NULL,
+                    category TEXT
                 )""".trimIndent(),
             )
             db.execSQL("CREATE INDEX notices_expiry ON notices(expires_at)")
         }
 
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-            error("Missing inbox migration from $oldVersion to $newVersion")
+            check(newVersion == 3 && oldVersion in 1..2) { "Missing inbox migration from $oldVersion to $newVersion" }
+            if (oldVersion == 1) db.execSQL("ALTER TABLE notices ADD COLUMN sender_label TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE notices ADD COLUMN category TEXT")
         }
     }
 
