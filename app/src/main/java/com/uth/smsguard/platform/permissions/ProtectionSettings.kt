@@ -19,6 +19,12 @@ class ProtectionSettings(context: Context) {
     fun canReceiveSms(): Boolean =
         preferences.getBoolean(AUTO_ENABLED, false) && hasPermission(Manifest.permission.RECEIVE_SMS)
 
+    fun appNoticeSyncEnabled(): Boolean = preferences.getBoolean(APP_NOTICE_SYNC, false)
+
+    fun setAppNoticeSyncEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(APP_NOTICE_SYNC, enabled).apply()
+    }
+
     fun read(): ProtectionState {
         val channel = notifications.getNotificationChannel(NotificationHelper.CHANNEL_ID)
         return ProtectionState(
@@ -37,5 +43,6 @@ class ProtectionSettings(context: Context) {
 
     private companion object {
         const val AUTO_ENABLED = "auto_enabled"
+        const val APP_NOTICE_SYNC = "app_notice_sync"
     }
 }

@@ -6,13 +6,31 @@
 ## Build và cài thử
 
 Cần JDK 17, Android SDK Platform 35 và SDK Build Tools 34.0.0. Cấu hình SDK bằng
-Android Studio hoặc đặt `ANDROID_HOME`. Chạy các lệnh sau từ thư mục dự án trên PowerShell.
+Android Studio hoặc đặt `ANDROID_HOME`. Chạy các lệnh từ thư mục dự án trên PowerShell.
+
+**SMS Guard Demo** chỉ dùng để phân tích nội dung người dùng nhập. APK demo được ký để
+cài thử và không khai báo quyền nhận SMS hoặc quyền thông báo.
+Mở **Kiểm tra tin nhắn** từ hộp thư, dán nội dung và chạm **Kiểm tra** để xem kết quả
+trong hội thoại. Nội dung được giữ trong bộ nhớ của phiên mở ứng dụng.
 
 ```powershell
-.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n com.uth.smsguard/.MainActivity
+.\gradlew.bat :app:assembleDemo
+adb install -r app/build/outputs/apk/demo/app-demo.apk
 ```
+
+Bản debug là **SMS Guard**. Bản **SMS Guard Test** chạy cùng luồng nhận SMS và thông
+báo, dùng mã ứng dụng riêng `com.uth.smsguard.synctest`. Mỗi bản giữ hộp thư trong
+kho riêng của app trên thiết bị đang dùng. Người thử bật riêng hai nguồn trong
+**Hộp thư đồng bộ** sau khi cài.
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:testSyncTestUnitTest :app:assembleDebug :app:assembleSyncTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/syncTest/app-syncTest.apk
+```
+
+Google Play Protect có thể chặn cài các APK có đồng bộ qua ứng dụng nhắn tin
+vì quyền `RECEIVE_SMS` và truy cập thông báo.
 
 Trên Windows, chạy build từ đường dẫn không dấu nếu Android Gradle Plugin hoặc
 AAPT2 báo lỗi khi mở thư mục dự án.
@@ -23,6 +41,34 @@ tự động trên ứng dụng và gửi một tin nhắn giả lập đến An
 ```powershell
 adb emu sms send 0900000000 "Ma thu: 246810. Vui long xac minh tai https://verify.example"
 ```
+
+## Hộp thư đồng bộ trên thiết bị Android
+
+Trong SMS Guard hoặc SMS Guard Test, mở **Hộp thư đồng bộ → Đồng bộ** và bật riêng từng nguồn.
+Hộp thư chỉ nhận tin Android giao sau khi người dùng cấp quyền.
+
+- **SMS** đối chiếu tên gửi `VNeID` hoặc `BHXHVN`. Link có tiền tố sai miền bị loại.
+  Tên gửi SMS có thể bị giả mạo nên bản sao hiển thị nhãn **Chưa xác thực nguồn**.
+  [Định danh VNeID](https://conganthanhhoa.gov.vn/tin-tuc-su-kien/tin-an-ninh-trat-tu/tin-antt-trong-tinh/huong-dan-cong-dan-nhan-biet-cau-truc-tin-nhan-sms-kich-hoat-tai-khoan-dinh-danh-dien-tu-su-dung-ung-dung-cong-dan-so-qu.html)
+  [Định danh BHXHVN](https://mst.gov.vn/cuc-attt-tiep-tuc-canh-bao-tin-nhan-mao-danh-quy-bao-hiem-that-nghiep-197151174.htm)
+- **Thông báo ứng dụng** nhận thông báo mới từ gói VNeID và VssID khi Android
+  ghi nhận ứng dụng nguồn được cài qua Google Play. Hộp thư bỏ qua thông báo
+  tổng hợp của nhóm để tránh nhân đôi.
+  [VNeID trên Google Play](https://play.google.com/store/apps/details?gl=vn&hl=vi&id=com.vnid)
+  [VssID trên Google Play](https://play.google.com/store/apps/details?hl=vi&id=com.bhxhapp)
+- **Dữ liệu** lưu trong cơ sở dữ liệu riêng của app tối đa 30 ngày. Nội dung bảo
+  mật, đường dẫn và một số số định danh được che trước khi lưu. Tùy chọn
+  **Xóa hộp thư đồng bộ** chỉ xóa bản sao trong SMS Guard.
+
+Google Play Protect có thể chặn APK đồng bộ khi cài qua ứng dụng nhắn tin vì bản
+này sử dụng quyền SMS và quyền truy cập thông báo.
+[Hướng dẫn của Google Play Protect](https://developers.google.com/android/play-protect/warning-dev-guidance#app_blocked_to_protect_your_device)
+
+Ở Việt Nam, iOS không cung cấp cho SMS Guard quyền nhận SMS và đọc thông báo từ VNeID
+hoặc VssID tương đương Android. API lọc SMS giới hạn dữ liệu trong phần mở rộng và API
+thông báo trả về thông báo của chính ứng dụng.
+[Lọc SMS trên iOS](https://developer.apple.com/documentation/identitylookup/sms-and-mms-message-filtering)
+[Thông báo đã nhận trên iOS](https://developer.apple.com/documentation/usernotifications/unusernotificationcenter/getdeliverednotifications%28completionhandler%3A%29)
 
 ## Bàn giao cho Kim
 
@@ -88,9 +134,10 @@ SmsEvent(
 
 ## Kết quả build đã xác minh
 
-- Gradle 8.7 và JDK 17 đã chạy thành công `:app:testDebugUnitTest :app:assembleDebug`
-  từ bản sao dự án ở đường dẫn không dấu trên Windows.
-- 13 kiểm thử JVM đạt. APK debug được xác minh chữ ký v2, có điểm khởi động
-  `com.uth.smsguard.MainActivity` và hỗ trợ Android 8.0 trở lên.
-- APK đặt tại `app/build/outputs/apk/debug/app-debug.apk`. ADB chưa thấy thiết bị
-  hoặc máy ảo kết nối, nên chưa chạy checklist trên Android.
+- Gradle 8.7 và JDK 17 đã build ba bản `debug`, `syncTest` và `demo` từ bản sao dự án
+  ở đường dẫn không dấu trên Windows.
+- Bản chính và bản Test đều đạt 18 kiểm thử JVM. Hai APK đã được xác minh chữ ký
+  và manifest có mã ứng dụng riêng. Cả hai hỗ trợ Android 8.0 trở lên.
+- APK demo tại `app/build/outputs/apk/demo/app-demo.apk` đã được xác minh chữ ký v2
+  và kiểm tra manifest. Bản này mở `DemoActivity` và không đăng ký bộ nhận SMS.
+- ADB chưa phát hiện thiết bị kết nối để nghiệm thu việc nhận tin trực tiếp.

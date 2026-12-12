@@ -15,21 +15,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.uth.smsguard.analysis.AnalysisResult
-import com.uth.smsguard.analysis.RuleBasedSmsAnalyzer
-import com.uth.smsguard.analysis.SmsInput
 import com.uth.smsguard.platform.notification.NotificationCaseRoute
 import com.uth.smsguard.platform.permissions.PermissionController
 import com.uth.smsguard.platform.permissions.ProtectionMode
@@ -75,10 +70,6 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun SmsGuardScreen(smsConnected: Boolean) {
-        // Keep pasted content in memory rather than saving it in the Android instance-state bundle.
-        var text by remember { mutableStateOf("") }
-        var result by remember { mutableStateOf<AnalysisResult?>(null) }
-        val analyzer = remember { RuleBasedSmsAnalyzer() }
         val caseId by notificationCaseId.collectAsStateWithLifecycle()
 
         Column(
@@ -87,24 +78,15 @@ class MainActivity : ComponentActivity() {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text("SMS Guard", style = MaterialTheme.typography.headlineMedium)
+            Button(onClick = { startActivity(Intent(this@MainActivity, OfficialInboxActivity::class.java)) }) {
+                Text("Hộp thư đồng bộ")
+            }
             ProtectionCard(smsConnected)
             caseId?.let { id ->
                 Text("Mã hồ sơ từ thông báo: $id")
                 TextButton(onClick = { consumeNotificationCase(id) }) { Text("Đóng") }
             }
-            Text("Dán tin nhắn để kiểm tra", style = MaterialTheme.typography.titleLarge)
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 5,
-                label = { Text("Nội dung SMS") },
-            )
-            Button(
-                onClick = { result = analyzer.analyze(SmsInput(text)) },
-                enabled = text.isNotBlank(),
-            ) { Text("Phân tích") }
-            result?.let { AnalysisCard(it) }
+            ManualSmsCheck()
         }
     }
 
@@ -116,21 +98,23 @@ class MainActivity : ComponentActivity() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     when (state.mode) {
-                        ProtectionMode.OFF -> "Kiểm tra SMS tự động đang tắt."
+                        ProtectionMode.OFF -> "Đồng bộ SMS đang tắt."
                         ProtectionMode.SMS_PERMISSION_REQUIRED ->
                             "Cần quyền nhận SMS. Bạn vẫn có thể kiểm tra thủ công."
                         ProtectionMode.NOTIFICATIONS_LIMITED ->
-                            "Thông báo bị hạn chế. Hãy mở ứng dụng để xem cảnh báo."
+                            "Có thể nhận SMS. Cảnh báo của SMS Guard đang bị hạn chế."
                         ProtectionMode.ACTIVE -> "Đã cấp quyền nhận SMS và thông báo."
                     },
                 )
-                if (!smsConnected) Text("Bản này đang chờ kết nối bộ điều phối SMS.")
+                if (!smsConnected && state.autoEnabled) {
+                    Text("Tin khớp tên gửi VNeID hoặc BHXHVN sẽ hiện trong Hộp thư đồng bộ.")
+                }
                 if (state.autoEnabled) {
                     Button(onClick = {
                         showExplanation = false
                         permissionController.setAutoEnabled(false)
                     }) {
-                        Text("Tắt kiểm tra tự động")
+                        Text("Tắt đồng bộ SMS")
                     }
                     if (!state.smsGranted) {
                         if (!showExplanation) {
@@ -152,10 +136,10 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 } else if (!showExplanation) {
-                    Button(onClick = { showExplanation = true }) { Text("Bật kiểm tra tự động") }
+                    Button(onClick = { showExplanation = true }) { Text("Bật đồng bộ SMS") }
                 }
                 if (showExplanation) {
-                    Text("SMS Guard cần quyền nhận tin nhắn mới để kiểm tra trên thiết bị. Bạn có thể tắt chế độ này bất cứ lúc nào.")
+                    Text("SMS Guard cần quyền nhận SMS mới. Hộp thư chỉ giữ tin khớp tên gửi VNeID hoặc BHXHVN.")
                     Button(onClick = {
                         showExplanation = false
                         permissionController.setAutoEnabled(true)
@@ -163,17 +147,6 @@ class MainActivity : ComponentActivity() {
                     }) { Text("Tiếp tục") }
                     TextButton(onClick = { showExplanation = false }) { Text("Hủy") }
                 }
-            }
-        }
-    }
-
-    @Composable
-    private fun AnalysisCard(result: AnalysisResult) {
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(result.riskLevel.label, style = MaterialTheme.typography.titleLarge)
-                result.reasons.forEach { Text("• $it") }
-                Text(result.recommendedAction)
             }
         }
     }

@@ -21,6 +21,23 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    buildTypes {
+        create("syncTest") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".synctest"
+            versionNameSuffix = "-test"
+            matchingFallbacks += "debug"
+        }
+
+        create("demo") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".demo"
+            versionNameSuffix = "-demo"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
+    }
+
     buildFeatures { compose = true }
 
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }

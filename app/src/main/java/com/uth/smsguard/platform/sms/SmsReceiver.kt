@@ -6,6 +6,8 @@ import android.content.Intent
 import android.provider.Telephony
 import android.util.Log
 import com.uth.smsguard.SmsGuardApplication
+import com.uth.smsguard.platform.inbox.NoticeChannel
+import com.uth.smsguard.platform.inbox.OfficialSources
 
 class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -17,13 +19,24 @@ class SmsReceiver : BroadcastReceiver() {
         try {
             app.smsExecutor.execute {
                 try {
-                    val ingestion = app.smsIngestion
-                    if (ingestion == null) {
-                        Log.w(TAG, "sms_ingestion_unavailable")
-                        return@execute
-                    }
                     for (event in decode(intent)) {
-                        ingestion.recordJob(event)
+                        val source = OfficialSources.forSms(event.sender, event.body) ?: continue
+                        val sim = event.metadata.subscriptionId?.let { "subscription:$it" }
+                            ?: event.metadata.simSlotIndex?.let { "slot:$it" }.orEmpty()
+                        app.officialInbox.record(
+                            source = source,
+                            channel = NoticeChannel.SMS,
+                            identity = listOf(
+                                sim, event.timestampMillis.toString(),
+                                event.metadata.concatReference?.toString().orEmpty(),
+                                event.metadata.concatReferenceBits?.toString().orEmpty(),
+                                event.body,
+                            ),
+                            title = "",
+                            text = event.body,
+                            receivedAt = System.currentTimeMillis(),
+                        )
+                        app.smsIngestion?.recordJob(event)
                     }
                 } catch (_: Exception) {
                     Log.w(TAG, "sms_ingestion_failed")
@@ -40,10 +53,12 @@ class SmsReceiver : BroadcastReceiver() {
     private fun decode(intent: Intent): List<SmsEvent> {
         val format = intent.getStringExtra("format")
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return emptyList()
-        val segments = messages.map { message ->
-            val body = message?.messageBody ?: return emptyList()
+        val segments = messages.mapNotNull { message ->
+            val sender = message?.originatingAddress ?: return@mapNotNull null
+            if (OfficialSources.forSender(sender) == null) return@mapNotNull null
+            val body = message.messageBody ?: return@mapNotNull null
             val header = if (format == "3gpp") GsmConcatHeader.read(message.pdu) else null
-            SmsSegment(body, message.originatingAddress, message.timestampMillis, header)
+            SmsSegment(body, sender, message.timestampMillis, header)
         }
         return SmsAssembler.assemble(
             segments,

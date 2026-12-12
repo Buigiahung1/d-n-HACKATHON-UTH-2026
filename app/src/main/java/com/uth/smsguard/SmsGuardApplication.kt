@@ -1,6 +1,7 @@
 package com.uth.smsguard
 
 import android.app.Application
+import com.uth.smsguard.platform.inbox.OfficialInboxStore
 import com.uth.smsguard.platform.notification.NotificationHelper
 import com.uth.smsguard.platform.permissions.ProtectionSettings
 import com.uth.smsguard.platform.sms.SmsIngestion
@@ -12,6 +13,7 @@ open class SmsGuardApplication : Application() {
 
     internal val smsExecutor by lazy { Executors.newSingleThreadExecutor() }
     internal val smsIngestion by lazy { createSmsIngestion() }
+    internal val officialInbox by lazy { OfficialInboxStore(this) }
 
     /** Override in the application composition root when Kim's coordinator is available. */
     protected open fun createSmsIngestion(): SmsIngestion? = null
