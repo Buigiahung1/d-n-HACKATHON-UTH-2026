@@ -14,6 +14,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        testInstrumentationRunner = "com.uth.smsguard.analysis.ModelParityInstrumentation"
     }
 
     compileOptions {
@@ -32,7 +33,7 @@ android {
         create("demo") {
             initWith(getByName("release"))
             applicationIdSuffix = ".demo"
-            versionNameSuffix = "-demo"
+            versionNameSuffix = "-demo-sync"
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"
         }

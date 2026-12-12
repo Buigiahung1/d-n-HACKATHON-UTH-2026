@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -83,17 +84,18 @@ internal class DemoMessagesModel : ViewModel() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DemoInbox(model: DemoMessagesModel = viewModel()) {
-    var conversationOpen by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = conversationOpen) { conversationOpen = false }
+    var page by rememberSaveable { mutableStateOf(DemoPage.INBOX) }
+    var syncStep by rememberSaveable { mutableStateOf(DemoSyncStep.OFF) }
+    BackHandler(enabled = page != DemoPage.INBOX) { page = DemoPage.INBOX }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
-                title = { Text(if (conversationOpen) "Kiểm tra tin nhắn" else "Tin nhắn") },
+                title = { Text(page.title) },
                 navigationIcon = {
-                    if (conversationOpen) {
-                        IconButton(onClick = { conversationOpen = false }) {
+                    if (page != DemoPage.INBOX) {
+                        IconButton(onClick = { page = DemoPage.INBOX }) {
                             Icon(painterResource(R.drawable.ic_demo_back), contentDescription = "Về hộp thư")
                         }
                     }
@@ -101,7 +103,7 @@ private fun DemoInbox(model: DemoMessagesModel = viewModel()) {
             )
         },
         bottomBar = {
-            if (conversationOpen) {
+            if (page == DemoPage.CHECK) {
                 DemoMessageInput(
                     draft = model.draft,
                     onDraftChange = { model.draft = it },
@@ -110,9 +112,9 @@ private fun DemoInbox(model: DemoMessagesModel = viewModel()) {
             }
         },
         floatingActionButton = {
-            if (!conversationOpen) {
+            if (page == DemoPage.INBOX) {
                 ExtendedFloatingActionButton(
-                    onClick = { conversationOpen = true },
+                    onClick = { page = DemoPage.CHECK },
                     icon = { Icon(painterResource(R.drawable.ic_demo_edit), contentDescription = null) },
                     text = { Text("Kiểm tra tin nhắn") },
                 )
@@ -120,10 +122,16 @@ private fun DemoInbox(model: DemoMessagesModel = viewModel()) {
         },
     ) { innerPadding ->
         val content = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
-        if (conversationOpen) {
-            DemoConversation(checks = model.checks, modifier = content)
-        } else {
-            Box(content) {
+        when (page) {
+            DemoPage.CHECK -> DemoConversation(checks = model.checks, modifier = content)
+            DemoPage.SYNC -> DemoSyncInbox(content, syncStep) { syncStep = it }
+            DemoPage.INBOX -> Column(content) {
+                ListItem(
+                    headlineContent = { Text("Hộp thư đồng bộ") },
+                    supportingContent = { Text("Mô phỏng SMS cũ và tin mới từ VNeID, BHXHVN") },
+                    leadingContent = { DemoInboxIcon() },
+                    modifier = Modifier.clickable { page = DemoPage.SYNC },
+                )
                 ListItem(
                     headlineContent = { Text("SMS Guard") },
                     supportingContent = {
@@ -131,21 +139,30 @@ private fun DemoInbox(model: DemoMessagesModel = viewModel()) {
                         Text(last?.let { "Kết quả gần nhất: ${it.analysis.riskLevel.label}" }
                             ?: "Nhập hoặc dán tin nhắn để kiểm tra")
                     },
-                    leadingContent = {
-                        Surface(
-                            modifier = Modifier.size(44.dp),
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(painterResource(R.drawable.ic_sms_alert), contentDescription = null)
-                            }
-                        }
-                    },
-                    modifier = Modifier.clickable { conversationOpen = true },
+                    leadingContent = { DemoInboxIcon() },
+                    modifier = Modifier.clickable { page = DemoPage.CHECK },
                 )
             }
+        }
+    }
+}
+
+private enum class DemoPage(val title: String) {
+    INBOX("Tin nhắn"),
+    CHECK("Kiểm tra tin nhắn"),
+    SYNC("Hộp thư đồng bộ"),
+}
+
+@Composable
+private fun DemoInboxIcon() {
+    Surface(
+        modifier = Modifier.size(44.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_sms_alert), contentDescription = null)
         }
     }
 }

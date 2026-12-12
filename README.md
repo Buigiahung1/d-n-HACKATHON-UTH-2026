@@ -8,8 +8,9 @@
 Cần JDK 17, Android SDK Platform 35 và SDK Build Tools 34.0.0. Cấu hình SDK bằng
 Android Studio hoặc đặt `ANDROID_HOME`. Chạy các lệnh từ thư mục dự án trên PowerShell.
 
-**SMS Guard Demo** chỉ dùng để phân tích nội dung người dùng nhập. APK demo được ký để
-cài thử và không khai báo quyền nhận SMS hoặc quyền thông báo.
+**SMS Guard Demo** mô phỏng đồng bộ và phân tích nội dung người dùng nhập. APK demo được
+ký để cài thử và không khai báo quyền đọc, nhận SMS hoặc quyền thông báo. Mở
+**Hộp thư đồng bộ → Bật đồng bộ mẫu → Giả lập tin mới** để trình diễn lọc tin mẫu.
 Mở **Kiểm tra tin nhắn** từ hộp thư, dán nội dung và chạm **Kiểm tra** để xem kết quả
 trong hội thoại. Nội dung được giữ trong bộ nhớ của phiên mở ứng dụng.
 
@@ -30,12 +31,14 @@ adb install -r app/build/outputs/apk/syncTest/app-syncTest.apk
 ```
 
 Google Play Protect có thể chặn cài các APK có đồng bộ qua ứng dụng nhắn tin
-vì quyền `RECEIVE_SMS` và truy cập thông báo.
+vì quyền SMS và truy cập thông báo.
 
 Trên Windows, chạy build từ đường dẫn không dấu nếu Android Gradle Plugin hoặc
 AAPT2 báo lỗi khi mở thư mục dự án.
 
-Phần nhập thủ công chạy ngay bằng bộ quy tắc mẫu. Sau khi nối Điều phối, có thể bật
+Màn hình nhập tay của bản chính và bản Test dùng bộ model `group_cv_v1` với
+preprocessing `1.1.0` và ngưỡng `0.30`. Bản Demo nhập tay vẫn dùng quy tắc mẫu.
+Sau khi nối Điều phối, có thể bật
 tự động trên ứng dụng và gửi một tin nhắn giả lập đến Android Emulator.
 
 ```powershell
@@ -44,8 +47,12 @@ adb emu sms send 0900000000 "Ma thu: 246810. Vui long xac minh tai https://verif
 
 ## Hộp thư đồng bộ trên thiết bị Android
 
-Trong SMS Guard hoặc SMS Guard Test, mở **Hộp thư đồng bộ → Đồng bộ** và bật riêng từng nguồn.
-Hộp thư chỉ nhận tin Android giao sau khi người dùng cấp quyền.
+Trong SMS Guard hoặc SMS Guard Test, mở **Hộp thư đồng bộ → Đồng bộ → Bật đồng bộ SMS cũ**
+và cấp quyền đọc SMS một lần. Khi mở hoặc quay lại hộp thư, ứng dụng tự đọc SMS phù hợp
+trong 30 ngày qua từ hộp thư Android trên chính thiết bị. Chức năng này hoạt động ngoại tuyến.
+Quyền đọc SMS phụ thuộc vào Android và trình cài đặt. SMS lưu bởi các bản trước khi có chức
+năng nhập có thể xuất hiện thêm một bản sao ở lần đồng bộ đầu do khóa lưu khác nhau.
+Để theo dõi tin mới, mở **Hộp thư đồng bộ → Đồng bộ** và bật từng nguồn.
 
 - **SMS** đối chiếu tên gửi `VNeID` hoặc `BHXHVN`. Link có tiền tố sai miền bị loại.
   Tên gửi SMS có thể bị giả mạo nên bản sao hiển thị nhãn **Chưa xác thực nguồn**.
@@ -53,12 +60,12 @@ Hộp thư chỉ nhận tin Android giao sau khi người dùng cấp quyền.
   [Định danh BHXHVN](https://mst.gov.vn/cuc-attt-tiep-tuc-canh-bao-tin-nhan-mao-danh-quy-bao-hiem-that-nghiep-197151174.htm)
 - **Thông báo ứng dụng** nhận thông báo mới từ gói VNeID và VssID khi Android
   ghi nhận ứng dụng nguồn được cài qua Google Play. Hộp thư bỏ qua thông báo
-  tổng hợp của nhóm để tránh nhân đôi.
+  tổng hợp của nhóm để tránh nhân đôi. Android không cung cấp lại thông báo cũ đã xóa.
   [VNeID trên Google Play](https://play.google.com/store/apps/details?gl=vn&hl=vi&id=com.vnid)
   [VssID trên Google Play](https://play.google.com/store/apps/details?hl=vi&id=com.bhxhapp)
 - **Dữ liệu** lưu trong cơ sở dữ liệu riêng của app tối đa 30 ngày. Nội dung bảo
   mật, đường dẫn và một số số định danh được che trước khi lưu. Tùy chọn
-  **Xóa hộp thư đồng bộ** chỉ xóa bản sao trong SMS Guard.
+  **Xóa hộp thư đồng bộ** xóa bản sao trong SMS Guard và tắt đồng bộ SMS cũ.
 
 Google Play Protect có thể chặn APK đồng bộ khi cài qua ứng dụng nhắn tin vì bản
 này sử dụng quyền SMS và quyền truy cập thông báo.
@@ -141,3 +148,19 @@ SmsEvent(
 - APK demo tại `app/build/outputs/apk/demo/app-demo.apk` đã được xác minh chữ ký v2
   và kiểm tra manifest. Bản này mở `DemoActivity` và không đăng ký bộ nhận SMS.
 - ADB chưa phát hiện thiết bị kết nối để nghiệm thu việc nhận tin trực tiếp.
+
+## Đối chiếu model Android
+
+Bundle gzip được giữ nguyên byte trong asset `android_weights.json.gz.bin`.
+Đuôi `.bin` giữ AAPT khỏi tự giải nén tệp khi đóng gói.
+
+APK instrumentation đọc bốn fixture của Python và so văn bản sau chuẩn hóa,
+nhãn, cùng xác suất với dung sai tuyệt đối `1e-9`. Kết quả cũng ghi thời gian
+tải, thời gian suy luận trung bình trên fixture và chênh lệch Java heap.
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -r com.uth.smsguard.test/com.uth.smsguard.analysis.ModelParityInstrumentation
+```

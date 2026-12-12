@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     when (state.mode) {
-                        ProtectionMode.OFF -> "Đồng bộ SMS đang tắt."
+                        ProtectionMode.OFF -> "Nhận SMS mới đang tắt."
                         ProtectionMode.SMS_PERMISSION_REQUIRED ->
                             "Cần quyền nhận SMS. Bạn vẫn có thể kiểm tra thủ công."
                         ProtectionMode.NOTIFICATIONS_LIMITED ->
@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
                         showExplanation = false
                         permissionController.setAutoEnabled(false)
                     }) {
-                        Text("Tắt đồng bộ SMS")
+                        Text("Tắt nhận SMS mới")
                     }
                     if (!state.smsGranted) {
                         if (!showExplanation) {

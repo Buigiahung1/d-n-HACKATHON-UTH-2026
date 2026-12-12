@@ -19,6 +19,12 @@ class ProtectionSettings(context: Context) {
     fun canReceiveSms(): Boolean =
         preferences.getBoolean(AUTO_ENABLED, false) && hasPermission(Manifest.permission.RECEIVE_SMS)
 
+    fun smsHistorySyncEnabled(): Boolean = preferences.getBoolean(SMS_HISTORY_SYNC, false)
+
+    fun setSmsHistorySyncEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(SMS_HISTORY_SYNC, enabled).apply()
+    }
+
     fun appNoticeSyncEnabled(): Boolean = preferences.getBoolean(APP_NOTICE_SYNC, false)
 
     fun setAppNoticeSyncEnabled(enabled: Boolean) {
@@ -43,6 +49,7 @@ class ProtectionSettings(context: Context) {
 
     private companion object {
         const val AUTO_ENABLED = "auto_enabled"
+        const val SMS_HISTORY_SYNC = "sms_history_sync"
         const val APP_NOTICE_SYNC = "app_notice_sync"
     }
 }
