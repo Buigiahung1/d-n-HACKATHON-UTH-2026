@@ -1,11 +1,11 @@
 {
-  "generated_at_utc": "2026-12-12T05:48:03.817362+00:00",
+  "generated_at_utc": "2026-12-12T18:45:05.696348+00:00",
   "seed": 42,
   "library_versions": {
-    "python": "3.11.9",
-    "scikit_learn": "1.5.1",
-    "joblib": "1.4.2",
-    "numpy": "1.26.4"
+    "python": "3.13.7",
+    "scikit_learn": "1.7.2",
+    "joblib": "1.5.2",
+    "numpy": "2.2.3"
   },
   "train_csv": {
     "path": "model/data/processed/train.csv",
@@ -33,14 +33,14 @@
   "split_manifest": {
     "path": "model/data/processed/split_manifest.json",
     "preprocessing_spec_version": "1.1.0",
-    "generated_at_utc": "2026-12-12T05:42:00.134973+00:00",
+    "generated_at_utc": "2026-12-12T18:19:19.480795+00:00",
     "train_hash_matches": true,
     "validation_hash_matches": true
   },
   "preprocessing_spec_version": "1.1.0",
   "test_access": "not_read",
   "model_path": "model/artifacts/tfidf_logreg_baseline.joblib",
-  "model_sha256": "8f0c6c912a96b93b13ff8a1e175461ff96fe8bc42800e9d8148300e0b4c1c5e3",
+  "model_sha256": "8637533d0683cdab06dc09895a0c2ad16e6a39441641c4e8164bb59f5976ceca",
   "config": {
     "model_type": "TfidfVectorizer_char_3_5gram_LogisticRegression",
     "selected": {

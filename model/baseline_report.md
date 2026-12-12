@@ -6,7 +6,7 @@
 - `test.csv` không được đọc, hash hoặc dùng trong quá trình phát triển.
 - Chỉ cột `text` làm đặc trưng; `label` là nhãn. Không dùng `group_id`, `source_row`, `source_url`.
 - Nhãn `1` được hiểu là **spam_or_scam**, không khẳng định mọi mẫu là lừa đảo đã xác minh.
-- Seed: `42`; scikit-learn `1.5.1`; Python `3.11.9`.
+- Seed: `42`; scikit-learn `1.7.2`; Python `3.13.7`.
 - Hash train: `9461a23fbc7de1b5392b1456706caabfd3cee652b57dc01293f305ac2b5848b5`; hash validation: `6fb9419875ebbc1f56b571921809ccef2808095ba1e01edb048a2985d994d574`.
 
 ## Cấu hình được khóa
@@ -52,7 +52,7 @@ So với validation đầy đủ: FP `5` → `5`, FN `6` → `4`.
 
 - Hash hiện tại khớp `split_manifest.json`: train=`True`, validation=`True`.
 - Hash cũ khác vì preprocessing spec `1.0.0` chưa che các chuỗi số độc lập dài 8–20 chữ số; spec `1.1.0` che chúng thành `[NUMBER]`. Raw source SHA-256 không đổi, nhưng train_text/compare_text và kết quả split có thể đổi, nên train/validation hash và model hash phải đổi.
-- Manifest hiện tại được tạo lúc `2026-12-12T05:42:00.134973+00:00` với spec `1.1.0`.
+- Manifest hiện tại được tạo lúc `2026-12-12T18:19:19.480795+00:00` với spec `1.1.0`.
 
 ## Khoảng cách và lỗi validation
 
@@ -90,4 +90,4 @@ So với validation đầy đủ: FP `5` → `5`, FN `6` → `4`.
 python model/run_baseline.py
 ```
 
-Model artifact: `model/artifacts/tfidf_logreg_baseline.joblib`; SHA-256: `8f0c6c912a96b93b13ff8a1e175461ff96fe8bc42800e9d8148300e0b4c1c5e3`.
+Model artifact: `model/artifacts/tfidf_logreg_baseline.joblib`; SHA-256: `8637533d0683cdab06dc09895a0c2ad16e6a39441641c4e8164bb59f5976ceca`.

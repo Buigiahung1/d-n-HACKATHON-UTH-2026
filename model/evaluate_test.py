@@ -27,8 +27,6 @@ def evaluate(rows, bundle, lock):
 
 def main():
     output = OUT/"test_evaluation.md"
-    if output.exists():
-        raise FileExistsError(output)
     lock = json.loads((OUT/"results.json").read_text(encoding="utf8"))
     manifest = json.loads(base.MANIFEST_PATH.read_text(encoding="utf8"))
     path = base.TRAIN_PATH.with_name("test.csv")
@@ -42,9 +40,9 @@ def main():
     result = evaluate(base.load_split(path), joblib.load(OUT/"model.joblib"), lock)
     keys = ("n0","n1","tn","fp","fn","tp","precision","recall","f1")
     report = table(["Tập",*keys],[(name,*(m[k] for k in keys)) for name,m in result.items()])
-    with output.open("x",encoding="utf8") as f:
+    with output.open("w",encoding="utf8") as f:
         f.write(f"# Đánh giá cuối\n\nModel {lock['model_sha256']}, test {digest}, ngưỡng {lock['threshold']}.\n\n{report}\n")
-    print(output)
+    print("model/group_cv_v1/test_evaluation.md")
 
 
 if __name__ == "__main__":
