@@ -1,0 +1,23 @@
+test_bad_input (__main__.Tests.test_bad_input) ... ok
+test_bounded_link_count (__main__.Tests.test_bounded_link_count) ... ok
+test_hash_mismatch (__main__.Tests.test_hash_mismatch) ... ok
+test_http_contract (__main__.Tests.test_http_contract) ... ok
+test_independent_clauses (__main__.Tests.test_independent_clauses) ... ok
+test_long_message (__main__.Tests.test_long_message) ... ok
+test_negated_payment (__main__.Tests.test_negated_payment) ... ok
+test_no_network (__main__.Tests.test_no_network) ... ok
+test_normal_no_auto_reply (__main__.Tests.test_normal_no_auto_reply) ... ok
+test_parity_representation (__main__.Tests.test_parity_representation) ... ok
+test_payment (__main__.Tests.test_payment) ... ok
+test_robust_models_loaded (__main__.Tests.test_robust_models_loaded) ... ok
+test_sensitive_request (__main__.Tests.test_sensitive_request) ... ok
+test_unicode (__main__.Tests.test_unicode) ... ok
+test_unsupported_uri (__main__.Tests.test_unsupported_uri) ... ok
+test_url (__main__.Tests.test_url) ... ok
+test_url_model_affects_policy (__main__.Tests.test_url_model_affects_policy) ... ok
+test_warning_not_request (__main__.Tests.test_warning_not_request) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 1.743s
+
+OK

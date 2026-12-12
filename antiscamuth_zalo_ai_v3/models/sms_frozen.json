@@ -1,0 +1,15 @@
+{
+  "selected_dev_macro_f1": "cnn",
+  "fit_n": 1354,
+  "dev_n": 339,
+  "fit_groups": 1137,
+  "dev_groups": 279,
+  "group_overlap": 0,
+  "split_seed": 42,
+  "fit_groups_sha256": "ab0f3018b5886ce07e02122d2f9640088bdaf438c315bdc7ea77cadd5ca3009a",
+  "dev_groups_sha256": "46ae382e3436aa7d542b0c52fa3483d3e7bdcdf62c249e2edfed88ad53e79946",
+  "artifacts_sha256": {
+    "sms_lr.json.gz": "70884b7a1217d7e21d97de57aea8f3028a032f318f699d40cc11441bc92f59f1",
+    "sms_cnn.pt": "c1d59d88ee00ab9888d3231e3ec47c0944e11a25eb90563c5ba4d5d1b22024e5"
+  }
+}

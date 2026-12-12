@@ -1,0 +1,159 @@
+Running test_local.py
+test_bad_input (__main__.Tests.test_bad_input) ... ok
+test_bounded_link_count (__main__.Tests.test_bounded_link_count) ... ok
+test_hash_mismatch (__main__.Tests.test_hash_mismatch) ... ok
+test_http_contract (__main__.Tests.test_http_contract) ... ok
+test_independent_clauses (__main__.Tests.test_independent_clauses) ... ok
+test_long_message (__main__.Tests.test_long_message) ... ok
+test_negated_payment (__main__.Tests.test_negated_payment) ... ok
+test_no_network (__main__.Tests.test_no_network) ... ok
+test_normal_no_auto_reply (__main__.Tests.test_normal_no_auto_reply) ... ok
+test_parity_representation (__main__.Tests.test_parity_representation) ... ok
+test_payment (__main__.Tests.test_payment) ... ok
+test_robust_models_loaded (__main__.Tests.test_robust_models_loaded) ... ok
+test_sensitive_request (__main__.Tests.test_sensitive_request) ... ok
+test_unicode (__main__.Tests.test_unicode) ... ok
+test_unsupported_uri (__main__.Tests.test_unsupported_uri) ... ok
+test_url (__main__.Tests.test_url) ... ok
+test_url_model_affects_policy (__main__.Tests.test_url_model_affects_policy) ... ok
+test_warning_not_request (__main__.Tests.test_warning_not_request) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 1.212s
+
+OK
+Running test_defense.py
+test_empty_overlong_unsupported (__main__.Defense.test_empty_overlong_unsupported) ... ok
+test_no_trusted_url_from_model (__main__.Defense.test_no_trusted_url_from_model) ... ok
+test_nonaccent_sensitive_and_negation (__main__.Defense.test_nonaccent_sensitive_and_negation) ... ok
+test_semantic_additive_not_auto (__main__.Defense.test_semantic_additive_not_auto) ... ok
+test_text_and_url_risk_priority (__main__.Defense.test_text_and_url_risk_priority) ... ok
+test_unicode_and_whitespace_consistency (__main__.Defense.test_unicode_and_whitespace_consistency) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.210s
+
+OK
+Running policy.test.mjs
+TAP version 13
+# Subtest: shadow cannot send
+ok 1 - shadow cannot send
+  ---
+  duration_ms: 1.875702
+  type: 'test'
+  ...
+# Subtest: auto sends only fixed reply
+ok 2 - auto sends only fixed reply
+  ---
+  duration_ms: 0.683831
+  type: 'test'
+  ...
+# Subtest: self, group, unarmed thread and attachment ignored
+ok 3 - self, group, unarmed thread and attachment ignored
+  ---
+  duration_ms: 0.163622
+  type: 'test'
+  ...
+# Subtest: dedupe
+ok 4 - dedupe
+  ---
+  duration_ms: 0.147998
+  type: 'test'
+  ...
+# Subtest: rate limit
+ok 5 - rate limit
+  ---
+  duration_ms: 0.307094
+  type: 'test'
+  ...
+# Subtest: no send on failed analysis
+ok 6 - no send on failed analysis
+  ---
+  duration_ms: 0.457145
+  type: 'test'
+  ...
+# Subtest: API text injection cannot change reply
+ok 7 - API text injection cannot change reply
+  ---
+  duration_ms: 0.231452
+  type: 'test'
+  ...
+# Subtest: unknown or benign action cannot send
+ok 8 - unknown or benign action cannot send
+  ---
+  duration_ms: 0.331089
+  type: 'test'
+  ...
+# Subtest: unverified link requires separate opt-in
+ok 9 - unverified link requires separate opt-in
+  ---
+  duration_ms: 0.321966
+  type: 'test'
+  ...
+# Subtest: disarm while inference pending
+ok 10 - disarm while inference pending
+  ---
+  duration_ms: 0.380672
+  type: 'test'
+  ...
+# Subtest: send failure is not retried
+ok 11 - send failure is not retried
+  ---
+  duration_ms: 0.256979
+  type: 'test'
+  ...
+# Subtest: reject API malformed response
+ok 12 - reject API malformed response
+  ---
+  duration_ms: 0.603592
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 66.849425
+Running check_integration.py
+{
+  "status": "PASS",
+  "cases": 5,
+  "simulated_sends": 3,
+  "transport": "localhost HTTP + simulated Zalo send",
+  "live_zalo": false,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+}
+{
+  "status": "PASS",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "windows_verified": false,
+  "python": "3.13.5",
+  "torch": "2.10.0+cpu",
+  "numpy": "2.3.5",
+  "cuda_available": false,
+  "gpu_smoke_pass": false,
+  "steps": [
+    {
+      "step": "test_local.py",
+      "exit_code": 0
+    },
+    {
+      "step": "test_defense.py",
+      "exit_code": 0
+    },
+    {
+      "step": "policy.test.mjs",
+      "exit_code": 0
+    },
+    {
+      "step": "check_integration.py",
+      "exit_code": 0
+    }
+  ],
+  "model_manifest_sha256": "65e1ba2ae449527acce11906c9d07f70c1926643fcf5b92caff3bce0451e14e0",
+  "live_zalo_verified": false,
+  "phobert_training_verified": false
+}

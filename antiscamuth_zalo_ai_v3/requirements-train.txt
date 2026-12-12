@@ -1,0 +1,4 @@
+# Inference requires only Python 3.10+ and a compatible torch build (2.9+ tested here with 2.10 CPU).
+# Keep the existing CUDA torch installation; do NOT pip install torch from this file.
+numpy>=1.26,<3
+scikit-learn>=1.5,<1.9

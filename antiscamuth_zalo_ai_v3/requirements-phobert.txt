@@ -1,0 +1,11 @@
+# torch==2.9.1+cu128 and numpy==1.26.4 already installed; do not reinstall torch.
+numpy==1.26.4
+scikit-learn==1.5.1
+scipy==1.16.2
+joblib==1.4.2
+transformers==4.57.1
+huggingface-hub==0.36.0
+safetensors==0.6.2
+py-vncorenlp==0.1.4
+fastapi==0.116.1
+uvicorn==0.35.0

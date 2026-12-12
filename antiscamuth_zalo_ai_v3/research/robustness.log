@@ -1,0 +1,127 @@
+{
+  "scope": "Post-freeze known validation stress diagnostics; transformations are generic format/diacritic changes, not adaptive attacks. No threshold or model changes. No real Zalo data.",
+  "sms": {
+    "original": {
+      "lr": {
+        "macro_f1": 0.944855304422354,
+        "label_agreement_with_original": 1.0
+      },
+      "cnn": {
+        "macro_f1": 0.9216212570811977,
+        "label_agreement_with_original": 1.0
+      },
+      "mean": {
+        "macro_f1": 0.9498114378933882,
+        "label_agreement_with_original": 1.0
+      }
+    },
+    "unicode_nfd": {
+      "lr": {
+        "macro_f1": 0.944855304422354,
+        "label_agreement_with_original": 1.0
+      },
+      "cnn": {
+        "macro_f1": 0.9216212570811977,
+        "label_agreement_with_original": 1.0
+      },
+      "mean": {
+        "macro_f1": 0.9498114378933882,
+        "label_agreement_with_original": 1.0
+      }
+    },
+    "extra_whitespace": {
+      "lr": {
+        "macro_f1": 0.944855304422354,
+        "label_agreement_with_original": 1.0
+      },
+      "cnn": {
+        "macro_f1": 0.9216212570811977,
+        "label_agreement_with_original": 1.0
+      },
+      "mean": {
+        "macro_f1": 0.9498114378933882,
+        "label_agreement_with_original": 1.0
+      }
+    },
+    "accent_removed": {
+      "lr": {
+        "macro_f1": 0.8639173068073207,
+        "label_agreement_with_original": 0.9284116331096197
+      },
+      "cnn": {
+        "macro_f1": 0.8329096889952152,
+        "label_agreement_with_original": 0.9328859060402684
+      },
+      "mean": {
+        "macro_f1": 0.8275684711328275,
+        "label_agreement_with_original": 0.9105145413870246
+      }
+    }
+  },
+  "scenario": {
+    "original": {
+      "lr": {
+        "macro_f1": 0.9747496006045938,
+        "label_agreement_with_original": 1.0
+      },
+      "cnn": {
+        "macro_f1": 0.9671717171717171,
+        "label_agreement_with_original": 1.0
+      },
+      "mean": {
+        "macro_f1": 0.9741295442908346,
+        "label_agreement_with_original": 1.0
+      }
+    },
+    "unicode_nfd": {
+      "lr": {
+        "macro_f1": 0.9747496006045938,
+        "label_agreement_with_original": 1.0
+      },
+      "cnn": {
+        "macro_f1": 0.9671717171717171,
+        "label_agreement_with_original": 1.0
+      },
+      "mean": {
+        "macro_f1": 0.9741295442908346,
+        "label_agreement_with_original": 1.0
+      }
+    },
+    "extra_whitespace": {
+      "lr": {
+        "macro_f1": 0.9747496006045938,
+        "label_agreement_with_original": 1.0
+      },
+      "cnn": {
+        "macro_f1": 0.9671717171717171,
+        "label_agreement_with_original": 1.0
+      },
+      "mean": {
+        "macro_f1": 0.9741295442908346,
+        "label_agreement_with_original": 1.0
+      }
+    },
+    "accent_removed": {
+      "lr": {
+        "macro_f1": 0.6474466709760827,
+        "label_agreement_with_original": 0.771689497716895
+      },
+      "cnn": {
+        "macro_f1": 0.7658482142857144,
+        "label_agreement_with_original": 0.7853881278538812
+      },
+      "mean": {
+        "macro_f1": 0.7731715679431634,
+        "label_agreement_with_original": 0.817351598173516
+      }
+    }
+  },
+  "latency": {
+    "scope": "warm Engine.analyze CPU, 100 calls on 5 synthetic fixtures; includes all text models, rules and URL scoring for URL fixture; no HTTP/network/Zalo",
+    "n": 100,
+    "mean_ms": 1.4238526400117735,
+    "p50_ms": 1.326359500012586,
+    "p95_ms": 2.004681299843014,
+    "p99_ms": 2.3374552499331123
+  }
+}

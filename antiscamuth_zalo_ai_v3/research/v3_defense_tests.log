@@ -1,0 +1,11 @@
+test_empty_overlong_unsupported (__main__.Defense.test_empty_overlong_unsupported) ... ok
+test_no_trusted_url_from_model (__main__.Defense.test_no_trusted_url_from_model) ... ok
+test_nonaccent_sensitive_and_negation (__main__.Defense.test_nonaccent_sensitive_and_negation) ... ok
+test_semantic_additive_not_auto (__main__.Defense.test_semantic_additive_not_auto) ... ok
+test_text_and_url_risk_priority (__main__.Defense.test_text_and_url_risk_priority) ... ok
+test_unicode_and_whitespace_consistency (__main__.Defense.test_unicode_and_whitespace_consistency) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.734s
+
+OK

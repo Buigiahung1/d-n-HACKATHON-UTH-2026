@@ -1,0 +1,7 @@
+__pycache__/
+local_assets/
+local_runs/
+local_evidence/
+connector/node_modules/
+*.env
+*.session

@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "cases": 5,
+  "simulated_sends": 3,
+  "transport": "localhost HTTP + simulated Zalo send",
+  "live_zalo": false,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+}
