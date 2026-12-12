@@ -1,0 +1,4 @@
+<resources>
+    <string name="sync_test_app_name">SMS Guard Test</string>
+    <string name="official_notification_listener">SMS Guard Test · Thông báo VNeID và VssID</string>
+</resources>
