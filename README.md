@@ -7,8 +7,9 @@ ghép khung tiếp nhận SMS của Tân với điều phối, model và SQLite 
 
 Giao diện Android hiện nối các mục **Kiểm tra**, **Cảnh báo**, **Lịch sử** và
 **Cài đặt** với dữ liệu trên máy. Trong hồ sơ có thể bổ sung nội dung, xem trước
-cảnh báo để chia sẻ và xóa hồ sơ. Màn tài khoản mô phỏng, QR và bản tin vẫn
-thuộc phạm vi prototype.
+cảnh báo để chia sẻ và xóa hồ sơ. API đọc và kiểm tra QR từ ảnh đã có, giao
+diện chọn ảnh và xác nhận sẽ được nối theo HAO09. Màn tài khoản mô phỏng và
+bản tin vẫn thuộc phạm vi prototype.
 
 APK đang lưu trong Git được build từ nhánh `duy-tân`, trước khi ghép
 phần Kim. Để kiểm tra ca rủi ro, hãy build APK mới từ nhánh tích hợp. Xem
@@ -143,6 +144,23 @@ SmsEvent(
 - Quan sát `MainActivity.notificationCaseId` để mở màn hình hồ sơ tương ứng.
   Sau khi xử lý, gọi `consumeNotificationCase(caseId)`. Màn hình khung hiện mã
   được nhận để kiểm tra việc chuyển hướng trước khi có phần giao diện hồ sơ.
+
+### KIM09 — Nối kiểm tra QR từ ảnh
+
+- Dùng bộ chọn ảnh Android và chuyển `content://` URI vào
+  `app.kimServices.qr.decode(uri)`. Giải mã chạy trên máy bằng ZXing.
+- Với `QrDecodeResult.Ready`, hiển thị `kind` và `previewText` dưới dạng chữ.
+  Giữ đối tượng preview trong bộ nhớ màn hình. Nếu hủy hoặc chọn ảnh mới,
+  bỏ preview. Khi nhận lỗi ảnh, QR không đọc được, nhiều mã hoặc nội dung
+  không hỗ trợ, hiển thị trạng thái tương ứng và cho chọn lại.
+- Chỉ khi người dùng xác nhận, gọi `qr.submitConfirmed(preview)`. Khi bổ sung
+  vào hồ sơ, truyền thêm `caseId` và `expectedRevision`. Dùng `caseId` trong
+  `SubmitResult.Completed` để hiển thị hồ sơ. Vô hiệu hóa nút trong khi gửi.
+- Liên kết QR giữ giao thức, máy chủ và cổng để kiểm tra tại chỗ. Mã dùng
+  HTTP cho mức `caution`. Mã thanh toán EMV có thể xem số tiền ghi trong mã
+  nếu đọc được và cho mức `insufficient` vì app chưa xác minh người nhận.
+  Nội dung văn bản dùng bộ phân tích hiện có. Không mở link hoặc khởi tạo
+  giao dịch từ nội dung QR.
 
 ## Kiểm tra trên Android
 

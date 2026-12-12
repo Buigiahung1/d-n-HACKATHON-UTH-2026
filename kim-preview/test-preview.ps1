@@ -14,11 +14,11 @@ if (-not $java -or -not $kotlinc) {
 }
 
 $mainSources = Join-Path $PSScriptRoot 'src/main/kotlin'
-$testSources = Join-Path $PSScriptRoot 'src/test/kotlin'
+$testSource = Join-Path $PSScriptRoot 'src/test/kotlin/uth/antiscam/PreviewChecks.kt'
 $jar = Join-Path ([IO.Path]::GetTempPath()) ('kim-preview-' + [guid]::NewGuid() + '.jar')
 
 try {
-    & $kotlinc.Source $mainSources $testSources -include-runtime -d $jar
+    & $kotlinc.Source $mainSources $testSource -include-runtime -d $jar
     if ($LASTEXITCODE -ne 0) { throw "Kotlin compilation failed ($LASTEXITCODE)." }
 
     & $java.Source -cp $jar uth.antiscam.PreviewChecksKt

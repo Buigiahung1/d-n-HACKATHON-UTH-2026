@@ -20,7 +20,7 @@ class AnalysisCoordinator(
     private val contentHmac: (String) -> String,
 ) {
     suspend fun submit(request: SubmitRequest): SubmitResult {
-        if (request.source != Source.MANUAL) {
+        if (request.source == Source.SMS) {
             return SubmitResult.Rejected(SubmitError.UNSUPPORTED_SOURCE)
         }
         if (request.caseId?.isBlank() == true || request.smsMeta != null ||
@@ -30,7 +30,7 @@ class AnalysisCoordinator(
         }
 
         return try {
-            submitManual(request)
+            submitInteractive(request)
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
@@ -38,7 +38,7 @@ class AnalysisCoordinator(
         }
     }
 
-    private suspend fun submitManual(request: SubmitRequest): SubmitResult {
+    private suspend fun submitInteractive(request: SubmitRequest): SubmitResult {
         val normalized = try {
             preprocessor.normalize(request.payload)
         } catch (error: CancellationException) {
@@ -78,7 +78,7 @@ class AnalysisCoordinator(
 
     private suspend fun analyzeEvidence(source: Source, normalized: String, fingerprint: String): Evidence? {
         return try {
-            val masked = preprocessor.mask(normalized)
+            val masked = preprocessor.mask(normalized, source)
             if (masked.isBlank()) return null
 
             val evidenceId = UUID.randomUUID().toString()

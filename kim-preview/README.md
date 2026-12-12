@@ -70,7 +70,7 @@ Với bản ZIP giải nén, có thể truyền trực tiếp hai thư mục `bi
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\kim-preview\test-preview.ps1 -JdkBin 'C:\tools\jdk-21\bin' -KotlinBin 'C:\tools\kotlinc\bin'
 ```
 
-Khi đạt, terminal in `All kim-preview checks passed.` Bài kiểm tra JVM chạy bốn mẫu rủi ro, đọc lại hồ sơ, từ chối đầu vào rỗng, bổ sung dữ kiện, dán trùng và giữ kết quả cũ khi revision đã thay đổi. Bài kiểm tra cũng xác nhận dữ liệu ngoài bộ mẫu được che và hai nguồn SMS, QR chưa nhận xử lý. APK, Room, BroadcastReceiver, WorkManager và model thật sẽ được kiểm tra sau khi nối vào app.
+Khi đạt, terminal in `All kim-preview checks passed.` Bài kiểm tra JVM chạy bốn mẫu rủi ro, đọc lại hồ sơ, từ chối đầu vào rỗng, bổ sung dữ kiện, dán trùng và giữ kết quả cũ khi revision đã thay đổi. Bài kiểm tra cũng xác nhận dữ liệu ngoài bộ mẫu được che, QR đã xác nhận giữ nguồn `QR` và SMS nền đi qua luồng riêng.
 
 ## Nối màn hình của Hào
 
@@ -110,5 +110,5 @@ suspend fun openSample(demo: DemoAnalysis) {
 ## Nối các module thật
 
 - Hưng triển khai `Analyzer` và phép chuẩn hóa/che qua `TextPreprocessor`. `AnalysisCoordinator` gọi analyzer với đúng bản đã che dùng để lưu. Hàm tạo HMAC của bản tích hợp cần dùng khóa riêng của bản cài.
-- Kim thay `InMemoryCaseRepository` bằng Room. `updateCase()` cần đọc và ghi trong cùng transaction. Khi nối SMS, chỉ trả `Queued` sau khi ghi Job bền vững. Phiên bản này trả `UNSUPPORTED_SOURCE` cho SMS và QR.
+- Android dùng SQLite cho hồ sơ và Job. Điều phối tương tác xử lý nhập tay và QR đã xác nhận. SMS nền được ghi thành Job trước khi lên lịch. Xem [cách nối API QR](../README.md#kim09--nối-kiểm-tra-qr-từ-ảnh).
 - Hào dùng `Risk.code` để ánh xạ bốn giá trị rủi ro và xử lý `SubmitResult.Rejected` ở trạng thái lỗi của màn hình.

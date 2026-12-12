@@ -11,4 +11,6 @@ interface TextPreprocessor {
 
     /** Masks private values while preserving context needed for analysis. */
     fun mask(normalizedText: String): String
+
+    fun mask(normalizedText: String, source: Source): String = mask(normalizedText)
 }
