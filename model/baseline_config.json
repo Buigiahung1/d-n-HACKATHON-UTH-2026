@@ -1,0 +1,37 @@
+{
+  "model_type": "TfidfVectorizer_char_3_5gram_LogisticRegression",
+  "selected": {
+    "C": 1.0,
+    "min_df": 3,
+    "class_weight": "balanced",
+    "threshold": 0.5
+  },
+  "vectorizer": {
+    "analyzer": "char",
+    "ngram_range": [
+      3,
+      5
+    ],
+    "min_df": 3,
+    "lowercase": true,
+    "sublinear_tf": true
+  },
+  "classifier": {
+    "C": 1.0,
+    "class_weight": "balanced",
+    "solver": "liblinear",
+    "max_iter": 2000,
+    "random_state": 42
+  },
+  "feature_boundary": [
+    "text"
+  ],
+  "excluded_columns": [
+    "label",
+    "group_id",
+    "source_row",
+    "source_url"
+  ],
+  "threshold_selection": "validation F1(label=1), then recall, then closest to 0.5",
+  "preprocessing_spec_version": "1.1.0"
+}

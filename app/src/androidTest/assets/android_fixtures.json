@@ -1,0 +1,26 @@
+[
+  {
+    "raw": "",
+    "text": "",
+    "probability": 0.7424104796381881,
+    "label": 1
+  },
+  {
+    "raw": "Không gửi OTP 123456 cho bất kỳ ai",
+    "text": "Không gửi OTP [OTP] cho bất kỳ ai",
+    "probability": 0.2711752862225606,
+    "label": 0
+  },
+  {
+    "raw": "Xin chào  bạn!\r\n🙂",
+    "text": "Xin chào bạn!\n🙂",
+    "probability": 0.8514843675946872,
+    "label": 1
+  },
+  {
+    "raw": "Your verification code is 654321",
+    "text": "Your verification code is [OTP]",
+    "probability": 0.05268294853740671,
+    "label": 0
+  }
+]
