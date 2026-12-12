@@ -168,6 +168,7 @@ func riskInk(_ code: String) -> Color {
 
 enum GuardInfo: String, Identifiable {
     case help = "Cách kiểm tra"
+    case messages = "Nhập tin nhắn từ iPhone"
     case privacy = "Quyền riêng tư"
     case news = "Bản tin phòng tránh"
     case about = "Giới thiệu AntiScam UTH"
@@ -178,6 +179,10 @@ enum GuardInfo: String, Identifiable {
         case .help:
             ["Dán nội dung đáng ngờ và chọn Phân tích ngay. Với QR, chọn ảnh rồi xác nhận dữ kiện đã đọc.",
              "Đọc dấu hiệu và các bước xác minh. Bạn có thể bổ sung nội dung vào hồ sơ từ Lịch sử."]
+        case .messages:
+            ["Trong app Tin nhắn, nhấn giữ tin nhắn và chọn Sao chép.",
+             "Mở tab Kiểm tra hoặc mở hồ sơ và chọn Bổ sung dữ kiện. Chọn Dán nội dung, xác nhận rồi xem lại nội dung trước khi lưu.",
+             "iOS không cấp quyền cho AntiScam UTH đọc hoặc đồng bộ toàn bộ hộp thư."]
         case .privacy:
             ["App xử lý nội dung trên iPhone. Hồ sơ giữ dữ kiện đã che và kết quả kiểm tra.",
              "Bạn có thể xóa từng hồ sơ hoặc xóa toàn bộ trong Cài đặt."]

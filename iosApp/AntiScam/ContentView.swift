@@ -21,6 +21,7 @@ struct ContentView: View {
     @State private var submitting = false
     @State private var message: String?
     @State private var confirmDeleteAll = false
+    @State private var confirmPaste = false
     @State private var showSamples = false
     @State private var photoPickerPresented = false
     @State private var cameraPresented = false
@@ -36,18 +37,21 @@ struct ContentView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     switch tab {
-                    case .check: checkScreen
+                    case .check:
+                        if let target { appendScreen(target) }
+                        else { checkScreen }
                     case .alerts: feed(isAlert: true)
                     case .history: feed(isAlert: false)
                     case .settings: settingsScreen
                     }
                     if submitting { ProgressView("Đang phân tích…") }
-                    if let message { GuardHint(text: message, icon: "exclamationmark.circle") }
+                    if target == nil, let message { GuardHint(text: message, icon: "exclamationmark.circle") }
                 }
                 .padding(20)
                 .frame(maxWidth: 600)
                 .frame(maxWidth: .infinity)
             }
+            .id(target?.caseId)
             .scrollDismissesKeyboard(.interactively)
             if !editing { tabBar }
         }
@@ -99,6 +103,12 @@ struct ContentView: View {
         }
         .onAppear { refreshHistory() }
         .task(id: photo) { await readPhoto(photo) }
+        .alert("Đọc nội dung đã sao chép?", isPresented: $confirmPaste) {
+            Button("Hủy", role: .cancel) {}
+            Button("Cho phép dán") { pasteEvidence() }
+        } message: {
+            Text("AntiScam UTH chỉ đọc nội dung hiện có trong bộ nhớ tạm. Bạn có thể xem và sửa nội dung trước khi phân tích.")
+        }
         .sheet(item: $detail) { selection in
             CaseDetailView(item: selection.item, onAppend: {
                 target = selection.item
@@ -116,7 +126,7 @@ struct ContentView: View {
                     return false
                 }
                 return true
-            })
+            }, duplicateEvidence: selection.duplicateEvidence)
         }
         .confirmationDialog("Xóa toàn bộ hồ sơ?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
             Button("Xóa toàn bộ", role: .destructive) {
@@ -172,61 +182,17 @@ struct ContentView: View {
             }
             GuardHero(title: "Kiểm tra thủ công", caption: "Xử lý trên thiết bị") { infoPage = .help }
 
-            if target != nil {
-                GuardHint(text: "Đang bổ sung dữ kiện vào hồ sơ.", icon: "folder.badge.plus")
-                Button("Tạo hồ sơ mới") { target = nil }.disabled(submitting)
-            }
             Text("Kiểm tra nhanh").font(.headline).accessibilityAddTraits(.isHeader)
-            GuardCard {
-                ZStack(alignment: .topLeading) {
-                    if input.isEmpty {
-                        Text("Nhập tin nhắn, đường dẫn hoặc số điện thoại cần kiểm tra…")
-                            .foregroundStyle(GuardUI.muted)
-                            .padding(.top, 8).padding(.horizontal, 4)
-                            .allowsHitTesting(false).accessibilityHidden(true)
-                    }
-                    TextEditor(text: $input)
-                        .scrollContentBackground(.hidden)
-                        .frame(minHeight: 82, maxHeight: 105)
-                        .focused($editing)
-                        .disabled(submitting)
-                        .accessibilityLabel("Nội dung cần kiểm tra")
-                }
-                HStack {
-                    Button {
-                        if let copied = UIPasteboard.general.string { input = copied }
-                    } label: {
-                        Label("Dán nội dung", systemImage: "clipboard").frame(minHeight: 44)
-                    }
-                    Spacer()
-                    Menu {
-                        Button("Chọn ảnh QR", systemImage: "photo") {
-                            editing = false
-                            photoPickerPresented = true
-                        }
-                        if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                            Button("Chụp mã QR", systemImage: "camera") {
-                                editing = false
-                                clearPhoto()
-                                cameraPresented = true
-                            }
-                        }
-                    } label: {
-                        Label("Ảnh QR", systemImage: "qrcode.viewfinder").frame(minHeight: 44)
-                    }
-                }
-                .font(.subheadline.weight(.semibold))
-                .disabled(submitting || readingPhoto)
-            }
+            evidenceEditor
             if readingPhoto {
                 ProgressView("Đang đọc ảnh QR…")
             } else if let preview, previewPhoto == photo {
                 qrConfirmation(preview)
-            } else if input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            } else if !hasInput {
                 Button("Chọn mẫu kiểm tra") { editing = false; showSamples = true }
                     .buttonStyle(GuardButton())
             } else {
-                Button(target == nil ? "Phân tích ngay" : "Lưu dữ kiện") { editing = false; submit() }
+                Button("Phân tích ngay") { editing = false; submit() }
                     .buttonStyle(GuardButton())
                     .disabled(submitting)
             }
@@ -245,6 +211,87 @@ struct ContentView: View {
         }
     }
 
+    private var hasInput: Bool {
+        !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func appendScreen(_ item: CaseFile) -> some View {
+        Group {
+            Text("Bổ sung dữ kiện").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            GuardCard {
+                Text("Hồ sơ đang bổ sung").font(.footnote).foregroundStyle(GuardUI.muted)
+                Text(item.summary).font(.headline)
+                Text("\(item.evidence.count) dữ kiện đã lưu").font(.footnote).foregroundStyle(GuardUI.muted)
+            }
+            GuardHint(text: "Trong app Tin nhắn, nhấn giữ tin cần kiểm tra và chọn Sao chép. Quay lại đây, chọn Dán nội dung và xác nhận.", icon: "message")
+            evidenceEditor
+            if let message { GuardHint(text: message, icon: "exclamationmark.circle") }
+            if readingPhoto {
+                ProgressView("Đang đọc ảnh QR…")
+            } else if let preview, previewPhoto == photo {
+                qrConfirmation(preview)
+            } else {
+                Button("Lưu dữ kiện") { editing = false; submit() }
+                    .buttonStyle(GuardButton())
+                    .disabled(!hasInput || submitting)
+            }
+            Button("Quay về hồ sơ") {
+                target = nil
+                input = ""
+                message = nil
+                clearPhoto()
+                openCase(item)
+            }
+            .buttonStyle(GuardButton(primary: false))
+            .disabled(submitting || readingPhoto)
+        }
+    }
+
+    private var evidenceEditor: some View {
+        GuardCard {
+            ZStack(alignment: .topLeading) {
+                if input.isEmpty {
+                    Text("Nhập tin nhắn, đường dẫn hoặc số điện thoại cần kiểm tra…")
+                        .foregroundStyle(GuardUI.muted)
+                        .padding(.top, 8).padding(.horizontal, 4)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+                TextEditor(text: $input)
+                    .scrollContentBackground(.hidden)
+                    .frame(minHeight: 82, maxHeight: 105)
+                    .focused($editing)
+                    .disabled(submitting)
+                    .accessibilityLabel("Nội dung cần kiểm tra")
+            }
+            HStack {
+                Button {
+                    editing = false
+                    confirmPaste = true
+                } label: {
+                    Label("Dán nội dung", systemImage: "clipboard").frame(minHeight: 44)
+                }
+                Spacer()
+                Menu {
+                    Button("Chọn ảnh QR", systemImage: "photo") {
+                        editing = false
+                        photoPickerPresented = true
+                    }
+                    if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                        Button("Chụp mã QR", systemImage: "camera") {
+                            editing = false
+                            clearPhoto()
+                            cameraPresented = true
+                        }
+                    }
+                } label: {
+                    Label("Ảnh QR", systemImage: "qrcode.viewfinder").frame(minHeight: 44)
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .disabled(submitting || readingPhoto)
+        }
+    }
+
     private func qrConfirmation(_ preview: IosQrPreview) -> some View {
         Group {
             Text("Xác nhận thông tin").font(.title2.bold()).accessibilityAddTraits(.isHeader)
@@ -253,7 +300,7 @@ struct ContentView: View {
                 Text(verbatim: preview.text).textSelection(.enabled).foregroundStyle(GuardUI.muted)
             }
             GuardHint(text: "Kiểm tra QR không thực hiện giao dịch. Hãy đối chiếu người nhận trước khi thanh toán.")
-            Button("Kiểm tra thông tin QR") { submit(qr: preview) }
+            Button(target == nil ? "Kiểm tra thông tin QR" : "Lưu dữ kiện QR") { submit(qr: preview) }
                 .buttonStyle(GuardButton()).disabled(submitting)
             Button("Hủy") { clearPhoto() }.buttonStyle(GuardButton(primary: false)).disabled(submitting)
         }
@@ -326,7 +373,7 @@ struct ContentView: View {
         Group {
             Text("Cài đặt").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
             Text("Bạn quyết định nội dung được kiểm tra.").foregroundStyle(GuardUI.muted)
-            GuardHint(text: "Bản này kiểm tra tin nhắn do bạn dán và ảnh QR do bạn chọn.", icon: "checkmark.shield")
+            GuardRow(title: "Nhập tin nhắn từ iPhone", subtitle: "Cách sao chép và cho phép dán", icon: "message") { infoPage = .messages }
             GuardRow(title: "Cách kiểm tra", subtitle: "Tin nhắn, liên kết và ảnh QR", icon: "info.circle") { infoPage = .help }
             GuardRow(title: "Bản tin phòng tránh", subtitle: "Nguồn thông tin chính thức", icon: "link") { infoPage = .news }
             GuardRow(title: "Quyền riêng tư", subtitle: "Cách lưu và xóa hồ sơ", icon: "lock.shield") { infoPage = .privacy }
@@ -348,12 +395,24 @@ struct ContentView: View {
         seenAlerts = seenAlerts.split(separator: "|").map(String.init).filter { ids.contains($0) }.joined(separator: "|")
     }
 
-    private func openCase(_ item: CaseFile) {
+    private func openCase(_ item: CaseFile, duplicateEvidence: Bool = false) {
         var seen = Set(seenAlerts.split(separator: "|").map(String.init))
         seen.insert(item.caseId)
         seenAlerts = seen.sorted().joined(separator: "|")
         editing = false
-        detail = CaseSelection(item: item)
+        detail = CaseSelection(item: item, duplicateEvidence: duplicateEvidence)
+    }
+
+    private func pasteEvidence() {
+        guard !submitting && !readingPhoto else { return }
+        guard let copied = UIPasteboard.general.string,
+              !copied.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            message = "Không nhận được văn bản. Hãy kiểm tra đã sao chép tin nhắn và cho phép dán khi iOS hỏi."
+            return
+        }
+        clearPhoto()
+        input = copied
+        message = nil
     }
 
     private func clearPhoto() {
@@ -407,7 +466,7 @@ struct ContentView: View {
     }
 
     private func submit(qr: IosQrPreview? = nil) {
-        guard !submitting else { return }
+        guard !submitting, qr != nil || hasInput else { return }
         let caseId = target?.caseId
         let revision = target?.revision ?? 0
         let text = input
@@ -427,7 +486,7 @@ struct ContentView: View {
                     input = ""
                     clearPhoto()
                     refreshHistory()
-                    openCase(item)
+                    openCase(item, duplicateEvidence: caseId != nil && item.revision == revision)
                 } else {
                     message = submissionMessage(result?.errorCode)
                 }
@@ -453,6 +512,7 @@ struct ContentView: View {
 
 private struct CaseSelection: Identifiable {
     let item: CaseFile
+    let duplicateEvidence: Bool
     var id: String { item.caseId }
 }
 
@@ -460,6 +520,7 @@ private struct CaseDetailView: View {
     let item: CaseFile
     let onAppend: () -> Void
     let onDelete: () -> Bool
+    let duplicateEvidence: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var confirmDelete = false
     @State private var deleteFailed = false
@@ -478,6 +539,10 @@ private struct CaseDetailView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
                     .background(riskInk(item.risk.code).opacity(0.12), in: RoundedRectangle(cornerRadius: 18))
+
+                    if duplicateEvidence {
+                        GuardHint(text: "Nội dung này đã có trong hồ sơ.", icon: "checkmark.circle")
+                    }
 
                     if item.evidence.contains(where: { !$0.analysis.signals.isEmpty }) {
                         Text("Vì sao nội dung này đáng ngờ?").font(.headline).accessibilityAddTraits(.isHeader)

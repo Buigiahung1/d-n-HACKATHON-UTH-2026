@@ -46,10 +46,15 @@ kiểm tra **Cài đặt → Đăng xuất** và đăng nhập lại để xem h
    Đóng rồi mở lại app. Hồ sơ đã lưu phải hiện trong **Lịch sử**.
 2. Chọn ảnh QR có liên kết HTTP. Lịch sử chỉ có thêm hồ sơ sau khi bấm
    **Xác nhận kiểm tra QR**. Kết quả cần có cảnh báo HTTP và app không mở link.
-3. Mở hồ sơ cũ, chọn **Bổ sung dữ kiện**, xác nhận QR. Lặp lại với cùng ảnh,
-   kiểm tra không có dữ kiện trùng. Thử ảnh hỏng, ảnh trống và ảnh có hai mã.
+3. Mở hồ sơ cũ và chọn **Bổ sung dữ kiện**. Sao chép một tin nhắn thử trong
+   app Tin nhắn, quay lại và chọn **Dán nội dung**. Thử hủy trước khi cho phép,
+   rồi dán và bấm **Lưu dữ kiện**. Kiểm tra số dữ kiện tăng trong cùng hồ sơ.
+   Lặp lại với cùng nội dung để kiểm tra thông báo trùng, rồi thử thêm QR
+   và kiểm tra cách báo lỗi với ảnh hỏng, ảnh trống hoặc ảnh có hai mã.
 4. Thử chia sẻ hướng dẫn và xóa từng hồ sơ, rồi thử xóa toàn bộ. Lặp lại
    kiểm tra nội dung khi tắt mạng với ảnh đã có sẵn trên thiết bị.
 
-Phạm vi bản iOS này gồm nhập thủ công, QR từ ảnh và hồ sơ cục bộ. Lọc SMS
-qua Message Filter Extension và phát hành TestFlight là các mốc tiếp theo.
+Phạm vi bản iOS này gồm tin nhắn được người dùng sao chép, QR và hồ sơ cục bộ.
+iOS không cấp quyền đọc toàn bộ hộp thư cho AntiScam UTH. Message Filter
+Extension có thể lọc SMS/MMS mới từ người gửi lạ nếu người dùng bật trong
+Cài đặt, tách biệt với hồ sơ của ứng dụng.
