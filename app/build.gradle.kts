@@ -51,6 +51,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":shared"))
     implementation("com.google.zxing:core:3.5.4")
     val composeBom = platform("androidx.compose:compose-bom:2024.09.03")
     implementation(composeBom)

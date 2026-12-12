@@ -1,7 +1,7 @@
 package uth.antiscam
 
 import com.uth.smsguard.kim.AndroidSmsScorer
-import com.uth.smsguard.kim.ModelTextPreprocessor
+import com.uth.smsguard.kim.jvmModelTextPreprocessor
 import com.uth.smsguard.kim.ModelAnalyzer
 import com.uth.smsguard.kim.RuleFallbackAnalyzer
 import java.io.File
@@ -13,8 +13,8 @@ import uth.antiscam.core.model.Source
 /** CLI runner for Hưng's frozen Android fixtures. Arguments: weights, fixtures. */
 suspend fun main(args: Array<String>) {
     require(args.size == 2)
-    val preprocessor = ModelTextPreprocessor()
-    val scorer = File(args[0]).inputStream().use(::AndroidSmsScorer)
+    val preprocessor = jvmModelTextPreprocessor()
+    val scorer = File(args[0]).inputStream().use(::AndroidSmsScorer).scorer
     val fixtures = JSONArray(File(args[1]).readText(Charsets.UTF_8))
     for (index in 0 until fixtures.length()) {
         val fixture = fixtures.getJSONObject(index)

@@ -1,7 +1,6 @@
 package uth.antiscam.domain
 
-import java.util.UUID
-import java.util.concurrent.CancellationException
+import kotlin.coroutines.cancellation.CancellationException
 import uth.antiscam.core.model.AnalysisResult
 import uth.antiscam.core.model.Analyzer
 import uth.antiscam.core.model.CaseFile
@@ -17,6 +16,8 @@ class AnalysisCoordinator(
     private val repository: CaseRepository,
     private val analyzer: Analyzer,
     private val preprocessor: TextPreprocessor,
+    private val newId: () -> String,
+    private val nowMillis: () -> Long,
     private val contentHmac: (String) -> String,
 ) {
     suspend fun submit(request: SubmitRequest): SubmitResult {
@@ -63,7 +64,7 @@ class AnalysisCoordinator(
             ?: return SubmitResult.Rejected(SubmitError.ANALYSIS_ERROR)
 
         if (caseId == null) {
-            val created = buildCase(UUID.randomUUID().toString(), evidence, previous = null)
+            val created = buildCase(newId(), evidence, previous = null)
             repository.createCase(created)
             return created.completed()
         }
@@ -81,11 +82,11 @@ class AnalysisCoordinator(
             val masked = preprocessor.mask(normalized, source)
             if (masked.isBlank()) return null
 
-            val evidenceId = UUID.randomUUID().toString()
+            val evidenceId = newId()
             val analysis = analyzer.analyze(evidenceId, masked, source)
             if (!analysis.isValidFor(evidenceId, masked)) return null
 
-            Evidence(evidenceId, source, masked, fingerprint, System.currentTimeMillis(), analysis)
+            Evidence(evidenceId, source, masked, fingerprint, nowMillis(), analysis)
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {

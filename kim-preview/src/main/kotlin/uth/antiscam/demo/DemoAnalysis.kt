@@ -2,6 +2,7 @@ package uth.antiscam.demo
 
 import java.security.SecureRandom
 import java.text.Normalizer
+import java.util.UUID
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 import uth.antiscam.core.model.TextPreprocessor
@@ -13,7 +14,9 @@ class DemoAnalysis {
 
     private val key = SecretKeySpec(ByteArray(32).also(SecureRandom()::nextBytes), "HmacSHA256")
 
-    val coordinator = AnalysisCoordinator(repository, FakeAnalyzer(), DemoPreprocessor) { normalized ->
+    val coordinator = AnalysisCoordinator(
+        repository, FakeAnalyzer(), DemoPreprocessor, { UUID.randomUUID().toString() }, System::currentTimeMillis,
+    ) { normalized ->
         val mac = Mac.getInstance(key.algorithm).apply { init(key) }
         mac.doFinal(normalized.toByteArray(Charsets.UTF_8)).joinToString("") { byte ->
             (byte.toInt() and 0xff).toString(16).padStart(2, '0')

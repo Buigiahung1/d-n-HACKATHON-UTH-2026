@@ -19,7 +19,7 @@ internal fun verifyKimStorage(context: Context): Int {
     try {
         database = CaseDatabase(context, name)
         val changes = DatabaseChanges()
-        val jobs = SmsJobStore(database, ModelTextPreprocessor(), AndroidHmac(), changes)
+        val jobs = SmsJobStore(database, jvmModelTextPreprocessor(), AndroidHmac(), changes)
         val repository = SqliteCaseRepository(database, changes)
         val timestamp = System.currentTimeMillis()
         val metadata = SmsMetadata(2, 1, "3gpp", null, null, 1)

@@ -4,10 +4,11 @@ import uth.antiscam.core.model.AnalysisResult
 import uth.antiscam.core.model.Analyzer
 import uth.antiscam.core.model.Risk
 import uth.antiscam.core.model.Signal
+import uth.antiscam.core.model.SmsScorer
 import uth.antiscam.core.model.Source
 
 /** Adds explicit evidence and advice to the frozen binary model score. */
-class ModelAnalyzer(private val scorer: AndroidSmsScorer) : Analyzer {
+class ModelAnalyzer(private val scorer: SmsScorer) : Analyzer {
     override suspend fun analyze(evidenceId: String, canonicalText: String, source: Source): AnalysisResult {
         val score = scorer.probability(canonicalText)
         val signals = mutableListOf<Signal>()

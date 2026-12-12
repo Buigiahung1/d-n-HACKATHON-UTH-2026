@@ -1,10 +1,9 @@
 package com.uth.smsguard.kim
 
-import java.text.Normalizer
 import uth.antiscam.core.model.TextPreprocessor
 
 /** Kotlin port of Hưng's preprocessing spec 1.1.0. */
-class ModelTextPreprocessor : TextPreprocessor {
+class ModelTextPreprocessor(private val normalizeNfc: (String) -> String) : TextPreprocessor {
     private val email = Regex("\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b", RegexOption.IGNORE_CASE)
     private val sensitiveUrl = Regex("([?&](?:token|otp|code|auth|authentication|phone|mobile|account|acct|email|password|secret|key|session|sid)[a-z0-9_-]*=)([^&#\\s]+)", RegexOption.IGNORE_CASE)
     private val account = Regex("((?:\\b(?:số|so)\\s*(?:tài khoản|tai khoan|tk)|\\bstk)\\s*(?:là|la|:|=)?\\s*)\\d{8,20}\\b", RegexOption.IGNORE_CASE)
@@ -16,7 +15,7 @@ class ModelTextPreprocessor : TextPreprocessor {
     private val inlineSpaces = Regex("[ \\t\\f\\x0B]+")
 
     override fun normalize(text: String): String {
-        val nfc = Normalizer.normalize(text, Normalizer.Form.NFC)
+        val nfc = normalizeNfc(text)
             .replace("\r\n", "\n").replace('\r', '\n')
         return nfc.split('\n').map { inlineSpaces.replace(it, " ").trim() }
             .filter(String::isNotEmpty).joinToString("\n")

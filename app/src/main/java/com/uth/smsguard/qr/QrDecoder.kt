@@ -17,20 +17,6 @@ import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-enum class QrKind { LINK, PAYMENT, TEXT, OTHER }
-
-sealed interface QrDecodeResult {
-    class Ready internal constructor(
-        val kind: QrKind,
-        val previewText: String,
-        internal val rawText: String,
-    ) : QrDecodeResult
-
-    enum class Error : QrDecodeResult {
-        IMAGE_UNREADABLE, QR_NOT_FOUND, MULTIPLE_CODES, UNSUPPORTED_CONTENT,
-    }
-}
-
 internal class QrDecoder(private val resolver: ContentResolver) {
     suspend fun decode(image: Uri): QrDecodeResult = withContext(Dispatchers.IO) {
         if (image.scheme != ContentResolver.SCHEME_CONTENT) {
@@ -50,7 +36,7 @@ internal class QrDecoder(private val resolver: ContentResolver) {
             val texts = readCodes(bitmap)
             when (texts.size) {
                 0 -> QrDecodeResult.Error.QR_NOT_FOUND
-                1 -> QrPayload.preview(texts.single())
+                1 -> androidQrPayload.preview(texts.single())
                 else -> QrDecodeResult.Error.MULTIPLE_CODES
             }
         } finally {

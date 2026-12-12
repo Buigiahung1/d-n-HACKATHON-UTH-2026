@@ -12,7 +12,8 @@ import com.uth.smsguard.analysis.OnDeviceSmsModel
 import com.uth.smsguard.platform.notification.NotificationHelper
 import com.uth.smsguard.platform.sms.SmsIngestion
 import com.uth.smsguard.qr.QrChecks
-import com.uth.smsguard.qr.QrPayload
+import com.uth.smsguard.qr.androidQrPayload
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,21 +30,21 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
     private val app = context.applicationContext
     private val database = CaseDatabase(app)
     private val changes = DatabaseChanges()
-    private val preprocessor = ModelTextPreprocessor()
+    private val preprocessor = jvmModelTextPreprocessor()
     private val hmac = AndroidHmac()
     val repository = SqliteCaseRepository(database, changes)
     val jobs = SmsJobStore(database, preprocessor, hmac, changes)
     private val rules = RuleFallbackAnalyzer()
     private val model by lazy {
         try {
-            ModelAnalyzer(AndroidSmsScorer(app.assets.open(OnDeviceSmsModel.WEIGHTS_ASSET)))
+            ModelAnalyzer(AndroidSmsScorer(app.assets.open(OnDeviceSmsModel.WEIGHTS_ASSET)).scorer)
         } catch (_: Exception) {
             null
         }
     }
     val analyzer: Analyzer = Analyzer { evidenceId, canonicalText, source ->
         if (source == Source.QR) {
-            QrPayload.limitedAnalysis(evidenceId, canonicalText)?.let { return@Analyzer it }
+            androidQrPayload.limitedAnalysis(evidenceId, canonicalText)?.let { return@Analyzer it }
         }
         try {
             (model ?: rules).analyze(evidenceId, canonicalText, source)
@@ -55,9 +56,12 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
     }
     private val interactivePreprocessor = object : TextPreprocessor by preprocessor {
         override fun mask(normalizedText: String, source: Source): String =
-            preprocessor.mask(if (source == Source.QR) QrPayload.storageText(normalizedText) else normalizedText)
+            preprocessor.mask(if (source == Source.QR) androidQrPayload.storageText(normalizedText) else normalizedText)
     }
-    val coordinator = AnalysisCoordinator(repository, analyzer, interactivePreprocessor, hmac::content)
+    val coordinator = AnalysisCoordinator(
+        repository, analyzer, interactivePreprocessor,
+        { UUID.randomUUID().toString() }, System::currentTimeMillis, hmac::content,
+    )
     val qr = QrChecks(app.contentResolver, coordinator)
     private val workManager = WorkManager.getInstance(app)
     // Keep posting and deletion ordered so a deleted case cannot alert afterward.

@@ -4,8 +4,6 @@ import android.content.ContentResolver
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import uth.antiscam.core.model.Source
-import uth.antiscam.core.model.SubmitRequest
 import uth.antiscam.core.model.SubmitResult
 import uth.antiscam.domain.AnalysisCoordinator
 
@@ -24,6 +22,6 @@ class QrChecks internal constructor(
         caseId: String? = null,
         expectedRevision: Long? = null,
     ): SubmitResult = withContext(Dispatchers.IO) {
-        coordinator.submit(SubmitRequest(Source.QR, preview.rawText, caseId, expectedRevision))
+        coordinator.submit(preview.confirmedRequest(caseId, expectedRevision))
     }
 }

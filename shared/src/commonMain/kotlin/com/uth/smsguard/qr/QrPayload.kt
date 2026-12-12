@@ -1,14 +1,15 @@
 package com.uth.smsguard.qr
 
-import java.net.URI
 import uth.antiscam.core.model.AnalysisResult
 import uth.antiscam.core.model.Risk
 import uth.antiscam.core.model.Signal
 
-internal object QrPayload {
-    private const val PAYMENT = "[QR thanh toán]"
-    private const val OTHER = "[QR định dạng khác]"
-    private const val UNREADABLE_LINK = "[QR liên kết thiếu tên miền]"
+class QrPayload(private val parseOrigin: (String) -> String?) {
+    private companion object {
+        const val PAYMENT = "[QR thanh toán]"
+        const val OTHER = "[QR định dạng khác]"
+        const val UNREADABLE_LINK = "[QR liên kết thiếu tên miền]"
+    }
     private val webPrefix = Regex("^(https?://|www\\.)", RegexOption.IGNORE_CASE)
     private val actionPrefix = Regex(
         "^(?:[a-z][a-z0-9+.-]*://|(?:wifi|mailto|tel|sms|smsto|geo|mecard|matmsg|begin|upi|bitcoin):)",
@@ -75,14 +76,7 @@ internal object QrPayload {
 
     private fun webOrigin(text: String): String? {
         val url = if (text.startsWith("www.", ignoreCase = true)) "https://$text" else text
-        val uri = try {
-            URI(url)
-        } catch (_: java.net.URISyntaxException) {
-            return null
-        }
-        val host = uri.host ?: return null
-        val port = if (uri.port == -1) "" else ":${uri.port}"
-        return "${uri.scheme.lowercase()}://$host$port"
+        return parseOrigin(url)
     }
 
     private fun paymentPreview(text: String): String {

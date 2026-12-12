@@ -4,7 +4,7 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.os.Bundle
 import com.uth.smsguard.SmsGuardApplication
-import com.uth.smsguard.kim.ModelTextPreprocessor
+import com.uth.smsguard.kim.jvmModelTextPreprocessor
 import com.uth.smsguard.kim.verifyKimStorage
 import com.uth.smsguard.platform.inbox.verifyInboxMigration
 import com.uth.smsguard.qr.verifyQrChecks
@@ -49,7 +49,7 @@ class ModelParityInstrumentation : Instrumentation() {
 
     private fun verifyProductionAnalyzer(fixtures: JSONArray): Int = runBlocking {
         val services = (targetContext.applicationContext as SmsGuardApplication).kimServices
-        val preprocessing = ModelTextPreprocessor()
+        val preprocessing = jvmModelTextPreprocessor()
         for (index in 0 until fixtures.length()) {
             val fixture = fixtures.getJSONObject(index)
             val canonical = preprocessing.mask(preprocessing.normalize(fixture.getString("raw")))
