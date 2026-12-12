@@ -48,14 +48,21 @@ adb emu sms send 0900000000 "Ma thu: 246810. Vui long xac minh tai https://verif
 ## Hộp thư đồng bộ trên thiết bị Android
 
 Trong SMS Guard hoặc SMS Guard Test, mở **Hộp thư đồng bộ → Đồng bộ → Bật đồng bộ SMS cũ**
-và cấp quyền đọc SMS một lần. Khi mở hoặc quay lại hộp thư, ứng dụng tự đọc SMS phù hợp
-trong 30 ngày qua từ hộp thư Android trên chính thiết bị. Chức năng này hoạt động ngoại tuyến.
+và cấp quyền đọc SMS. Khi mở hoặc quay lại hộp thư, ứng dụng tự đọc toàn bộ SMS đến còn
+trong hộp thư Android trên chính thiết bị, kể cả tin cá nhân, spam và tin cũ hơn 30 ngày.
+Trong phần cài đặt đồng bộ, **Đồng bộ lại lịch sử** hiển thị số tin và ngày của tin cũ nhất
+mà Android trả về. Chức năng hoạt động ngoại tuyến. Sau khi cập nhật từ bản lọc theo người
+gửi, người dùng bật lại tính năng một lần để đồng ý với phạm vi đầy đủ.
+Hộp thư có các bộ lọc **Tất cả**, **Cơ quan nhà nước** và **Nghi spam**. Chạm vào một tin để
+xem nội dung đã che thông tin nhạy cảm, người gửi và ngày nhận. Nhãn **Nghi spam** dùng
+mô hình trên máy và dấu hiệu quảng cáo. Nhãn **Cơ quan nhà nước** áp dụng cho thông báo
+từ ứng dụng chính thức đã khai báo và SMS khớp bộ lọc VNeID hoặc BHXHVN.
 Quyền đọc SMS phụ thuộc vào Android và trình cài đặt. SMS lưu bởi các bản trước khi có chức
 năng nhập có thể xuất hiện thêm một bản sao ở lần đồng bộ đầu do khóa lưu khác nhau.
 Để theo dõi tin mới, mở **Hộp thư đồng bộ → Đồng bộ** và bật từng nguồn.
 
-- **SMS** đối chiếu tên gửi `VNeID` hoặc `BHXHVN`. Link có tiền tố sai miền bị loại.
-  Tên gửi SMS có thể bị giả mạo nên bản sao hiển thị nhãn **Chưa xác thực nguồn**.
+- **SMS mới ở nền** đối chiếu tên gửi `VNeID` hoặc `BHXHVN` và loại đường dẫn sai miền.
+  Bản sao SMS hiển thị nhãn **Chưa xác thực nguồn**.
   [Định danh VNeID](https://conganthanhhoa.gov.vn/tin-tuc-su-kien/tin-an-ninh-trat-tu/tin-antt-trong-tinh/huong-dan-cong-dan-nhan-biet-cau-truc-tin-nhan-sms-kich-hoat-tai-khoan-dinh-danh-dien-tu-su-dung-ung-dung-cong-dan-so-qu.html)
   [Định danh BHXHVN](https://mst.gov.vn/cuc-attt-tiep-tuc-canh-bao-tin-nhan-mao-danh-quy-bao-hiem-that-nghiep-197151174.htm)
 - **Thông báo ứng dụng** nhận thông báo mới từ gói VNeID và VssID khi Android
@@ -63,7 +70,7 @@ năng nhập có thể xuất hiện thêm một bản sao ở lần đồng b�
   tổng hợp của nhóm để tránh nhân đôi. Android không cung cấp lại thông báo cũ đã xóa.
   [VNeID trên Google Play](https://play.google.com/store/apps/details?gl=vn&hl=vi&id=com.vnid)
   [VssID trên Google Play](https://play.google.com/store/apps/details?hl=vi&id=com.bhxhapp)
-- **Dữ liệu** lưu trong cơ sở dữ liệu riêng của app tối đa 30 ngày. Nội dung bảo
+- **Dữ liệu** lưu trong cơ sở dữ liệu riêng của app tối đa 30 ngày kể từ lúc ghi bản sao. Nội dung bảo
   mật, đường dẫn và một số số định danh được che trước khi lưu. Tùy chọn
   **Xóa hộp thư đồng bộ** xóa bản sao trong SMS Guard và tắt đồng bộ SMS cũ.
 
