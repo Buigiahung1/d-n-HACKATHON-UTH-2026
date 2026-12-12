@@ -9,6 +9,23 @@ class ProtectionStateTest {
     private val active = ProtectionState(true, true, true, true, true)
 
     @Test
+    fun firstInstallDefaultsToOffEvenWhenSmsPermissionExists() {
+        val state = ProtectionState(false, true, true, true, true)
+
+        assertEquals(ProtectionMode.OFF, state.mode)
+        assertFalse(state.canReceiveSms)
+    }
+
+    @Test
+    fun disabledSmsReceiverPreventsActiveProtection() {
+        val state = active.copy(smsReceiverReady = false)
+
+        assertEquals(ProtectionMode.SMS_PERMISSION_REQUIRED, state.mode)
+        assertFalse(state.canReceiveSms)
+        assertFalse(state.canPostSmsAlert)
+    }
+
+    @Test
     fun optingOutStopsSmsAndNotificationsEvenWithPermissions() {
         val state = active.copy(autoEnabled = false)
 

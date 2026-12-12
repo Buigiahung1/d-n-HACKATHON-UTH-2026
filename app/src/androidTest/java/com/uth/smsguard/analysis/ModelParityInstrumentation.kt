@@ -3,6 +3,7 @@ package com.uth.smsguard.analysis
 import android.app.Activity
 import android.app.Instrumentation
 import android.os.Bundle
+import com.uth.smsguard.LocalAccountStore
 import com.uth.smsguard.SmsGuardApplication
 import com.uth.smsguard.kim.ModelTextPreprocessor
 import com.uth.smsguard.kim.verifyKimStorage
@@ -11,6 +12,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import uth.antiscam.core.model.Source
+import java.util.UUID
 
 class ModelParityInstrumentation : Instrumentation() {
     override fun onCreate(arguments: Bundle?) {
@@ -38,10 +40,31 @@ class ModelParityInstrumentation : Instrumentation() {
             result.putLong("java_heap_delta_bytes", heapDelta)
             result.putInt("kim_storage_scenarios_passed", verifyKimStorage(targetContext))
             result.putBoolean("inbox_migration_passed", verifyInboxMigration(targetContext))
+            result.putBoolean("local_account_session_passed", verifyLocalAccountSession())
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {
             result.putString("error", error.message ?: error.javaClass.simpleName)
             finish(Activity.RESULT_CANCELED, result)
+        }
+    }
+
+    private fun verifyLocalAccountSession(): Boolean {
+        val store = LocalAccountStore(targetContext)
+        val previousEmail = store.restoreSessionEmail()
+        val testEmail = "session-check-${UUID.randomUUID()}@example.invalid"
+        val preferences = targetContext.getSharedPreferences("local_accounts", 0)
+        val accountKey = "account:$testEmail"
+        try {
+            check(store.create(testEmail, "temporary-test-password"))
+            check(store.verify(testEmail, "temporary-test-password"))
+            check(store.saveSession(testEmail))
+            check(LocalAccountStore(targetContext).restoreSessionEmail() == testEmail)
+            store.clearSession()
+            check(LocalAccountStore(targetContext).restoreSessionEmail() == null)
+            return true
+        } finally {
+            if (previousEmail != null) store.saveSession(previousEmail) else store.clearSession()
+            preferences.edit().remove(accountKey).remove("$accountKey.salt").commit()
         }
     }
 

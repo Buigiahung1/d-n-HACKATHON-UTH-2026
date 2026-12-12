@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -171,9 +172,10 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
     BackHandler(enabled=route !in roots) { if(!running) back() }
     val titles=mapOf("case" to "Kết quả phân tích","share" to "Xem trước cảnh báo",
         "protect" to "Bảo vệ SMS","permission" to "Quyền truy cập","notify" to "Thông báo",
-        "samples" to "Chọn mẫu kiểm tra","qr" to "Kiểm tra ảnh QR","append" to "Bổ sung dữ kiện",
+        "samples" to "Bạn muốn check thông tin gì?","qr" to "Kiểm tra ảnh QR","append" to "Bổ sung dữ kiện",
         "help" to "Cách sử dụng","privacy" to "Quyền riêng tư","appearance" to "Giao diện",
-        "news" to "Bản tin phòng tránh","about" to "AntiScam UTH")
+        "news" to "Bản tin phòng tránh","about" to "AntiScam UTH",
+        "zalo_connect" to "Kết nối với Zalo")
     val navLabels=listOf("Kiểm tra","Cảnh báo","Lịch sử","Cài đặt")
     val navIcons=listOf(R.drawable.uth_home,R.drawable.uth_bell,R.drawable.uth_clock,R.drawable.uth_settings)
     Scaffold(containerColor=MaterialTheme.colorScheme.background,
@@ -223,7 +225,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                                 else TextButton(onClick={draft=""},enabled=!running) { Text("Xóa nội dung") }
                             }
                         }
-                        if(draft.isBlank()) PrimaryAction("Chọn mẫu kiểm tra") { go("samples") }
+                        if(draft.isBlank()) PrimaryAction("Bạn muốn check thông tin gì?") { go("samples") }
                         else PrimaryAction(if(running) "Đang phân tích…" else "Phân tích ngay") { analyze() }
                         Row(Modifier.align(Alignment.CenterHorizontally),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                             Glyph(R.drawable.uth_shield,Color(0xFF087561),16)
@@ -257,7 +259,6 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                                 if(job.state==JobState.FAILED) TextButton(onClick={feed.retryFailedJob(job.eventKey)}) {Text("Thử lại")}
                             }
                         }
-                        MenuRow("Bản tin phòng tránh","Xem nguồn chính thức",R.drawable.uth_link) {go("news")}
                     }
                     "history" -> {
                         PageTitle("Lịch sử","Hồ sơ đã kiểm tra trên thiết bị này.")
@@ -274,10 +275,9 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         if(history.isNotEmpty()) TextButton(onClick={deleteTarget="all"}) { Text("Xóa dữ liệu kiểm tra",color=MaterialTheme.colorScheme.error) }
                     }
                     "settings" -> {
-                        PageTitle("Cài đặt","Bạn quyết định nội dung được kiểm tra.")
-                        SectionTitle("BẢO VỆ SMS")
+                        PageTitle("Cài đặt")
                         MenuRow("Bảo vệ tự động",if(protection.canReceiveSms) "Đang bật · Quản lý quyền" else "Đang tắt · Nhấn để thiết lập",R.drawable.uth_shield) {go("protect")}
-                        Hint("Bạn vẫn có thể dán và kiểm tra nội dung khi không cấp quyền SMS.",true)
+                        MenuRow("Kết nối với Zalo","Kết nối tài khoản trong ứng dụng bằng QR",R.drawable.uth_link) {go("zalo_connect")}
                         MenuRow("Hộp thư đồng bộ","Đọc lịch sử SMS và quản lý nguồn",R.drawable.uth_message) {
                             context.startActivity(Intent(context,OfficialInboxActivity::class.java))
                         }
@@ -292,6 +292,13 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         Spacer(Modifier.height(6.dp))
                         SecondaryAction("Đăng xuất") { onLogout() }
                     }
+                    "zalo_connect" -> ZaloConnectScreen(
+                        onScanClick = {
+                            // TODO: Integrate the QR scanner and connection API when available.
+                            error = "Tính năng quét mã QR đang được phát triển."
+                        },
+                        onBackClick = { go("settings") }
+                    )
                     "case" -> {
                         val current=case
                         if(current==null) Hint("Đang tải hồ sơ. Nếu hồ sơ đã bị xóa, hãy trở lại lịch sử.")
@@ -393,14 +400,21 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         TextButton(onClick=permissions::openNotificationSettings) {Text("Cài đặt thông báo Android")}
                     }
                     "samples" -> {
-                        PageTitle("Bạn muốn thử gì?","Chọn một tình huống mẫu để đưa vào ô kiểm tra.")
-                        listOf("Tin nhắn xin mã OTP" to "Tài khoản sẽ bị khóa trong 5 phút. Gửi mã OTP ngay để xác minh danh tính.",
+                        listOf(
+                            "Tin nhắn xin mã OTP" to "Tài khoản sẽ bị khóa trong 5 phút. Gửi mã OTP ngay để xác minh danh tính.",
                             "Liên kết lạ" to "Xác thực ngay để tránh khóa tài khoản tại https://xac-minh.example/kiem-tra",
                             "Số điện thoại" to "0900000381",
-                            "Tin nhắn thông thường" to "Chiều nay nhóm mình học ở thư viện lúc 3 giờ nhé.").forEach { (title,value) ->
-                            MenuRow(title,value,R.drawable.uth_message) {draft=value;appendId=null;appendRevision=null;go("check");root="check"}
+                            "Tin nhắn thông thường" to "Chiều nay nhóm mình học ở thư viện lúc 3 giờ nhé."
+                        ).forEach { (title, value) ->
+                            MenuRow(title, R.drawable.uth_message) {
+                                draft = value
+                                appendId = null
+                                appendRevision = null
+                                go("check")
+                                root = "check"
+                            }
                         }
-                        MenuRow("Ảnh QR chuyển khoản","Đọc mã thật từ camera hoặc ảnh",R.drawable.uth_qr) {go("qr")}
+                        MenuRow("Ảnh QR chuyển khoản",R.drawable.uth_qr) {go("qr")}
                         SecondaryAction("Hủy") {go("check")}
                     }
                     "gallery_picker" -> {
@@ -495,10 +509,22 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         }
                     }
                     "about" -> {
-                        Hero("PHANTOM UTH","AntiScam UTH","Kiểm tra trước khi tin.")
-                        PageTitle("Kiểm tra trước khi tin.","Dán nội dung để xem dấu hiệu đáng ngờ và cách xác minh.")
-                        Hint("Dùng ngay không cần tài khoản. Cấp quyền SMS khi bạn muốn kiểm tra tự động.",true)
-                        PrimaryAction("Bắt đầu kiểm tra") {resetInput()}
+                        PageTitle("Giới thiệu")
+                        PartnerSection("Đơn vị phát triển , Vận hành") {
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                Text("PhanTom",fontSize=20.sp,fontWeight=FontWeight.Bold,color=Color(0xFF10213E))
+                                Text("UTH",fontSize=20.sp,fontWeight=FontWeight.Bold,color=Color(0xFF087561))
+                            }
+                        }
+                        PartnerSection("Đơn vị cung cấp dữ liệu") {
+                            Image(painterResource(R.drawable.logo_bo_cong_an),contentDescription="Logo Bộ Công an",
+                                modifier=Modifier.size(64.dp),contentScale=ContentScale.Fit)
+                            Text("BỘ CÔNG AN",fontWeight=FontWeight.Bold,color=Color(0xFF10213E))
+                        }
+                        PartnerSection("Đối tác công nghệ") {
+                            Image(painterResource(R.drawable.logo_zalo),contentDescription="Logo Zalo",
+                                modifier=Modifier.fillMaxWidth(.72f).height(52.dp),contentScale=ContentScale.Fit)
+                        }
                         SecondaryAction("Xem cách sử dụng") {go("help")}
                     }
                 }
@@ -529,10 +555,22 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun PageTitle(title: String, subtitle: String) {
+private fun PageTitle(title: String, subtitle: String? = null) {
     Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
         Text(title,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
-        Text(subtitle,color=UthMuted,style=MaterialTheme.typography.bodyMedium)
+        if (!subtitle.isNullOrBlank()) Text(subtitle,color=UthMuted,style=MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun PartnerSection(title: String, logo: @Composable () -> Unit) {
+    Surface(modifier=Modifier.fillMaxWidth(),color=Color.White,shape=RoundedCornerShape(18.dp),
+        border=androidx.compose.foundation.BorderStroke(1.dp,UthLine)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp),
+            horizontalAlignment=Alignment.CenterHorizontally) {
+            Text(title,modifier=Modifier.fillMaxWidth(),fontWeight=FontWeight.SemiBold,color=Color(0xFF10213E))
+            logo()
+        }
     }
 }
 
