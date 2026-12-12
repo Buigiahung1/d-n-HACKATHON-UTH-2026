@@ -2,6 +2,9 @@
 
 Nguồn: `origin/duy-tân` tại commit `31e2649`. Nhánh này rẽ từ `da28f5c`;
 nhánh tích hợp của Kim trước lần ghép ở commit `e6345b6`.
+Lần kiểm tra lại sau khi cập nhật toàn bộ nhánh GitHub vẫn thấy `duy-tân` ở
+`31e2649`; chưa có APK mới trên nhánh này. GitHub cũng không có tag hoặc Release
+cho repository này tại thời điểm kiểm tra.
 
 ## Kết quả trên APK Tân đã tải lên
 
@@ -31,6 +34,23 @@ không thể dùng để nghiệm thu luồng lưu ca và cảnh báo của Kim.
 APK đang được lưu trong Git là bản build từ nhánh Tân trước khi ghép. Tân cần
 build `debug` và `syncTest` mới từ commit tích hợp sau khi nhận mã nguồn. Chỉ
 dùng APK mới đó cho bảng nghiệm thu bên dưới.
+Sau khi build, chạy kiểm tra APK cục bộ; lệnh phải trả mã thoát `0`:
+
+```powershell
+python -B kim-preview/inspect-apk.py --apk app/build/outputs/apk/debug/app-debug.apk --require-kim
+```
+
+APK cũ trả lỗi `APK does not contain Kim's complete integration`.
+
+## Sửa mã nguồn sau lần kiểm tra lại
+
+- Tách luồng nhập SMS cũ khỏi executor của `SmsReceiver`. Một lần nhập 30 ngày
+  SMS có thể kéo dài, khiến broadcast nhận tin mới phải đợi phía sau. Thao tác
+  xóa hộp thư được xếp cùng luồng nhập để không bị nhập lại sau khi xóa.
+- Xếp thứ tự gửi/hủy cảnh báo với xóa hồ sơ, tránh thông báo xuất hiện lại sau
+  khi người dùng đã xóa hồ sơ hoặc toàn bộ dữ liệu.
+- Chỉ nạp asset model khi thực sự phân tích, tránh công việc này trong lúc
+  khởi tạo dịch vụ nhận SMS.
 
 ## Bảng nghiệm thu P0 trên Android
 

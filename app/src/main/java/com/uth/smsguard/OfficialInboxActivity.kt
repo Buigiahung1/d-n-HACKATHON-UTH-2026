@@ -159,7 +159,7 @@ class OfficialInboxActivity : ComponentActivity() {
                     TextButton(onClick = {
                         confirmClear = false
                         disableSmsHistorySync()
-                        smsGuard.smsExecutor.execute { smsGuard.officialInbox.clear() }
+                        smsGuard.historyExecutor.execute { smsGuard.officialInbox.clear() }
                     }) { Text("Xóa") }
                 },
                 dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Hủy") } },
@@ -250,7 +250,7 @@ class OfficialInboxActivity : ComponentActivity() {
             return
         }
         importingSms = true
-        smsGuard.smsExecutor.execute {
+        smsGuard.historyExecutor.execute {
             val status = try {
                 if (smsGuard.protectionSettings.smsHistorySyncEnabled()) {
                     val matched = smsGuard.officialInbox.importSmsHistory(contentResolver)

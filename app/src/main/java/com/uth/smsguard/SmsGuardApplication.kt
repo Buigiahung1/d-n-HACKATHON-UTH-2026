@@ -13,7 +13,9 @@ open class SmsGuardApplication : Application() {
     val notificationHelper by lazy { NotificationHelper(this, protectionSettings) }
     val kimServices by lazy { KimServices(this, notificationHelper) }
 
+    // BroadcastReceiver must not wait behind a potentially long SMS history import.
     internal val smsExecutor by lazy { Executors.newSingleThreadExecutor() }
+    internal val historyExecutor by lazy { Executors.newSingleThreadExecutor() }
     internal val smsIngestion by lazy { createSmsIngestion() }
     internal val officialInbox by lazy { OfficialInboxStore(this) }
 

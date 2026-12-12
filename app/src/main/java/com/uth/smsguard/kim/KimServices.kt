@@ -29,10 +29,12 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
     val repository = SqliteCaseRepository(database, changes)
     val jobs = SmsJobStore(database, preprocessor, hmac, changes)
     private val rules = RuleFallbackAnalyzer()
-    private val model = try {
-        ModelAnalyzer(AndroidSmsScorer(app.assets.open("android_weights.json.gz")))
-    } catch (_: Exception) {
-        null
+    private val model by lazy {
+        try {
+            ModelAnalyzer(AndroidSmsScorer(app.assets.open("android_weights.json.gz")))
+        } catch (_: Exception) {
+            null
+        }
     }
     val analyzer: Analyzer = Analyzer { evidenceId, canonicalText, source ->
         try {
@@ -45,6 +47,8 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
     }
     val coordinator = AnalysisCoordinator(repository, analyzer, preprocessor, hmac::content)
     private val workManager = WorkManager.getInstance(app)
+    // Keep posting and deletion ordered so a deleted case cannot alert afterward.
+    private val alertsLock = Any()
 
     override fun recordJob(event: com.uth.smsguard.platform.sms.SmsEvent) {
         val eventKey = jobs.record(event)
@@ -67,7 +71,7 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
         postPendingNotifications()
     }
 
-    fun postPendingNotifications() {
+    fun postPendingNotifications() = synchronized(alertsLock) {
         for (caseId in repository.pendingHighRiskCaseIds()) {
             if (notifications.postCommittedHighRiskSms(caseId)) {
                 repository.markNotificationPosted(caseId)
@@ -92,14 +96,18 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
     }
 
     suspend fun deleteCase(caseId: String): Boolean = withContext(Dispatchers.IO) {
-        val removed = repository.deleteCase(caseId)
-        if (removed) notifications.cancel(caseId)
-        removed
+        synchronized(alertsLock) {
+            val removed = repository.deleteCase(caseId)
+            if (removed) notifications.cancel(caseId)
+            removed
+        }
     }
 
     suspend fun deleteAll() = withContext(Dispatchers.IO) {
-        repository.deleteAll()
-        notifications.cancelAllSmsAlerts()
+        synchronized(alertsLock) {
+            repository.deleteAll()
+            notifications.cancelAllSmsAlerts()
+        }
     }
 
     private fun enqueue(eventKey: String) {
