@@ -3,30 +3,39 @@ package com.uth.smsguard
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uth.smsguard.platform.notification.NotificationCaseRoute
@@ -36,8 +45,22 @@ import java.util.concurrent.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import uth.antiscam.core.model.CaseFile
+
+internal enum class GuardTab(val label: String) {
+    CHECK("Kiểm tra"), INBOX("Cảnh báo"), HISTORY("Lịch sử"), SETTINGS("Cài đặt"),
+}
+
+private val GuardColors = lightColorScheme(
+    primary = Color(0xFF2058CC),
+    secondary = Color(0xFF526584),
+    background = Color(0xFFF2F5F9),
+    surface = Color(0xFFFCFDFF),
+    onBackground = Color(0xFF132543),
+    onSurface = Color(0xFF132543),
+)
 
 class MainActivity : ComponentActivity() {
     lateinit var permissionController: PermissionController
@@ -57,7 +80,11 @@ class MainActivity : ComponentActivity() {
         }
         val smsConnected = app.smsIngestion != null
         setContent {
-            MaterialTheme { SmsGuardScreen(smsConnected) }
+            if (isSystemInDarkTheme()) {
+                MaterialTheme { SmsGuardScreen(smsConnected) }
+            } else {
+                MaterialTheme(colorScheme = GuardColors) { SmsGuardScreen(smsConnected) }
+            }
         }
     }
 
@@ -79,12 +106,29 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun SmsGuardScreen(smsConnected: Boolean) {
         val caseId by notificationCaseId.collectAsStateWithLifecycle()
-        val services = (application as SmsGuardApplication).kimServices
+        val app = application as SmsGuardApplication
+        val services = app.kimServices
+        var tab by rememberSaveable { mutableStateOf(GuardTab.CHECK) }
         val caseFlow = remember(caseId) {
-            caseId?.let(services::observeCase) ?: flowOf<CaseFile?>(null)
+            caseId?.let { id -> services.observeCase(id).map { true to it } }
+                ?: flowOf(false to null)
         }
-        val openedCase by caseFlow.collectAsStateWithLifecycle(initialValue = null)
-        LaunchedEffect(caseId) { caseId?.let { services.markInboxSeen(it) } }
+        val caseState = key(caseId) {
+            caseFlow.collectAsStateWithLifecycle(initialValue = false to null).value
+        }
+        LaunchedEffect(caseId) {
+            try {
+                caseId?.let { services.markInboxSeen(it) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                // The case can still be read if marking it seen fails.
+            }
+        }
+        BackHandler(enabled = caseId != null || tab != GuardTab.CHECK) {
+            val id = caseId
+            if (id != null) consumeNotificationCase(id) else tab = GuardTab.CHECK
+        }
         val scope = rememberCoroutineScope()
         var confirmDeleteCaseId by remember { mutableStateOf<String?>(null) }
         var deleteError by remember { mutableStateOf<String?>(null) }
@@ -116,32 +160,52 @@ class MainActivity : ComponentActivity() {
             )
         }
 
-        Column(
-            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Text("SMS Guard", style = MaterialTheme.typography.headlineMedium)
-            Button(onClick = { startActivity(Intent(this@MainActivity, OfficialInboxActivity::class.java)) }) {
-                Text("Hộp thư đồng bộ")
-            }
-            ProtectionCard(smsConnected)
-            deleteError?.let { Text(it) }
-            caseId?.let { id ->
-                Text("Mã hồ sơ từ thông báo: $id")
-                openedCase?.let { case ->
-                    Text(case.risk.code, style = MaterialTheme.typography.titleLarge)
-                    Text(case.summary)
-                    case.evidence.flatMap { it.analysis.signals }.forEach { signal ->
-                        Text("• ${signal.excerptMasked}: ${signal.reason}")
+        Scaffold { insets ->
+            Column(Modifier.fillMaxSize().padding(insets).imePadding()) {
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Text("AntiScam UTH", Modifier.padding(20.dp), style = MaterialTheme.typography.headlineSmall)
+                        if (caseId == null) {
+                            TabRow(selectedTabIndex = tab.ordinal) {
+                                GuardTab.entries.forEach { destination ->
+                                    Tab(
+                                        selected = tab == destination,
+                                        onClick = { tab = destination },
+                                        text = { Text(destination.label) },
+                                    )
+                                }
+                            }
+                        }
                     }
-                    case.verificationSteps.forEach { Text(it) }
-                    TextButton(onClick = { confirmDeleteCaseId = id }) { Text("Xóa hồ sơ") }
                 }
-                TextButton(onClick = { consumeNotificationCase(id) }) { Text("Đóng") }
+                val id = caseId
+                key(id, tab) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        if (id != null) {
+                            TextButton(onClick = { consumeNotificationCase(id) }) { Text("Quay lại") }
+                            deleteError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                            val (loaded, item) = caseState
+                            when {
+                                item?.caseId == id -> CaseDetail(app, item, onDelete = { confirmDeleteCaseId = id })
+                                !loaded || item != null -> Text("Đang mở hồ sơ…")
+                                else -> Text("Hồ sơ không còn tồn tại.")
+                            }
+                        } else when (tab) {
+                            GuardTab.CHECK -> ManualSmsCheck(app, onCompleted = { pendingCaseId.value = it.caseId })
+                            GuardTab.INBOX, GuardTab.HISTORY -> RiskFeed(tab, onOpenCase = { pendingCaseId.value = it })
+                            GuardTab.SETTINGS -> {
+                                ProtectionCard(smsConnected)
+                                TextButton(onClick = {
+                                    startActivity(Intent(this@MainActivity, OfficialInboxActivity::class.java))
+                                }) { Text("Hộp thư đồng bộ") }
+                            }
+                        }
+                    }
+                }
             }
-            ManualSmsCheck(application as SmsGuardApplication)
-            RiskFeed { pendingCaseId.value = it }
         }
     }
 
@@ -151,6 +215,7 @@ class MainActivity : ComponentActivity() {
         var showExplanation by rememberSaveable { mutableStateOf(false) }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Bảo vệ SMS", style = MaterialTheme.typography.titleLarge)
                 Text(
                     when (state.mode) {
                         ProtectionMode.OFF -> "Nhận SMS mới đang tắt."
@@ -191,7 +256,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 } else if (!showExplanation) {
-                    Button(onClick = { showExplanation = true }) { Text("Bật đồng bộ SMS") }
+                    Button(onClick = { showExplanation = true }) { Text("Bật bảo vệ SMS") }
                 }
                 if (showExplanation) {
                     Text("SMS Guard phân tích mọi SMS mới để cảnh báo lừa đảo. Hộp thư đồng bộ chỉ thêm tin khớp VNeID hoặc BHXHVN; hồ sơ rủi ro lưu dữ kiện đã che.")
@@ -199,8 +264,8 @@ class MainActivity : ComponentActivity() {
                         showExplanation = false
                         permissionController.setAutoEnabled(true)
                         permissionController.requestSmsPermission()
-                    }) { Text("Tiếp tục") }
-                    TextButton(onClick = { showExplanation = false }) { Text("Hủy") }
+                    }) { Text("Cho phép") }
+                    TextButton(onClick = { showExplanation = false }) { Text("Không cho phép") }
                 }
             }
         }

@@ -3,6 +3,13 @@
 Ứng dụng Android Kotlin và Jetpack Compose của nhóm PhanTom UTH. Nhánh tích hợp
 ghép khung tiếp nhận SMS của Tân với điều phối, model và SQLite của Kim.
 
+[Thiết kế AntiScam UTH và prototype trên Figma](design/README.md)
+
+Giao diện Android hiện nối các mục **Kiểm tra**, **Cảnh báo**, **Lịch sử** và
+**Cài đặt** với dữ liệu trên máy. Trong hồ sơ có thể bổ sung nội dung, xem trước
+cảnh báo để chia sẻ và xóa hồ sơ. Màn tài khoản mô phỏng, QR và bản tin vẫn
+thuộc phạm vi prototype.
+
 APK đang lưu trong Git được build từ nhánh `duy-tân`, trước khi ghép
 phần Kim. Để kiểm tra ca rủi ro, hãy build APK mới từ nhánh tích hợp. Xem
 `kim-preview/tan-apk-verification-2026-12-12.md` để biết kết quả kiểm tra APK và
