@@ -8,12 +8,16 @@
 		B00000000000000000000002 = {isa = PBXBuildFile; fileRef = B00000000000000000000012; };
 		B00000000000000000000003 = {isa = PBXBuildFile; fileRef = B00000000000000000000013; };
 		B00000000000000000000004 = {isa = PBXBuildFile; fileRef = B00000000000000000000016; };
+		B00000000000000000000005 = {isa = PBXBuildFile; fileRef = B00000000000000000000017; };
+		B00000000000000000000006 = {isa = PBXBuildFile; fileRef = B00000000000000000000018; };
 		B00000000000000000000011 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AntiScamApp.swift; sourceTree = "<group>"; };
 		B00000000000000000000012 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B00000000000000000000013 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformServices.swift; sourceTree = "<group>"; };
 		B00000000000000000000014 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AntiScam.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B00000000000000000000015 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
 		B00000000000000000000016 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuardUI.swift; sourceTree = "<group>"; };
+		B00000000000000000000017 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
+		B00000000000000000000018 = {isa = PBXFileReference; lastKnownFileType = image.png; path = "uth-brand.png"; sourceTree = "<group>"; };
 		B00000000000000000000020 = {
 			isa = PBXGroup;
 			children = (B00000000000000000000021, B00000000000000000000015, B00000000000000000000022);
@@ -21,7 +25,7 @@
 		};
 		B00000000000000000000021 = {
 			isa = PBXGroup;
-			children = (B00000000000000000000011, B00000000000000000000012, B00000000000000000000013, B00000000000000000000016);
+			children = (B00000000000000000000011, B00000000000000000000012, B00000000000000000000013, B00000000000000000000016, B00000000000000000000017, B00000000000000000000018);
 			path = AntiScam;
 			sourceTree = "<group>";
 		};
@@ -71,11 +75,11 @@
 		B00000000000000000000051 = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (B00000000000000000000001, B00000000000000000000002, B00000000000000000000003, B00000000000000000000004);
+			files = (B00000000000000000000001, B00000000000000000000002, B00000000000000000000003, B00000000000000000000004, B00000000000000000000005);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B00000000000000000000052 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
-		B00000000000000000000053 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B00000000000000000000053 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (B00000000000000000000006); runOnlyForDeploymentPostprocessing = 0; };
 		B00000000000000000000054 = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;

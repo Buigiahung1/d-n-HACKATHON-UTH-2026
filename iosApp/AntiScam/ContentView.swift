@@ -7,6 +7,7 @@ import Vision
 
 struct ContentView: View {
     let engine: IosEngine
+    let onSignOut: () -> Void
 
     @State private var tab = Tab.check
     @State private var history: [CaseFile] = []
@@ -335,6 +336,9 @@ struct ContentView: View {
                     .frame(minHeight: 44)
                     .disabled(submitting)
             }
+            Button("Đăng xuất", action: onSignOut)
+                .buttonStyle(GuardButton(primary: false))
+                .disabled(submitting)
         }
     }
 

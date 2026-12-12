@@ -9,14 +9,17 @@ struct AntiScamApp: App {
 }
 
 private struct AppContent: View {
+    @State private var signedIn = false
     @State private var engine: IosEngine?
     @State private var loadFailed = false
     @State private var attempts = 0
 
     var body: some View {
         Group {
-            if let engine {
-                ContentView(engine: engine)
+            if !signedIn {
+                AccountView { signedIn = true }
+            } else if let engine {
+                ContentView(engine: engine, onSignOut: { signedIn = false })
             } else if loadFailed {
                 ContentUnavailableView {
                     Label("Không thể mở AntiScam UTH", systemImage: "exclamationmark.circle")
