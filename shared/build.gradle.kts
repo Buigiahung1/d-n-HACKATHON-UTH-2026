@@ -16,8 +16,10 @@ kotlin {
                 isStatic = true
             }
         }
-        sourceSets.named("iosMain") {
-            dependencies { implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3") }
+        sourceSets {
+            iosMain.dependencies {
+                implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+            }
         }
     }
 }
