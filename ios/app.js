@@ -1,5 +1,13 @@
 const storageKey = 'sms-guard.iphone.messages.v1';
-const categories = { government: 'Khớp nguồn cơ quan nhà nước', spam: 'Nghi spam', other: 'Chưa thấy dấu hiệu rõ' };
+// Set this to the computer/server address running `python -m api.server`.
+// Example: http://192.168.1.20:8780/api/v1
+const apiBase = localStorage.getItem('sms-guard.api-base') ||
+  (location.protocol === 'http:' || location.protocol === 'https:' ? `${location.origin}/api/v1` : '');
+const localModel = fetch('sms-weights.json').then(response => {
+  if (!response.ok) throw new Error('Model unavailable');
+  return response.json();
+});
+const categories = { government: 'Nguồn cơ quan nhà nước', spam: 'Nghi spam', caution: 'Cần thận trọng', other: 'Khác / chưa phân loại' };
 const governmentDomains = new Map([
   ['VNEID', ['vneid.gov.vn', 'dancuquocgia.gov.vn']],
   ['BHXHVN', ['baohiemxahoi.gov.vn', 'vss.gov.vn']],
@@ -37,7 +45,7 @@ function isOfficialLink(sender, link) {
     link.host === domain || link.host.endsWith(`.${domain}`)));
 }
 
-function classify(sender, body) {
+function classifyFallback(sender, body) {
   const brand = sender.trim().toUpperCase();
   const domains = governmentDomains.get(brand);
   const urls = body.match(links) || [];
@@ -58,6 +66,83 @@ function classify(sender, body) {
     return 'spam';
   }
   return 'other';
+}
+
+async function classify(sender, body) {
+  try {
+    if (!apiBase) throw new Error('offline');
+    const response = await fetch(`${apiBase}/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sender, body }),
+    });
+    if (!response.ok) throw new Error(`API ${response.status}`);
+    const payload = await response.json();
+    if (!payload.data || typeof payload.data.isSpam !== 'boolean') throw new Error('Invalid API response');
+    return categoryFromScore(sender, body, payload.data.riskScore, payload.data.threshold);
+  } catch {
+    try {
+      const model = await localModel;
+      const probability = scoreWithLocalModel(body, model);
+      return categoryFromScore(sender, body, probability, model.threshold);
+    } catch {
+      return classifyFallback(sender, body);
+    }
+  }
+}
+
+function categoryFromScore(sender, body, score, threshold) {
+  if (isOfficialMessage(sender, body) && score < threshold) return 'government';
+  if (score >= threshold) return 'spam';
+  if (score >= threshold * 0.6) return 'caution';
+  return 'other';
+}
+
+function isOfficialMessage(sender, body) {
+  const domains = governmentDomains.get(sender.trim().toUpperCase());
+  if (!domains) return false;
+  const urls = extractLinks(body);
+  return urls.length > 0 && urls.every(link => isOfficialLink(sender, link));
+}
+
+function normalizeModelText(value) {
+  return value.normalize('NFC').replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+    .split('\n').map(line => line.replace(/[ \t\f\v]+/g, ' ').trim())
+    .filter(Boolean).join('\n');
+}
+
+function preprocessForModel(value) {
+  let text = normalizeModelText(value);
+  text = text.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/giu, '[EMAIL]');
+  text = text.replace(/([?&](?:token|otp|code|auth|authentication|phone|mobile|account|acct|email|password|secret|key|session|sid)[a-z0-9_-]*=)([^&#\s]+)/giu, '$1[URL_PARAM]');
+  text = text.replace(/((?:\b(?:số|so)\s*(?:tài khoản|tai khoan|tk)|\bstk)\s*(?:là|la|:|=)?\s*)\d{8,20}\b/giu, '$1[BANK_ACC]');
+  text = text.replace(/(\b(?:mã\s+xác\s+nhận|ma\s+xac\s+nhan|verification\s+code|security\s+code|one[- ]time\s+password)\b[^\n.]{0,80}?\s)\d{4,8}\b/giu, '$1[OTP]');
+  text = text.replace(/(\b(?:mã|ma)\s*otp\b[^\n.]{0,80}?\s)\d{4,8}\b/giu, '$1[OTP]');
+  text = text.replace(/(?<!\d)(?:\+?84[\s.\-]?[35789]\d{2}[\s.\-]?\d{3}[\s.\-]?\d{3,4}|0[35789]\d{2}[\s.\-]?\d{3}[\s.\-]?\d{3,4})(?!\d)/gu, '[PHONE]');
+  text = text.replace(/(?<!\w)\d{8,20}(?!\w)/gu, '[NUMBER]');
+  text = text.replace(/(\b(?:mã|ma)?\s*otp\s*(?:là|la|:|=)?\s*)\d{4,8}\b/giu, '$1[OTP]');
+  return normalizeModelText(text);
+}
+
+function scoreWithLocalModel(body, model) {
+  const text = preprocessForModel(body).toLocaleLowerCase('en-US').replace(/\s{2,}/gu, ' ');
+  const counts = new Map();
+  for (let size = model.min_n; size <= model.max_n; size += 1) {
+    for (let index = 0; index <= text.length - size; index += 1) {
+      const gram = text.slice(index, index + size);
+      if (model.features[gram]) counts.set(gram, (counts.get(gram) || 0) + 1);
+    }
+  }
+  let norm = 0;
+  let dot = 0;
+  for (const [gram, count] of counts) {
+    const pair = model.features[gram];
+    const value = (1 + Math.log(count)) * pair[0];
+    norm += value * value;
+    dot += value * pair[1];
+  }
+  const z = model.intercept + (norm ? dot / Math.sqrt(norm) : 0);
+  return 1 / (1 + Math.exp(-z));
 }
 
 function mask(text) {
@@ -191,13 +276,24 @@ function selectFilter(filter) {
 filterButtons.forEach(button => button.addEventListener('click', () => selectFilter(button.dataset.filter)));
 document.querySelector('#open-compose').addEventListener('click', () => compose.showModal());
 document.querySelector('#open-install').addEventListener('click', () => document.querySelector('#install').showModal());
+document.querySelector('#paste-message').addEventListener('click', async () => {
+  formStatus.textContent = 'Đang xin quyền đọc bộ nhớ tạm…';
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text.trim()) throw new Error('empty');
+    form.elements.body.value = text.slice(0, 12000);
+    formStatus.textContent = 'Đã dán nội dung. Hãy kiểm tra trước khi phân tích.';
+  } catch {
+    formStatus.textContent = 'Không đọc được bộ nhớ tạm. Hãy cấp quyền hoặc dán thủ công vào ô nội dung.';
+  }
+});
 document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
 compose.addEventListener('close', () => {
   form.reset();
   formStatus.textContent = '';
 });
 
-form.addEventListener('submit', event => {
+form.addEventListener('submit', async event => {
   event.preventDefault();
   const fields = new FormData(form);
   const body = String(fields.get('body')).trim();
@@ -206,6 +302,8 @@ form.addEventListener('submit', event => {
     return;
   }
   const sender = String(fields.get('sender')).trim();
+  formStatus.textContent = 'Đang phân tích…';
+  const category = await classify(sender, body);
   const message = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
     sender: mask(sender) || 'Người gửi không rõ',
@@ -215,7 +313,7 @@ form.addEventListener('submit', event => {
     links: extractLinks(body).map(link => link.href),
     received: String(fields.get('received')),
     savedAt: Date.now(),
-    category: classify(sender, body),
+    category,
   };
   if (!setMessages([message, ...saved])) {
     formStatus.textContent = 'Thiết bị không lưu được tin nhắn. Hãy kiểm tra dung lượng hoặc cài đặt Safari.';

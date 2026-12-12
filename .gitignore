@@ -17,3 +17,10 @@ Thumbs.db
 # Python generated files
 __pycache__/
 *.py[cod]
+
+# Zalo integration runtime/dependencies
+zalo-integration/AntiScamUTH-Zalo/.venv/
+zalo-integration/AntiScamUTH-Zalo/data/
+zalo-integration/AntiScamUTH-Zalo/go/bin/
+zalo-integration/AntiScamUTH-Zalo/tools/go-toolchain/
+zalo-integration/AntiScamUTH-Zalo/**/node_modules/

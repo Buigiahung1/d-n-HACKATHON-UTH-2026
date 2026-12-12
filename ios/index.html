@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#edf3ee">
   <meta name="description" content="Hộp thư SMS Guard trên iPhone, lọc tin và xem đường dẫn an toàn ngay trên thiết bị.">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' http: https:; form-action 'none'; object-src 'none'; base-uri 'none'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="stylesheet" href="style.css">
@@ -52,6 +52,8 @@
         <button type="button" data-filter="all" aria-pressed="true">Tất cả</button>
         <button type="button" data-filter="government" aria-pressed="false">Cơ quan nhà nước</button>
         <button type="button" data-filter="spam" aria-pressed="false">Nghi spam</button>
+        <button type="button" data-filter="caution" aria-pressed="false">Cần thận trọng</button>
+        <button type="button" data-filter="other" aria-pressed="false">Khác</button>
       </div>
       <p id="status" class="status" role="status"></p>
       <div id="empty" class="empty"><h2>Chưa có tin nhắn</h2><p>Dán một tin từ ứng dụng Tin nhắn để thêm vào hộp thư.</p></div>
@@ -65,6 +67,7 @@
       <label>Người gửi <input name="sender" type="text" maxlength="80" placeholder="Ví dụ VNeID" autocomplete="off"></label>
       <label>Ngày nhận <input name="received" type="date"></label>
       <label>Nội dung <textarea name="body" rows="6" maxlength="12000" placeholder="Dán nội dung tin nhắn" required autocomplete="off"></textarea></label>
+      <button id="paste-message" class="secondary" type="button">Dán từ bộ nhớ tạm</button>
       <p id="form-status" class="status" role="status"></p>
       <button class="primary" type="submit">Kiểm tra và lưu</button>
     </form>

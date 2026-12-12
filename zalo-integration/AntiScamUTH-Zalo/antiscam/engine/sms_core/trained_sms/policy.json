@@ -1,0 +1,33 @@
+{
+  "selected": {
+    "mode": "cascade",
+    "low": 0.5,
+    "high": 0.6,
+    "threshold": 0.85
+  },
+  "recall_stack": {
+    "mode": "always_stack",
+    "threshold": 0.85
+  },
+  "macro_stack": {
+    "mode": "always_stack",
+    "threshold": 0.8
+  },
+  "lr_recall_threshold": 0.6,
+  "lr_constraints_met": true,
+  "selection": {
+    "min_recall": 0.97,
+    "max_fpr": 0.05,
+    "max_f1_loss_vs_recall_stack": 0.005,
+    "eligible_cascades": 341,
+    "selected_call_fraction": 0.4580335731414868,
+    "search": "fixed threshold grid; no outer validation in selection"
+  },
+  "meta": {
+    "coef": [
+      7.206046637521739,
+      2.210350593187853
+    ],
+    "intercept": -4.19013640207696
+  }
+}
