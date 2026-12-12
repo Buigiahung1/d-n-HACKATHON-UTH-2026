@@ -1,0 +1,15 @@
+# Dataset files are downloaded locally and must not be committed.
+model/data/raw/
+model/data/processed/test.csv
+model/scripts/__pycache__/
+model/tests/__pycache__/
+model/__pycache__/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.pem
+*.key
