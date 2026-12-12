@@ -20,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,6 +31,9 @@ import com.uth.smsguard.platform.permissions.PermissionController
 import com.uth.smsguard.platform.permissions.ProtectionMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import uth.antiscam.core.model.CaseFile
 
 class MainActivity : ComponentActivity() {
     lateinit var permissionController: PermissionController
@@ -71,6 +75,11 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun SmsGuardScreen(smsConnected: Boolean) {
         val caseId by notificationCaseId.collectAsStateWithLifecycle()
+        val openedCase by produceState<CaseFile?>(initialValue = null, key1 = caseId) {
+            value = caseId?.let { id ->
+                withContext(Dispatchers.IO) { (application as SmsGuardApplication).kimServices.repository.getCase(id) }
+            }
+        }
 
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
@@ -84,9 +93,17 @@ class MainActivity : ComponentActivity() {
             ProtectionCard(smsConnected)
             caseId?.let { id ->
                 Text("Mã hồ sơ từ thông báo: $id")
+                openedCase?.let { case ->
+                    Text(case.risk.code, style = MaterialTheme.typography.titleLarge)
+                    Text(case.summary)
+                    case.evidence.flatMap { it.analysis.signals }.forEach { signal ->
+                        Text("• ${signal.excerptMasked}: ${signal.reason}")
+                    }
+                    case.verificationSteps.forEach { Text(it) }
+                }
                 TextButton(onClick = { consumeNotificationCase(id) }) { Text("Đóng") }
             }
-            ManualSmsCheck()
+            ManualSmsCheck(application as SmsGuardApplication)
         }
     }
 

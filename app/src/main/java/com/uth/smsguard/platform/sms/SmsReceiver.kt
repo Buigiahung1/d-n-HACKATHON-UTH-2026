@@ -20,23 +20,25 @@ class SmsReceiver : BroadcastReceiver() {
             app.smsExecutor.execute {
                 try {
                     for (event in decode(intent)) {
-                        val source = OfficialSources.forSms(event.sender, event.body) ?: continue
-                        val sim = event.metadata.subscriptionId?.let { "subscription:$it" }
-                            ?: event.metadata.simSlotIndex?.let { "slot:$it" }.orEmpty()
-                        app.officialInbox.record(
-                            source = source,
-                            channel = NoticeChannel.SMS,
-                            identity = listOf(
-                                sim, event.timestampMillis.toString(),
-                                event.metadata.concatReference?.toString().orEmpty(),
-                                event.metadata.concatReferenceBits?.toString().orEmpty(),
-                                event.body,
-                            ),
-                            title = "",
-                            text = event.body,
-                            receivedAt = System.currentTimeMillis(),
-                        )
                         app.smsIngestion?.recordJob(event)
+                        val source = OfficialSources.forSms(event.sender, event.body)
+                        if (source != null) {
+                            val sim = event.metadata.subscriptionId?.let { "subscription:$it" }
+                                ?: event.metadata.simSlotIndex?.let { "slot:$it" }.orEmpty()
+                            app.officialInbox.record(
+                                source = source,
+                                channel = NoticeChannel.SMS,
+                                identity = listOf(
+                                    sim, event.timestampMillis.toString(),
+                                    event.metadata.concatReference?.toString().orEmpty(),
+                                    event.metadata.concatReferenceBits?.toString().orEmpty(),
+                                    event.body,
+                                ),
+                                title = "",
+                                text = event.body,
+                                receivedAt = System.currentTimeMillis(),
+                            )
+                        }
                     }
                 } catch (_: Exception) {
                     Log.w(TAG, "sms_ingestion_failed")
@@ -55,7 +57,6 @@ class SmsReceiver : BroadcastReceiver() {
         val messages = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return emptyList()
         val segments = messages.mapNotNull { message ->
             val sender = message?.originatingAddress ?: return@mapNotNull null
-            if (OfficialSources.forSender(sender) == null) return@mapNotNull null
             val body = message.messageBody ?: return@mapNotNull null
             val header = if (format == "3gpp") GsmConcatHeader.read(message.pdu) else null
             SmsSegment(body, sender, message.timestampMillis, header)

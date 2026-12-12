@@ -40,6 +40,8 @@ android {
 
     buildFeatures { compose = true }
 
+    sourceSets.getByName("main").java.srcDir("../kim-preview/src/main/kotlin")
+
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 
@@ -60,4 +62,5 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
 }

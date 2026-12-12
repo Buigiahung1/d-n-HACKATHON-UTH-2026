@@ -13,19 +13,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.uth.smsguard.analysis.AnalysisResult
-import com.uth.smsguard.analysis.RuleBasedSmsAnalyzer
-import com.uth.smsguard.analysis.SmsInput
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import uth.antiscam.core.model.CaseFile
+import uth.antiscam.core.model.Source
+import uth.antiscam.core.model.SubmitRequest
+import uth.antiscam.core.model.SubmitResult
 
 @Composable
-internal fun ManualSmsCheck() {
-    // Keep pasted content in memory rather than saving it in the Android instance-state bundle.
+internal fun ManualSmsCheck(app: SmsGuardApplication) {
     var text by remember { mutableStateOf("") }
-    var result by remember { mutableStateOf<AnalysisResult?>(null) }
-    val analyzer = remember { RuleBasedSmsAnalyzer() }
+    var caseFile by remember { mutableStateOf<CaseFile?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var running by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Dán tin nhắn để kiểm tra", style = MaterialTheme.typography.titleLarge)
@@ -37,20 +43,44 @@ internal fun ManualSmsCheck() {
             label = { Text("Nội dung SMS") },
         )
         Button(
-            onClick = { result = analyzer.analyze(SmsInput(text)) },
-            enabled = text.isNotBlank(),
-        ) { Text("Phân tích") }
-        result?.let { AnalysisCard(it) }
-    }
-}
-
-@Composable
-private fun AnalysisCard(result: AnalysisResult) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(result.riskLevel.label, style = MaterialTheme.typography.titleLarge)
-            result.reasons.forEach { Text("• $it") }
-            Text(result.recommendedAction)
+            onClick = {
+                running = true
+                error = null
+                scope.launch {
+                    try {
+                        val result = withContext(Dispatchers.IO) {
+                            val submitted = app.kimServices.coordinator.submit(SubmitRequest(Source.MANUAL, text))
+                            submitted to if (submitted is SubmitResult.Completed) {
+                                app.kimServices.repository.getCase(submitted.caseId)
+                            } else null
+                        }
+                        caseFile = result.second
+                        error = when (val submitted = result.first) {
+                            is SubmitResult.Rejected -> "Không thể kiểm tra: ${submitted.error}"
+                            is SubmitResult.Completed -> null
+                            is SubmitResult.Queued -> "Đã đưa vào hàng chờ"
+                        }
+                    } catch (_: Exception) {
+                        error = "Không thể lưu hoặc phân tích dữ kiện."
+                    } finally {
+                        running = false
+                    }
+                }
+            },
+            enabled = text.isNotBlank() && !running,
+        ) { Text(if (running) "Đang kiểm tra" else "Phân tích") }
+        error?.let { Text(it) }
+        caseFile?.let { result ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(result.risk.code, style = MaterialTheme.typography.titleLarge)
+                    Text(result.summary)
+                    result.evidence.flatMap { it.analysis.signals }.forEach { signal ->
+                        Text("• ${signal.excerptMasked}: ${signal.reason}")
+                    }
+                    result.verificationSteps.forEach { Text(it) }
+                }
+            }
         }
     }
 }

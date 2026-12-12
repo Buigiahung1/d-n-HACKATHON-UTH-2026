@@ -1,0 +1,74 @@
+package com.uth.smsguard.kim
+
+import android.content.Context
+import androidx.work.BackoffPolicy
+import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import com.uth.smsguard.platform.notification.NotificationHelper
+import com.uth.smsguard.platform.sms.SmsIngestion
+import java.util.concurrent.TimeUnit
+import uth.antiscam.domain.AnalysisCoordinator
+
+/** Composition root for Kim's persistence, analysis and SMS queue. */
+class KimServices(context: Context, private val notifications: NotificationHelper) : SmsIngestion {
+    private val app = context.applicationContext
+    private val database = CaseDatabase(app)
+    private val preprocessor = ModelTextPreprocessor()
+    private val hmac = AndroidHmac()
+    val repository = SqliteCaseRepository(database)
+    val jobs = SmsJobStore(database, preprocessor, hmac)
+    val analyzer = ModelAnalyzer(AndroidSmsScorer(app.assets.open("android_weights.json.gz")))
+    val coordinator = AnalysisCoordinator(repository, analyzer, preprocessor, hmac::content)
+    private val workManager = WorkManager.getInstance(app)
+
+    override fun recordJob(event: com.uth.smsguard.platform.sms.SmsEvent) {
+        val eventKey = jobs.record(event)
+        enqueue(eventKey)
+    }
+
+    fun recover() {
+        jobs.recoverOrphans()
+        maintain()
+        workManager.enqueueUniquePeriodicWork(
+            "anti-scam-maintenance", ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<SmsMaintenanceWorker>(15, TimeUnit.MINUTES).build(),
+        )
+    }
+
+    fun maintain() {
+        database.pruneExpired()
+        jobs.schedulableKeys().forEach(::enqueue)
+        postPendingNotifications()
+    }
+
+    fun postPendingNotifications() {
+        for (caseId in repository.pendingHighRiskCaseIds()) {
+            if (notifications.postCommittedHighRiskSms(caseId)) {
+                repository.markNotificationPosted(caseId)
+            }
+        }
+    }
+
+    fun deleteCase(caseId: String): Boolean {
+        val removed = repository.deleteCase(caseId)
+        if (removed) notifications.cancel(caseId)
+        return removed
+    }
+
+    fun deleteAll() {
+        repository.deleteAll()
+        notifications.cancelAllSmsAlerts()
+    }
+
+    private fun enqueue(eventKey: String) {
+        val request = OneTimeWorkRequestBuilder<SmsAnalysisWorker>()
+            .setInputData(Data.Builder().putString(SmsAnalysisWorker.EVENT_KEY, eventKey).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .build()
+        workManager.enqueueUniqueWork("sms:$eventKey", ExistingWorkPolicy.KEEP, request)
+    }
+}

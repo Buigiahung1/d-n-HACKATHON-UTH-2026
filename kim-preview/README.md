@@ -1,6 +1,21 @@
 # Kotlin cho luồng nhập tay của Kim
 
-Mã nguồn nằm trong `src/main/kotlin`. Package `uth.antiscam` là tên tạm. Khi Tân chốt namespace, chuyển các package này vào source set Kotlin của `app` và cập nhật package/import. Các file trong `demo` phục vụ bản xem trước của Hào.
+Mã nguồn contract và điều phối nằm trong `src/main/kotlin`. App Android nạp trực tiếp source set này. Các file trong `demo` phục vụ bản xem trước của Hào.
+
+## Tích hợp Android hiện tại
+
+`app` dùng `kim-preview/src/main/kotlin` làm source set. `SmsGuardApplication.kimServices` tạo SQLite, scorer từ asset, điều phối và hàng đợi SMS. Màn hình nhập tay gọi `AnalysisCoordinator`; SMS được ghi Job trước khi WorkManager phân tích. Bản tích hợp dùng SQLiteOpenHelper theo lựa chọn Room / SQLite của nhóm. Package `uth.antiscam` là package chung của contract, còn code phụ thuộc Android nằm dưới `com.uth.smsguard.kim`.
+
+File `app/src/main/assets/android_weights.json.gz` được lấy từ commit `ef054cef` của Hưng. `ModelTextPreprocessor` port spec `1.1.0`. `ModelAnalyzer` dùng xác suất model và các đoạn trích thực có trong bản đã che để tạo `AnalysisResult`.
+
+Kiểm tra độc lập scorer và preprocessing trên bốn fixture đã khóa bằng `check-model-parity.ps1`. Cần JDK, trình biên dịch Kotlin và JAR `org.json` trong thư mục tạm. Các fixture đã khớp văn bản, xác suất trong sai số `0,0001` và nhãn tại ngưỡng `0,30`.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\kim-preview\check-model-parity.ps1 `
+  -JdkBin 'C:\tools\jdk-21\bin' `
+  -KotlinBin 'C:\tools\kotlinc\bin' `
+  -JsonJar 'C:\tools\json-20240303.jar'
+```
 
 ## Chạy kiểm tra trên Windows
 
