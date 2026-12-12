@@ -7,11 +7,13 @@ ghép khung tiếp nhận SMS của Tân với điều phối, model và SQLite 
 
 [Build và kiểm thử bản iOS](iosApp/README.md)
 
-Giao diện Android hiện nối các mục **Kiểm tra**, **Cảnh báo**, **Lịch sử** và
-**Cài đặt** với dữ liệu trên máy. Trong hồ sơ có thể bổ sung nội dung, xem trước
-cảnh báo để chia sẻ và xóa hồ sơ. API đọc và kiểm tra QR từ ảnh đã có, giao
-diện chọn ảnh và xác nhận sẽ được nối theo HAO09. Màn tài khoản mô phỏng và
-bản tin vẫn thuộc phạm vi prototype.
+Giao diện Android của nhánh Tân nối **Kiểm tra**, **Cảnh báo**, **Lịch sử** và
+**Cài đặt** với dữ liệu trên máy. Mã QR từ ảnh hoặc ảnh chụp được giải mã trên
+thiết bị và chỉ đi vào hồ sơ sau khi xác nhận. Giao diện tài khoản là mô phỏng.
+
+Bản iPhone chính thức trong repo được build từ `iosApp/`, dùng SwiftUI và lõi
+phân tích `shared/`. Thư mục `ios-device/` và `ios/` chứa bản thử WebView/PWA
+của Tân. Workflow **Build iOS** xuất IPA từ `iosApp/`.
 
 APK đang lưu trong Git được build từ nhánh `duy-tân`, trước khi ghép
 phần Kim. Để kiểm tra ca rủi ro, hãy build APK mới từ nhánh tích hợp. Xem

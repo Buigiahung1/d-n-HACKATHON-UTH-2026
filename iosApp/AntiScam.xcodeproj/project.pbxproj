@@ -7,11 +7,13 @@
 		B00000000000000000000001 = {isa = PBXBuildFile; fileRef = B00000000000000000000011; };
 		B00000000000000000000002 = {isa = PBXBuildFile; fileRef = B00000000000000000000012; };
 		B00000000000000000000003 = {isa = PBXBuildFile; fileRef = B00000000000000000000013; };
+		B00000000000000000000004 = {isa = PBXBuildFile; fileRef = B00000000000000000000016; };
 		B00000000000000000000011 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AntiScamApp.swift; sourceTree = "<group>"; };
 		B00000000000000000000012 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B00000000000000000000013 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformServices.swift; sourceTree = "<group>"; };
 		B00000000000000000000014 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AntiScam.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B00000000000000000000015 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
+		B00000000000000000000016 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuardUI.swift; sourceTree = "<group>"; };
 		B00000000000000000000020 = {
 			isa = PBXGroup;
 			children = (B00000000000000000000021, B00000000000000000000015, B00000000000000000000022);
@@ -19,7 +21,7 @@
 		};
 		B00000000000000000000021 = {
 			isa = PBXGroup;
-			children = (B00000000000000000000011, B00000000000000000000012, B00000000000000000000013);
+			children = (B00000000000000000000011, B00000000000000000000012, B00000000000000000000013, B00000000000000000000016);
 			path = AntiScam;
 			sourceTree = "<group>";
 		};
@@ -69,7 +71,7 @@
 		B00000000000000000000051 = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (B00000000000000000000001, B00000000000000000000002, B00000000000000000000003);
+			files = (B00000000000000000000001, B00000000000000000000002, B00000000000000000000003, B00000000000000000000004);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B00000000000000000000052 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };

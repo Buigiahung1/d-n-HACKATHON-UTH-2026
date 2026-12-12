@@ -1,9 +1,11 @@
 # AntiScam UTH trên iPhone
 
-App SwiftUI dùng lõi Kotlin trong `shared/` cho kiểm tra nội dung và QR đã
-xác nhận, lưu hồ sơ, chống trùng và tổng hợp rủi ro. Model đóng gói ngoại tuyến
-từ `model/group_cv_v1/android_weights.json.gz`. Vision chỉ đọc ảnh người dùng
-chọn. Hồ sơ iOS giữ dữ kiện đã che trên điện thoại, khóa HMAC nằm trong Keychain.
+App SwiftUI dùng giao diện dựa trên bản Android của Tân và các ảnh thiết kế của
+Hào. Bốn tab chính là **Kiểm tra**, **Cảnh báo**, **Lịch sử** và **Cài đặt**.
+Lõi Kotlin trong `shared/` xử lý nội dung, QR đã xác nhận và hồ sơ. Model đóng
+gói ngoại tuyến từ `model/group_cv_v1/android_weights.json.gz`. Vision đọc ảnh
+người dùng chọn hoặc chụp. Hồ sơ iOS giữ dữ kiện đã che trên điện thoại, khóa
+HMAC nằm trong Keychain.
 
 ## Build trên macOS
 
@@ -24,7 +26,9 @@ xcodebuild -project iosApp/AntiScam.xcodeproj -scheme AntiScam \
 ```
 
 Workflow **Build iOS** chạy cùng lệnh trên runner macOS và đối chiếu model
-trong bundle. Xcode truyền `-PiosBuild=true` cho Gradle, dùng Kotlin 2.4.21
+trong bundle. Khi push nhánh `feature/ios-kmp`, workflow còn xuất
+`AntiScam-UTH.ipa` chưa ký vào artifact **AntiScam-UTH-iPhone**.
+Xcode truyền `-PiosBuild=true` cho Gradle, dùng Kotlin 2.4.21
 cho Xcode 26.4 và tải project Gradle chỉ gồm module `shared`. Lệnh Android
 dùng Gradle và Kotlin 2.0.21 như cấu hình của app hiện tại.
 
