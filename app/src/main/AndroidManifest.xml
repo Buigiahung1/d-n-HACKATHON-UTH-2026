@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -12,6 +13,7 @@
     <application
         android:name=".SmsGuardApplication"
         android:allowBackup="false"
+        android:icon="@drawable/uth_brand_mark"
         android:label="AntiScam UTH"
         android:supportsRtl="true"
         android:theme="@style/Theme.SmsGuard">

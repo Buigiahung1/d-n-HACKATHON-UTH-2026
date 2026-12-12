@@ -13,15 +13,16 @@ data class ProtectionState(
     val notificationPermissionGranted: Boolean,
     val appNotificationsEnabled: Boolean,
     val alertChannelEnabled: Boolean,
+    val smsReceiverReady: Boolean = true,
 ) {
-    val canReceiveSms: Boolean get() = autoEnabled && smsGranted
+    val canReceiveSms: Boolean get() = autoEnabled && smsGranted && smsReceiverReady
     val canPostSmsAlert: Boolean get() = canReceiveSms && canNotify
     val canNotify: Boolean get() =
         notificationPermissionGranted && appNotificationsEnabled && alertChannelEnabled
 
     val mode: ProtectionMode get() = when {
         !autoEnabled -> ProtectionMode.OFF
-        !smsGranted -> ProtectionMode.SMS_PERMISSION_REQUIRED
+        !smsGranted || !smsReceiverReady -> ProtectionMode.SMS_PERMISSION_REQUIRED
         !canNotify -> ProtectionMode.NOTIFICATIONS_LIMITED
         else -> ProtectionMode.ACTIVE
     }

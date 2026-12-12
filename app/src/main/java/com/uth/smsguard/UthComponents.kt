@@ -54,6 +54,20 @@ internal fun MenuRow(title: String, detail: String, icon: Int, onClick: () -> Un
 }
 
 @Composable
+internal fun MenuRow(title: String, icon: Int, onClick: () -> Unit) {
+    Surface(onClick=onClick, modifier=Modifier.fillMaxWidth(), shape=RoundedCornerShape(18.dp),
+        color=Color.White, border=BorderStroke(1.dp,UthLine)) {
+        Row(Modifier.padding(14.dp), verticalAlignment=Alignment.CenterVertically,
+            horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(44.dp).background(Color(0xFFE8EEFF),RoundedCornerShape(14.dp)),
+                contentAlignment=Alignment.Center) { Glyph(icon,UthBlue) }
+            Text(title,Modifier.weight(1f),fontWeight=FontWeight.SemiBold)
+            Text("›",color=UthMuted,fontSize=24.sp)
+        }
+    }
+}
+
+@Composable
 internal fun Hint(text: String, positive: Boolean = false) {
     Surface(color=if(positive) Color(0xFFDDF8EF) else Color(0xFFE8EEF6),
         shape=RoundedCornerShape(16.dp), modifier=Modifier.fillMaxWidth()) {

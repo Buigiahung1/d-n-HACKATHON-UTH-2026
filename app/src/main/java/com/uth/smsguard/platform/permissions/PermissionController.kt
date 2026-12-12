@@ -23,7 +23,10 @@ class PermissionController(
 
     private val smsPermission = activity.registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { refresh() }
+    ) { granted ->
+        settings.completeEnableRequest(granted)
+        refresh()
+    }
 
     private val notificationPermission = activity.registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -42,7 +45,7 @@ class PermissionController(
 
     fun requestSmsPermission() {
         val latest = settings.read()
-        if (latest.autoEnabled && !latest.smsGranted) {
+        if (settings.hasPendingEnableRequest() && !latest.smsGranted) {
             smsPermission.launch(Manifest.permission.RECEIVE_SMS)
         }
     }

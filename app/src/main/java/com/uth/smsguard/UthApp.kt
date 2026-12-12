@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -69,50 +70,51 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
     var highOnly by rememberSaveable { mutableStateOf(false) }
     var running by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var cameraReady by rememberSaveable { mutableStateOf(false) }
     var qrPreview by remember { mutableStateOf<QrDecodeResult.Ready?>(null) }
-    fun readQr(decode: suspend () -> QrDecodeResult) {
-        if (running) return
-        running = true
-        error = null
-        qrPreview = null
-        scope.launch {
-            try {
-                when (val result = decode()) {
-                    is QrDecodeResult.Ready -> { qrPreview = result; route = "qr_confirm" }
-                    QrDecodeResult.Error.QR_NOT_FOUND -> error = "Không tìm thấy mã QR trong ảnh."
-                    QrDecodeResult.Error.MULTIPLE_CODES -> error = "Hãy chọn ảnh chỉ chứa một mã QR."
-                    else -> error = "Không đọc được nội dung QR. Hãy thử ảnh khác."
-                }
-            } catch (failure: CancellationException) {
-                throw failure
-            } catch (_: Exception) {
-                error = "Không thể đọc ảnh QR."
-            } finally {
-                running = false
+    var qrSource by rememberSaveable { mutableStateOf("") }
+    var readingQr by remember { mutableStateOf(false) }
+    fun receiveQr(result: QrDecodeResult, source: String) {
+        when (result) {
+            is QrDecodeResult.Ready -> {
+                qrPreview = result
+                qrSource = source
+                route = "qr_result"
+                error = null
             }
+            QrDecodeResult.Error.MULTIPLE_CODES -> error = "Hãy chọn ảnh chỉ chứa một mã QR."
+            QrDecodeResult.Error.QR_NOT_FOUND -> error = "Không tìm thấy mã QR đọc được trong ảnh."
+            else -> error = "Không đọc được nội dung QR. Hãy thử lại."
         }
     }
     val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        uri?.let { readQr { services.qr.decode(it) } }
-    }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
-        bitmap?.let { readQr { services.qr.decode(it) } }
-    }
-    fun launchCamera() {
-        try {
-            camera.launch(null)
-        } catch (_: android.content.ActivityNotFoundException) {
-            error = "Thiết bị không có ứng dụng camera."
+        if (uri != null) {
+            qrPreview = null
+            error = null
+            readingQr = true
+            scope.launch {
+                try {
+                    val result = services.qr.decode(uri)
+                    if (route == "gallery_picker") {
+                        receiveQr(result, "Ảnh đã chọn")
+                    }
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { error = "Không đọc được ảnh. Hãy chọn lại ảnh khác." }
+                finally { readingQr = false }
+            }
         }
     }
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) launchCamera()
-        else error = "Hãy cấp quyền camera hoặc chọn ảnh QR."
+        cameraReady = granted
+        if (granted) route = "qr_camera"
+        if (!granted) error = "Ứng dụng cần quyền camera để quét mã QR. Hãy bật quyền trong Cài đặt Android."
     }
     fun openCamera() {
+        qrPreview = null
         error = null
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            launchCamera()
+            cameraReady = true
+            route = "qr_camera"
         } else cameraPermission.launch(Manifest.permission.CAMERA)
     }
     var deleteTarget by remember { mutableStateOf<String?>(null) }
@@ -164,8 +166,8 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
     }
     val roots=listOf("check","alerts","history","settings")
     fun back() {
-        if(route=="qr_confirm") { qrPreview=null; go("qr") }
-        else if(route=="qr" && appendId!=null) go("append")
+        if(route=="qr_result") { qrPreview=null; go("qr") }
+        else if(route in listOf("qr", "qr_sources", "qr_camera", "gallery_picker") && appendId!=null) go("append")
         else if(route=="share" || route=="append") go("case")
         else if(route=="case") go(root)
         else go(root)
@@ -173,9 +175,11 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
     BackHandler(enabled=route !in roots) { if(!running) back() }
     val titles=mapOf("case" to "Kết quả phân tích","share" to "Xem trước cảnh báo",
         "protect" to "Bảo vệ SMS","permission" to "Quyền truy cập","notify" to "Thông báo",
-        "samples" to "Chọn mẫu kiểm tra","qr" to "Kiểm tra mã QR", "qr_confirm" to "Xác nhận mã QR","append" to "Bổ sung dữ kiện",
+        "samples" to "Bạn muốn check thông tin gì?","qr" to "Kiểm tra ảnh QR","append" to "Bổ sung dữ kiện",
+        "qr_result" to "Xác nhận mã QR", "qr_camera" to "Quét QR", "gallery_picker" to "Chọn ảnh QR",
         "help" to "Cách sử dụng","privacy" to "Quyền riêng tư","appearance" to "Giao diện",
-        "news" to "Bản tin phòng tránh","about" to "AntiScam UTH")
+        "news" to "Bản tin phòng tránh","about" to "AntiScam UTH",
+        "zalo_connect" to "Kết nối với Zalo")
     val navLabels=listOf("Kiểm tra","Cảnh báo","Lịch sử","Cài đặt")
     val navIcons=listOf(R.drawable.uth_home,R.drawable.uth_bell,R.drawable.uth_clock,R.drawable.uth_settings)
     Scaffold(containerColor=MaterialTheme.colorScheme.background,
@@ -225,7 +229,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                                 else TextButton(onClick={draft=""},enabled=!running) { Text("Xóa nội dung") }
                             }
                         }
-                        if(draft.isBlank()) PrimaryAction("Chọn mẫu kiểm tra") { go("samples") }
+                        if(draft.isBlank()) PrimaryAction("Bạn muốn check thông tin gì?") { go("samples") }
                         else PrimaryAction(if(running) "Đang phân tích…" else "Phân tích ngay") { analyze() }
                         Row(Modifier.align(Alignment.CenterHorizontally),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                             Glyph(R.drawable.uth_shield,Color(0xFF087561),16)
@@ -259,7 +263,6 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                                 if(job.state==JobState.FAILED) TextButton(onClick={feed.retryFailedJob(job.eventKey)}) {Text("Thử lại")}
                             }
                         }
-                        MenuRow("Bản tin phòng tránh","Xem nguồn chính thức",R.drawable.uth_link) {go("news")}
                     }
                     "history" -> {
                         PageTitle("Lịch sử","Hồ sơ đã kiểm tra trên thiết bị này.")
@@ -276,10 +279,9 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         if(history.isNotEmpty()) TextButton(onClick={deleteTarget="all"}) { Text("Xóa dữ liệu kiểm tra",color=MaterialTheme.colorScheme.error) }
                     }
                     "settings" -> {
-                        PageTitle("Cài đặt","Bạn quyết định nội dung được kiểm tra.")
-                        SectionTitle("BẢO VỆ SMS")
+                        PageTitle("Cài đặt")
                         MenuRow("Bảo vệ tự động",if(protection.canReceiveSms) "Đang bật · Quản lý quyền" else "Đang tắt · Nhấn để thiết lập",R.drawable.uth_shield) {go("protect")}
-                        Hint("Bạn vẫn có thể dán và kiểm tra nội dung khi không cấp quyền SMS.",true)
+                        MenuRow("Kết nối với Zalo","Kết nối tài khoản trong ứng dụng bằng QR",R.drawable.uth_link) {go("zalo_connect")}
                         MenuRow("Hộp thư đồng bộ","Đọc lịch sử SMS và quản lý nguồn",R.drawable.uth_message) {
                             context.startActivity(Intent(context,OfficialInboxActivity::class.java))
                         }
@@ -294,6 +296,13 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         Spacer(Modifier.height(6.dp))
                         SecondaryAction("Đăng xuất") { onLogout() }
                     }
+                    "zalo_connect" -> ZaloConnectScreen(
+                        onScanClick = {
+                            // TODO: Integrate the QR scanner and connection API when available.
+                            error = "Tính năng quét mã QR đang được phát triển."
+                        },
+                        onBackClick = { go("settings") }
+                    )
                     "case" -> {
                         val current=case
                         if(current==null) Hint("Đang tải hồ sơ. Nếu hồ sơ đã bị xóa, hãy trở lại lịch sử.")
@@ -395,62 +404,81 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         TextButton(onClick=permissions::openNotificationSettings) {Text("Cài đặt thông báo Android")}
                     }
                     "samples" -> {
-                        PageTitle("Bạn muốn thử gì?","Chọn một tình huống mẫu để đưa vào ô kiểm tra.")
-                        listOf("Tin nhắn xin mã OTP" to "Tài khoản sẽ bị khóa trong 5 phút. Gửi mã OTP ngay để xác minh danh tính.",
+                        listOf(
+                            "Tin nhắn xin mã OTP" to "Tài khoản sẽ bị khóa trong 5 phút. Gửi mã OTP ngay để xác minh danh tính.",
                             "Liên kết lạ" to "Xác thực ngay để tránh khóa tài khoản tại https://xac-minh.example/kiem-tra",
                             "Số điện thoại" to "0900000381",
-                            "Tin nhắn thông thường" to "Chiều nay nhóm mình học ở thư viện lúc 3 giờ nhé.").forEach { (title,value) ->
-                            MenuRow(title,value,R.drawable.uth_message) {draft=value;appendId=null;appendRevision=null;go("check");root="check"}
+                            "Tin nhắn thông thường" to "Chiều nay nhóm mình học ở thư viện lúc 3 giờ nhé."
+                        ).forEach { (title, value) ->
+                            MenuRow(title, R.drawable.uth_message) {
+                                draft = value
+                                appendId = null
+                                appendRevision = null
+                                go("check")
+                                root = "check"
+                            }
                         }
-                        MenuRow("Ảnh QR chuyển khoản","Đối chiếu khoản đặt cọc · Mẫu",R.drawable.uth_qr) {go("qr")}
+                        MenuRow("Ảnh QR chuyển khoản",R.drawable.uth_qr) {go("qr")}
                         SecondaryAction("Hủy") {go("check")}
                     }
                     "gallery_picker" -> {
                         PageTitle("Thêm ảnh QR", "Chọn một ảnh QR từ thư viện trên điện thoại.")
                         Hint("Android sẽ mở trình chọn ảnh hệ thống. Ứng dụng không cần quyền camera cho thao tác này.")
-                        SecondaryAction("Quay lại") { go("qr") }
+                        if (readingQr) CircularProgressIndicator()
+                        else PrimaryAction("Chọn ảnh QR") { galleryPicker.launch("image/*") }
+                        SecondaryAction("Quay lại màn quét") { go("qr_camera") }
                     }
-                    "qr" -> {
-                        PageTitle("Kiểm tra mã QR", "Dùng ảnh có sẵn hoặc chụp mã QR.")
+                    "qr", "qr_sources" -> {
+                        PageTitle("Thêm ảnh QR", "Dùng ảnh có sẵn hoặc camera để quét mã QR.")
                         Panel {
-                            Glyph(R.drawable.uth_qr, UthBlue, 46)
-                            SectionTitle("Thêm ảnh QR từ điện thoại")
-                            Hint("Bạn sẽ xem trước nội dung và xác nhận trước khi phân tích.")
+                            Column(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Glyph(R.drawable.uth_qr, UthBlue, 46)
+                                Spacer(Modifier.height(12.dp))
+                                Text("Thêm ảnh QR từ điện thoại", fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.height(6.dp))
+                                Hint("Ảnh sẽ được đọc để xác nhận thông tin trước khi kiểm tra.")
+                            }
                         }
-                        if (running) CircularProgressIndicator()
-                        else {
-                            PrimaryAction("Chọn ảnh QR") { galleryPicker.launch("image/*") }
-                            SecondaryAction("Chụp mã QR") { openCamera() }
-                        }
+                        PrimaryAction("Chọn ảnh QR") { go("gallery_picker") }
+                        SecondaryAction("Mở camera quét QR") { openCamera() }
                     }
-                    "qr_confirm" -> {
-                        val ready = qrPreview
-                        if (ready == null) {
-                            Hint("Hãy chọn lại ảnh QR để xem nội dung.")
-                            PrimaryAction("Chọn lại") { go("qr") }
-                        } else {
-                            PageTitle("Xác nhận thông tin", "Kiểm tra nội dung đã đọc từ ảnh.")
-                            Panel {
-                                SectionTitle(when (ready.kind) {
-                                    com.uth.smsguard.qr.QrKind.LINK -> "Liên kết"
-                                    com.uth.smsguard.qr.QrKind.PAYMENT -> "Thanh toán"
-                                    com.uth.smsguard.qr.QrKind.TEXT -> "Văn bản"
-                                    com.uth.smsguard.qr.QrKind.OTHER -> "Định dạng khác"
-                                })
-                                Text(ready.previewText)
-                            }
-                            if (running) CircularProgressIndicator()
-                            else {
-                                PrimaryAction("Xác nhận kiểm tra") { analyze(ready) }
-                                SecondaryAction("Chọn lại") { qrPreview = null; go("qr") }
+                    "qr_camera" -> {
+                        if (!cameraReady) PrimaryAction("Cấp quyền camera") { openCamera() }
+                        PageTitle("Quét QR bằng camera", "Đưa điện thoại ổn định để mã nằm trọn trong khung.")
+                        Box(Modifier.size(224.dp).align(Alignment.CenterHorizontally).background(Color(0xFF071827), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+                            if (cameraReady) EmbeddedCameraPreview(Modifier.fillMaxSize(),
+                                onDecoded = { content ->
+                                    receiveQr(services.qr.preview(content), "Camera")
+                                }, onError = { error = "Không mở được camera. Hãy thử lại hoặc chọn ảnh." })
+                        }
+                        Hint("Camera tự đọc khi mã QR rõ nét. Nội dung không được tự mở hoặc thực hiện giao dịch.")
+                        PrimaryAction("Quét mã QR") { openCamera() }
+                        SecondaryAction("Thêm từ ảnh") { go("qr_sources") }
+                    }
+                    "qr_result" -> {
+                        Surface(Modifier.fillMaxWidth(), color = Color(0xFFFFF7E5), shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Chưa đủ thông tin", color = Color(0xFF7D4A0A), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text("Chưa có nguồn dữ liệu tố cáo để đối chiếu mã QR này. Không thể kết luận an toàn hoặc đã bị tố cáo.", color = Color(0xFF735F43))
                             }
                         }
+                        SectionTitle("Nội dung QR đã đọc")
+                        Panel {
+                            Text(qrPreview?.previewText ?: "Hãy chọn lại mã QR", fontWeight = FontWeight.SemiBold)
+                            Text(qrSource, color = UthMuted, fontSize = 13.sp)
+                        }
+                        Hint("Nội dung trên được đọc trực tiếp từ mã QR, chưa được xác thực. Hãy xác minh người nhận qua kênh chính thức trước khi giao dịch.")
+                        val ready = qrPreview
+                        if (running) CircularProgressIndicator()
+                        else if (ready != null) PrimaryAction("Xác nhận kiểm tra") { analyze(ready) }
+                        SecondaryAction("Quét mã khác") { qrPreview = null; go("qr_camera") }
+                        SecondaryAction("Về kiểm tra") { resetInput() }
                     }
                     "help" -> {
                         PageTitle("Bạn muốn kiểm tra gì?","Chọn cách phù hợp với nội dung bạn nhận được.")
                         MenuRow("Tin nhắn hoặc đường dẫn","Sao chép nội dung rồi chọn Dán nội dung.",R.drawable.uth_message) {resetInput()}
                         MenuRow("Số điện thoại","Bổ sung nội dung trao đổi để có thêm dữ kiện.",R.drawable.uth_info) {resetInput()}
-                        MenuRow("QR chuyển khoản","Xem luồng đối chiếu bằng mẫu.",R.drawable.uth_qr) {go("qr")}
+                        MenuRow("QR chuyển khoản","Đọc nội dung từ camera hoặc ảnh trên điện thoại.",R.drawable.uth_qr) {go("qr")}
                         Hint("Hãy kiểm tra qua kênh chính thức trước khi hành động.",true)
                         PrimaryAction("Thử với tin nhắn mẫu") {go("samples")}
                     }
@@ -488,10 +516,22 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         }
                     }
                     "about" -> {
-                        Hero("PHANTOM UTH","AntiScam UTH","Kiểm tra trước khi tin.")
-                        PageTitle("Kiểm tra trước khi tin.","Dán nội dung để xem dấu hiệu đáng ngờ và cách xác minh.")
-                        Hint("Dùng ngay không cần tài khoản. Cấp quyền SMS khi bạn muốn kiểm tra tự động.",true)
-                        PrimaryAction("Bắt đầu kiểm tra") {resetInput()}
+                        PageTitle("Giới thiệu")
+                        PartnerSection("Đơn vị phát triển , Vận hành") {
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                Text("PhanTom",fontSize=20.sp,fontWeight=FontWeight.Bold,color=Color(0xFF10213E))
+                                Text("UTH",fontSize=20.sp,fontWeight=FontWeight.Bold,color=Color(0xFF087561))
+                            }
+                        }
+                        PartnerSection("Đơn vị cung cấp dữ liệu") {
+                            Image(painterResource(R.drawable.logo_bo_cong_an),contentDescription="Logo Bộ Công an",
+                                modifier=Modifier.size(64.dp),contentScale=ContentScale.Fit)
+                            Text("BỘ CÔNG AN",fontWeight=FontWeight.Bold,color=Color(0xFF10213E))
+                        }
+                        PartnerSection("Đối tác công nghệ") {
+                            Image(painterResource(R.drawable.logo_zalo),contentDescription="Logo Zalo",
+                                modifier=Modifier.fillMaxWidth(.72f).height(52.dp),contentScale=ContentScale.Fit)
+                        }
                         SecondaryAction("Xem cách sử dụng") {go("help")}
                     }
                 }
@@ -522,10 +562,22 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun PageTitle(title: String, subtitle: String) {
+private fun PageTitle(title: String, subtitle: String? = null) {
     Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
         Text(title,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
-        Text(subtitle,color=UthMuted,style=MaterialTheme.typography.bodyMedium)
+        if (!subtitle.isNullOrBlank()) Text(subtitle,color=UthMuted,style=MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun PartnerSection(title: String, logo: @Composable () -> Unit) {
+    Surface(modifier=Modifier.fillMaxWidth(),color=Color.White,shape=RoundedCornerShape(18.dp),
+        border=androidx.compose.foundation.BorderStroke(1.dp,UthLine)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(9.dp),
+            horizontalAlignment=Alignment.CenterHorizontally) {
+            Text(title,modifier=Modifier.fillMaxWidth(),fontWeight=FontWeight.SemiBold,color=Color(0xFF10213E))
+            logo()
+        }
     }
 }
 
