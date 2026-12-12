@@ -95,7 +95,7 @@ internal fun Hero(eyebrow: String,title: String,subtitle: String,action: String?
         }
         Column(Modifier.padding(20.dp).padding(end=75.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Text(eyebrow,color=Color(0xFF8FEADC),fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
-            Text(title,color=Color.White,style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+            if(title.isNotBlank()) Text(title,color=Color.White,style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
             if(subtitle.isNotBlank()) Text(subtitle,color=Color(0xFFC6D6EC),style=MaterialTheme.typography.bodyMedium)
             if(action!=null) OutlinedButton(onClick,border=BorderStroke(1.dp,Color(0xFFC6D6EC))) {
                 Text(action,color=Color(0xFF9DF2E5),fontSize=12.sp)

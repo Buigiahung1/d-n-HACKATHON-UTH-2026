@@ -5,6 +5,11 @@
 đang có trên remote vào đích, sau đó merge `origin/gia-hao-full`
 tại `dce7855`.
 
+Trong khi kiểm tra, remote cập nhật thêm `fc4c7df`. Đã ghép tiếp
+commit này, gồm xóa từng tin đồng bộ, ghi nhớ tin đã xóa để tránh nhập lại,
+trạng thái đồng bộ và hướng dẫn sử dụng. Các lựa chọn mẫu số điện thoại
+và tin nhắn thông thường vẫn có trên màn chọn mẫu.
+
 ## Các phần đã đối chiếu khi giải quyết xung đột
 
 - Giữ module `shared` phục vụ Android và iOS, dùng cùng kiểu dữ liệu QR,
@@ -31,12 +36,13 @@ tại `dce7855`.
 - Python unittest của tiền xử lý SMS — 6 test qua.
 - JavaScript iOS web và web_python qua kiểm tra cú pháp Node.
 - Gradle `:app:assembleDebug` — thành công. APK được tạo lại tại
-  `app/build/outputs/apk/debug/app-debug.apk`, dung lượng 14.950.684 byte.
+  `app/build/outputs/apk/debug/app-debug.apk`.
 - `inspect-apk.py --require-kim` — ZIP hợp lệ, trọng số SMS khớp nguồn,
   có các lớp dịch vụ hồ sơ, hàng chờ và hộp thư của Kim.
 
-SHA-256 của APK là
-`90ee9e6833810e914442de8b11923cc0da5cc604ad4f2dfd262978f207afa215`.
+APK được tạo lại sau lần ghép commit cập nhật cuối cùng.
+Dung lượng cuối là 15.223.939 byte, SHA-256
+`2e5e5f189b25817f084208f6bbdb0fd080dfdfaf8babde2d85c40af06f34f1f0`.
 
 Gradle chạy trên Windows với tùy chọn dòng lệnh
 `-Pandroid.overridePathCheck=true` cho đường dẫn tiếng Việt.
