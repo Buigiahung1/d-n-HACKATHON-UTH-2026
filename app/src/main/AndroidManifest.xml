@@ -12,6 +12,7 @@
     <application
         android:name=".SmsGuardApplication"
         android:allowBackup="false"
+        android:icon="@drawable/uth_brand_mark"
         android:label="AntiScam UTH"
         android:supportsRtl="true"
         android:theme="@style/Theme.SmsGuard">

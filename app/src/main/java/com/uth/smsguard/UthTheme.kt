@@ -1,9 +1,8 @@
 package com.uth.smsguard
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,9 +13,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -40,12 +39,11 @@ internal fun UthTheme(content: @Composable () -> Unit) {
 
 @Composable
 private fun Shield(size: Int) {
-    val resources = LocalContext.current.resources
-    val mark = remember(resources) {
-        val original = BitmapFactory.decodeResource(resources, R.drawable.uth_splash_reference)
-        Bitmap.createBitmap(original, 155, 325, 85, 85).asImageBitmap()
-    }
-    Image(mark, null, Modifier.size(size.dp))
+    Image(
+        painter = painterResource(R.drawable.uth_brand_mark),
+        contentDescription = "Logo UTH",
+        modifier = Modifier.size(size.dp)
+    )
 }
 
 @Composable
@@ -80,10 +78,10 @@ internal fun Welcome(onEnter: () -> Unit) {
     BackHandler(enabled = register) { screen = "login" }
     if (screen == "splash") {
         LaunchedEffect(Unit) { delay(1200); screen = "login" }
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
+        Column(Modifier.fillMaxSize().background(Color(0xFFF5F7FA)), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
-            Shield(82); Spacer(Modifier.height(16.dp))
-            Text("AntiScam UTH", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Shield(96); Spacer(Modifier.height(18.dp))
+            Text("AntiScam UTH", fontSize = 30.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F1F38))
         }
         return
     }
