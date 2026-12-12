@@ -1,0 +1,5 @@
+<resources>
+    <string name="sms_alert_channel">Cảnh báo SMS nguy cơ cao</string>
+    <string name="sms_alert_title">Phát hiện SMS nguy cơ cao</string>
+    <string name="sms_alert_body">Mở SMS Guard để xem hồ sơ và các bước xác minh.</string>
+</resources>
