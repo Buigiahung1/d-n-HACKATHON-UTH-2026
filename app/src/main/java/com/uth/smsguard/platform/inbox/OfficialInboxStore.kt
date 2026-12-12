@@ -40,8 +40,8 @@ internal enum class InboxCategory { GOVERNMENT, SUSPICIOUS, OTHER }
 
 internal data class SmsHistoryResult(val count: Int, val oldestReceivedAt: Long?)
 
-internal class OfficialInboxStore(context: Context) {
-    private val database = InboxDatabase(context.applicationContext)
+internal class OfficialInboxStore(context: Context, databaseName: String = "official_inbox.db") {
+    private val database = InboxDatabase(context.applicationContext, databaseName)
     private val smsAnalyzer = ModelSmsAnalyzer(context)
     private val revision = MutableStateFlow(0L)
     private val key: SecretKey by lazy {
@@ -176,6 +176,8 @@ internal class OfficialInboxStore(context: Context) {
         refresh()
     }
 
+    internal fun close() = database.close()
+
     private fun readNotices(): List<OfficialNotice> {
         val db = database.writableDatabase
         removeExpired(db)
@@ -218,7 +220,7 @@ internal class OfficialInboxStore(context: Context) {
         return Base64.encodeToString(mac.doFinal(), Base64.NO_WRAP)
     }
 
-    private class InboxDatabase(context: Context) : SQLiteOpenHelper(context, "official_inbox.db", null, 3) {
+    private class InboxDatabase(context: Context, name: String) : SQLiteOpenHelper(context, name, null, 3) {
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL(
                 """CREATE TABLE notices (

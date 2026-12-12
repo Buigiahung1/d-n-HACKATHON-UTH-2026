@@ -3,6 +3,8 @@ package com.uth.smsguard.analysis
 import android.app.Activity
 import android.app.Instrumentation
 import android.os.Bundle
+import com.uth.smsguard.kim.verifyKimStorage
+import com.uth.smsguard.platform.inbox.verifyInboxMigration
 import org.json.JSONArray
 
 class ModelParityInstrumentation : Instrumentation() {
@@ -28,6 +30,8 @@ class ModelParityInstrumentation : Instrumentation() {
             result.putDouble("model_load_ms", loadMs)
             result.putDouble("mean_inference_ms_for_fixtures", report.meanInferenceMs)
             result.putLong("java_heap_delta_bytes", heapDelta)
+            result.putInt("kim_storage_scenarios_passed", verifyKimStorage(targetContext))
+            result.putBoolean("inbox_migration_passed", verifyInboxMigration(targetContext))
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {
             result.putString("error", error.message ?: error.javaClass.simpleName)

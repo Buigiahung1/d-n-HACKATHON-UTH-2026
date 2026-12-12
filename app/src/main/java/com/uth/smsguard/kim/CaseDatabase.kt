@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /** SQLite backing store shared by cases, evidence, Inbox items and SMS jobs. */
-class CaseDatabase(context: Context) : SQLiteOpenHelper(context, "anti_scam.db", null, 1) {
+class CaseDatabase(context: Context, name: String = "anti_scam.db") : SQLiteOpenHelper(context, name, null, 1) {
     override fun onConfigure(db: SQLiteDatabase) {
         db.setForeignKeyConstraintsEnabled(true)
     }

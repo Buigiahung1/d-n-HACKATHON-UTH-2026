@@ -6,6 +6,25 @@ Mã nguồn contract và điều phối nằm trong `src/main/kotlin`. App Andro
 
 `app` dùng `kim-preview/src/main/kotlin` làm source set. `SmsGuardApplication.kimServices` tạo SQLite, scorer từ asset, điều phối và hàng đợi SMS. Màn hình nhập tay gọi `AnalysisCoordinator`; SMS được ghi Job trước khi WorkManager phân tích. Bản tích hợp dùng SQLiteOpenHelper theo lựa chọn Room / SQLite của nhóm. Package `uth.antiscam` là package chung của contract, còn code phụ thuộc Android nằm dưới `com.uth.smsguard.kim`.
 
+Pipeline train/đánh giá của Hưng nằm trong `model/` ở nhánh tích hợp. Bản
+`test.csv` đã khóa chỉ được chép tạm vào `model/data/processed/` sau khi khớp
+SHA-256 trong `split_manifest.json`; không đưa file test lên Git. Kết quả cuối
+được lưu tại `model/group_cv_v1/test_evaluation.md`.
+
+Bộ instrumentation Android hiện chạy cả đối chiếu model, năm kịch bản SQLite/Job
+của Kim và migration hộp thư v1 của Tân. Trên máy có Android SDK, build và cài
+hai APK test rồi chạy:
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -r com.uth.smsguard.test/com.uth.smsguard.analysis.ModelParityInstrumentation
+```
+
+Kết quả phải có `fixtures_passed=4`, `kim_storage_scenarios_passed=5` và
+`inbox_migration_passed=true`. Việc nhận SMS/thông báo thật vẫn cần thử trên máy.
+
 ### API cho giao diện của Hào
 
 Gọi qua `(application as SmsGuardApplication).kimServices` trong ViewModel. Các `Flow` dưới đây phát giá trị đầu tiên khi bắt đầu thu thập và phát lại khi SQLite thay đổi. Thu thập bằng `collectAsStateWithLifecycle()` trong Compose.
