@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.uth.smsguard.qr.QrPayloadTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-12T18:55:43" hostname="MSI" time="0.011">
+  <properties/>
+  <testcase name="crcDoesNotProvePayeeTrust" classname="com.uth.smsguard.qr.QrPayloadTest" time="0.011"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

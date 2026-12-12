@@ -1,0 +1,117 @@
+{
+  "generated_at_utc": "2026-12-12T18:19:19.480795+00:00",
+  "source_downloaded_at_utc": "2026-12-12T18:19:01.667901+00:00",
+  "source_readme_downloaded_at_utc": "2026-12-12T18:19:02.305964+00:00",
+  "source_url": "https://raw.githubusercontent.com/trannguyenthaituan251209/vietnamese_sms_dataset/main/full_dataset.csv",
+  "source_readme_url": "https://raw.githubusercontent.com/trannguyenthaituan251209/vietnamese_sms_dataset/main/README.md",
+  "source_sha256": "710cd7b56ef1b4aa82e72c1be0f46a5c89a5fdce8382b30874b3cea494d16e3e",
+  "source_readme_sha256": "bb8faa7a649d2c7a08da60c47bfdf416404836cd9194d06518c6f1b62ecb3ee7",
+  "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+  "seed": 42,
+  "fractions": {
+    "train": 0.7,
+    "validation": 0.15,
+    "test": 0.15
+  },
+  "thresholds": {
+    "char_5gram_jaccard_group": 0.8
+  },
+  "preprocessing_spec_version": "1.1.0",
+  "split_method": "randomized_greedy_stratified_group",
+  "split_diagnostics": {
+    "method": "randomized_greedy_stratified_group",
+    "restarts": 128,
+    "labels": {
+      "0": {
+        "group_count": 1451,
+        "groups_per_split_possible": true,
+        "allocation_score": 0.026101277003
+      },
+      "1": {
+        "group_count": 558,
+        "groups_per_split_possible": true,
+        "allocation_score": 1.85593e-06
+      }
+    }
+  },
+  "python_version": "3.13.7",
+  "runtime": "Python standard library only",
+  "source_invalid_rows": [],
+  "outputs": {
+    "train": {
+      "path": "model/data/processed/train.csv",
+      "sha256": "9461a23fbc7de1b5392b1456706caabfd3cee652b57dc01293f305ac2b5848b5"
+    },
+    "validation": {
+      "path": "model/data/processed/validation.csv",
+      "sha256": "6fb9419875ebbc1f56b571921809ccef2808095ba1e01edb048a2985d994d574"
+    },
+    "test": {
+      "path": "model/data/processed/test.csv",
+      "sha256": "493ebf6214ed57e8d261b6b014adade8e4919cbc2f483f1542299f6a7876868d"
+    },
+    "quarantine_conflicts": {
+      "path": "model/data/processed/quarantine_conflicts.csv",
+      "sha256": "a0ea0bc1199a51907efd0460973052330d4a34c3f173a3c789a88adfc52f9be6"
+    }
+  },
+  "split_group_counts": {
+    "train": 1429,
+    "validation": 238,
+    "test": 342
+  },
+  "split_row_counts": {
+    "train": 2090,
+    "validation": 447,
+    "test": 444
+  },
+  "split_statistics": {
+    "train": {
+      "rows": 2090,
+      "groups": 1429,
+      "labels": {
+        "0": 1534,
+        "1": 556
+      },
+      "singleton_groups": 1203,
+      "multi_member_groups": 226,
+      "largest_group": 75,
+      "duplicate_train_text_surplus": 346
+    },
+    "validation": {
+      "rows": 447,
+      "groups": 238,
+      "labels": {
+        "0": 328,
+        "1": 119
+      },
+      "singleton_groups": 179,
+      "multi_member_groups": 59,
+      "largest_group": 37,
+      "duplicate_train_text_surplus": 112
+    },
+    "test": {
+      "rows": 444,
+      "groups": 342,
+      "labels": {
+        "0": 325,
+        "1": 119
+      },
+      "singleton_groups": 326,
+      "multi_member_groups": 16,
+      "largest_group": 61,
+      "duplicate_train_text_surplus": 63
+    }
+  },
+  "cross_split_exact_train_text": {
+    "train-validation": 0,
+    "train-test": 0,
+    "validation-test": 0
+  },
+  "cross_split_jaccard_ge_080": {
+    "train-validation": 0,
+    "train-test": 0,
+    "validation-test": 0
+  },
+  "quarantine_row_count": 10
+}
