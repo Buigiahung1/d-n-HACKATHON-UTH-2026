@@ -1,0 +1,39 @@
+name: Build iOS
+
+on:
+  push:
+    branches: [feature/ios-kmp]
+  pull_request:
+    paths:
+      - 'iosApp/**'
+      - 'shared/**'
+      - 'model/group_cv_v1/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - '.github/workflows/ios-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select toolchain
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.4.app/Contents/Developer
+          xcodebuild -version
+          /usr/libexec/java_home -v 17
+      - name: Build unsigned simulator app
+        run: |
+          set -o pipefail
+          xcodebuild -project iosApp/AntiScam.xcodeproj -scheme AntiScam \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/antiscam-ios" CODE_SIGNING_ALLOWED=NO build
+      - name: Check bundled weights
+        run: |
+          gzip -dc model/group_cv_v1/android_weights.json.gz |
+            cmp - "$RUNNER_TEMP/antiscam-ios/Build/Products/Debug-iphonesimulator/AntiScam.app/sms-weights.json"

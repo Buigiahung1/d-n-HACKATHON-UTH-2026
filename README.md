@@ -5,6 +5,8 @@ ghép khung tiếp nhận SMS của Tân với điều phối, model và SQLite 
 
 [Thiết kế AntiScam UTH và prototype trên Figma](design/README.md)
 
+[Build và kiểm thử bản iOS](iosApp/README.md)
+
 Giao diện Android hiện nối các mục **Kiểm tra**, **Cảnh báo**, **Lịch sử** và
 **Cài đặt** với dữ liệu trên máy. Trong hồ sơ có thể bổ sung nội dung, xem trước
 cảnh báo để chia sẻ và xóa hồ sơ. API đọc và kiểm tra QR từ ảnh đã có, giao
