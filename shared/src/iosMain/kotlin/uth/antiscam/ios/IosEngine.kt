@@ -22,7 +22,7 @@ interface IosPlatform {
     fun webOrigin(url: String): String?
     fun fingerprint(text: String): String
     fun saveSnapshot(snapshot: String): Boolean
-    fun newId(): String
+    fun generateCaseId(): String
     fun nowMillis(): Long
 }
 
@@ -53,7 +53,7 @@ class IosEngine internal constructor(scorer: SmsScorer, snapshot: String?, priva
         (if (source == Source.QR) qr.limitedAnalysis(id, text) else null) ?: model.analyze(id, text, source)
     }
     private val coordinator = AnalysisCoordinator(
-        store, analyzer, preprocessor, platform::newId, platform::nowMillis, platform::fingerprint,
+        store, analyzer, preprocessor, platform::generateCaseId, platform::nowMillis, platform::fingerprint,
     )
 
     init {

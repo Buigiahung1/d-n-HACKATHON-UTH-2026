@@ -42,7 +42,7 @@ final class PlatformServices: NSObject, IosPlatform {
         return code.map { String(format: "%02x", $0) }.joined()
     }
 
-    func newId() -> String { UUID().uuidString.lowercased() }
+    func generateCaseId() -> String { UUID().uuidString.lowercased() }
     func nowMillis() -> Int64 { Int64(Date().timeIntervalSince1970 * 1_000) }
 
     func webOrigin(url: String) -> String? {

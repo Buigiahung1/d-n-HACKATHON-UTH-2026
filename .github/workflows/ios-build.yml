@@ -40,7 +40,7 @@ jobs:
           lines = pathlib.Path(sys.argv[1]).read_text(errors="replace").splitlines()
           clues = set()
           for i, line in enumerate(lines):
-              if re.search(r"\berror:|^e:|What went wrong|^FAILURE:", line):
+              if re.search(r"\b(?:error|note):|^e:|What went wrong|^FAILURE:", line):
                   clues.update(range(i, min(i + 6, len(lines))))
           selected = [lines[i] for i in sorted(clues)] if clues else lines[-25:]
           for line in selected[:50]:
