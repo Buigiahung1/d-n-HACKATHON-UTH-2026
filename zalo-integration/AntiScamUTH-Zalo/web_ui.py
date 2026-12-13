@@ -358,6 +358,7 @@ def start() -> int:
     command = [str(go_binary)]
 
     child_env = os.environ.copy()
+    child_env.setdefault("ANTISCAM_PYTHON", sys.executable)
     registration_key = "CONTROL_PLANE_ALLOW_REGISTRATION"
     if registration_key in child_env:
         try:

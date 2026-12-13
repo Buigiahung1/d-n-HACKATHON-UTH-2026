@@ -90,6 +90,30 @@ func TestViewOnlyGrantCannotWriteConversations(t *testing.T) {
 	}
 }
 
+func TestZaloAntiScamResultsDoNotExposeMessageText(t *testing.T) {
+	f := newScopeFixture(t)
+	if _, err := f.db.Exec("UPDATE conversations SET platform='zalo' WHERE id=?", f.convID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.db.Exec("INSERT INTO messages(id,conversation_id,direction,source,content_type,body,created_at) "+
+		"VALUES ('m_in_sync',?,'inbound','contact','text','private message',?)", f.convID, store.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.db.Exec("INSERT INTO messages(id,conversation_id,direction,source,content_type,body,created_at,provider_used,reply_to_message_id) "+
+		"VALUES ('m_out_sync',?,'outbound','bot','text','⚠️ CẢNH BÁO private message',?,'zalo-chat-char-lr-v2','m_in_sync')",
+		f.convID, store.Now()); err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	c := &Ctx{App: f.app, R: httptest.NewRequest(http.MethodGet, "/api/antiscam/zalo-results", nil), W: rec, User: f.owner}
+	if err := f.app.zaloAntiScamResults(c); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(rec.Body.Bytes(), []byte("HIGH")) || bytes.Contains(rec.Body.Bytes(), []byte("private message")) {
+		t.Fatalf("expected risk metadata only: %s", rec.Body.String())
+	}
+}
+
 func TestOwnerCanChangeConversationState(t *testing.T) {
 	f := newScopeFixture(t)
 	c := f.conversationCtx(t, http.MethodPost, "/api/conversations/c_scope/state", []byte(`{"state":"replied"}`), f.owner)

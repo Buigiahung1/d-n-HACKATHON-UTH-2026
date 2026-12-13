@@ -911,20 +911,36 @@ func (a *App) setBotAI(c *Ctx) *apierr.Error {
 		}
 		blockLimit = &limit
 	}
-	updated, err := a.DB.SetBotAISettings(botID, aiEnabled, blockMode, blockLimit)
+	var antiScamEnabled *bool
+	if value, present := payload["antiscam_enabled"]; present {
+		enabled, ok := value.(bool)
+		if !ok {
+			return apierr.Raise("VALIDATION_NAME_INVALID", map[string]any{"field": "antiscam_enabled"})
+		}
+		bot, err := a.DB.GetBotRaw(botID)
+		if err != nil {
+			return apierr.Unexpected(err)
+		}
+		if bot == nil || asString(bot["platform"]) != "zalo" {
+			return apierr.Raise("VALIDATION_NAME_INVALID", map[string]any{"field": "antiscam_enabled"})
+		}
+		antiScamEnabled = &enabled
+	}
+	updated, err := a.DB.SetBotAISettings(botID, aiEnabled, blockMode, blockLimit, antiScamEnabled)
 	if err != nil {
 		return apierr.Unexpected(err)
 	}
 	a.Hub.Publish("bot.ai_settings_changed", &botID, "info", map[string]any{
-		"ai_enabled":  asBool(updated["ai_enabled"]),
-		"block_mode":  defaultString(updated["block_mode"], "none"),
-		"block_limit": asInt(updated["block_limit"]),
+		"ai_enabled":       asBool(updated["ai_enabled"]),
+		"block_mode":       defaultString(updated["block_mode"], "none"),
+		"block_limit":      asInt(updated["block_limit"]),
+		"antiscam_enabled": updated["antiscam_enabled"],
 	})
 	a.audit("bot.ai_settings_changed",
 		asString(c.Raw["username"])+" cập nhật cài đặt AI cho bot "+
 			defaultString(updated["name"], botID)+".", botID)
 	out := map[string]any{"updated_at": jsonx.Now()}
-	for key, value := range updated {
+	for key, value := range a.publicBot(updated, c.IsAdmin()) {
 		out[key] = value
 	}
 	return c.respond(out)

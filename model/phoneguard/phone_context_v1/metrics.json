@@ -1,0 +1,42 @@
+{
+  "dataset": "Vietnamese SMS Dataset",
+  "license": "CC BY 4.0",
+  "train_rows": 2394,
+  "test_rows": 597,
+  "task": "SMS context spam/scam vs legitimate; label semantics inherited from source",
+  "model": "character 3-5 gram TF-IDF + balanced Logistic Regression",
+  "test": {
+    "n": 597,
+    "accuracy": 0.8827470686767169,
+    "precision": 0.7115384615384616,
+    "recall": 0.9367088607594937,
+    "f1": 0.8087431693989071,
+    "confusion_matrix": [
+      [
+        379,
+        60
+      ],
+      [
+        10,
+        148
+      ]
+    ],
+    "false_positive_rate": 0.1366742596810934,
+    "false_negative_rate": 0.06329113924050633
+  },
+  "phone_policy": {
+    "raw_numbers_stored": false,
+    "phone_feature": "[PHONE] placeholder only",
+    "lookup_states": [
+      "reported_warning",
+      "official_contact_match",
+      "unknown"
+    ],
+    "unknown_is_safe": false
+  },
+  "limitations": [
+    "label 1 may combine spam and scam",
+    "SMS context model is not a phone reputation model",
+    "no real subscriber phone list used"
+  ]
+}

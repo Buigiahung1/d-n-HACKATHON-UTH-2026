@@ -540,14 +540,20 @@ func (m *Manager) spawnWorker(botID, instanceID string, bot store.Row) (*WorkerH
 		"PYTHONIOENCODING=utf-8",
 		"PYTHONUTF8=1",
 	)
-	ownerProxy, _, apiErr := m.proxyForBot(bot)
+	ownerProxy, proxyID, apiErr := m.proxyForBot(bot)
 	if apiErr != nil {
 		logFile.Close()
 		_ = os.Remove(authLock)
 		return nil, apiErr
 	}
-	for key, value := range ownerProxy.Env() {
-		command.Env = setEnv(command.Env, key, value)
+	if proxyID == "" {
+		for _, key := range []string{"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"} {
+			command.Env = setEnv(command.Env, key, "")
+		}
+	} else {
+		for key, value := range ownerProxy.Env() {
+			command.Env = setEnv(command.Env, key, value)
+		}
 	}
 	platformName := asString(bot["platform"])
 	if platformName == "whatsapp" {
@@ -1186,6 +1192,9 @@ func (m *Manager) gowaForBot(bot store.Row) (*GOWAServer, *apierr.Error) {
 }
 
 func (m *Manager) proxyForBot(bot store.Row) (proxy.Proxy, string, *apierr.Error) {
+	if m.localDirectZaloQR(bot) {
+		return proxy.Proxy{}, "", nil
+	}
 	record, value, ok, err := m.DB.VerifiedProxyForBot(bot)
 	if err != nil {
 		return proxy.Proxy{}, "", apierr.Unexpected(err)
@@ -1212,6 +1221,9 @@ func (m *Manager) ResetProxyGOWA(proxyID string) {
 }
 
 func (m *Manager) ensureProxyReady(bot store.Row) *apierr.Error {
+	if m.localDirectZaloQR(bot) {
+		return nil
+	}
 	record, value, ok, err := m.DB.VerifiedProxyForBot(bot)
 	if err != nil {
 		return apierr.Unexpected(err)
@@ -1241,6 +1253,15 @@ func (m *Manager) ensureProxyReady(bot store.Row) *apierr.Error {
 	m.proxyCheckAt[record.ID] = time.Now()
 	m.mu.Unlock()
 	return nil
+}
+
+func (m *Manager) localDirectZaloQR(bot store.Row) bool {
+	if m.Settings == nil || !m.Settings.AllowLocalDirectZaloQR || m.Settings.PublicOrigin != "" {
+		return false
+	}
+	return m.Settings.Host == "127.0.0.1" &&
+		asString(bot["platform"]) == "zalo" && zaloLoginMode(bot) == "qr" &&
+		strings.TrimSpace(asString(bot["proxy_id"])) == ""
 }
 
 func (m *Manager) WatchProxies(ctx context.Context, interval time.Duration) {

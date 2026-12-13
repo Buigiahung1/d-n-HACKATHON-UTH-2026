@@ -1,6 +1,9 @@
 package ai
 
-import "context"
+import (
+	"context"
+	"errors"
+)
 
 // LocalClient adapts *Brain to the interfaces aiworker expects: the ReplyClient
 // pair (GenerateReply + Summary) and the optional SuggestionClient
@@ -15,6 +18,23 @@ func NewLocalClient(brain *Brain) *LocalClient { return &LocalClient{Brain: brai
 
 func (c *LocalClient) GenerateReply(ctx context.Context, botID, conversationID, messageID string) (*ReplyResult, error) {
 	return c.Brain.GenerateReply(ctx, botID, conversationID, messageID)
+}
+
+// GenerateAntiScamReply pins this job to the local classifier. A concurrent
+// configuration change cannot send the text to a paid provider.
+func (c *LocalClient) GenerateAntiScamReply(ctx context.Context, botID, conversationID, messageID string) (*ReplyResult, error) {
+	bot, err := c.Brain.DB.GetBotRaw(botID)
+	if err != nil {
+		return nil, err
+	}
+	conversation, err := c.Brain.DB.GetConversation(conversationID)
+	if err != nil {
+		return nil, err
+	}
+	if !LocalAntiScamChat(bot, conversation) {
+		return nil, errors.New("AntiScam không còn được bật cho hội thoại này")
+	}
+	return c.Brain.antiScamReply(ctx, conversationID, messageID)
 }
 
 func (c *LocalClient) GenerateReplyWithSecrets(ctx context.Context, botID, conversationID, messageID string,

@@ -82,7 +82,7 @@ class AnalysisCoordinator(
             if (masked.isBlank()) return null
 
             val evidenceId = UUID.randomUUID().toString()
-            val analysis = analyzer.analyze(evidenceId, masked, source)
+            val analysis = analyzer.analyzeRaw(evidenceId, normalized, masked, source)
             if (!analysis.isValidFor(evidenceId, masked)) return null
 
             Evidence(evidenceId, source, masked, fingerprint, System.currentTimeMillis(), analysis)

@@ -56,6 +56,10 @@ type ReplyClient interface {
 	Summary(ctx context.Context, botID, conversationID string, maxChars int) (map[string]any, error)
 }
 
+type localAntiScamClient interface {
+	GenerateAntiScamReply(ctx context.Context, botID, conversationID, messageID string) (*ai.ReplyResult, error)
+}
+
 // SecretReplyClient is implemented by clients that can carry server-side
 // plugin capabilities in the loopback request without persisting them.
 type SecretReplyClient interface {
@@ -526,6 +530,7 @@ func (w *Worker) process(job *queue.Job) {
 	}
 	defer release()
 	ownerID := jsonx.AsString(bot["owner_id"])
+	localAntiScam := ai.LocalAntiScamChat(bot, conversation)
 	// Price the whole turn before calling the provider so a configured price
 	// above the remaining balance never burns an AI call that cannot be billed.
 	replyCost := features.ReplyBaseCost()
@@ -543,7 +548,11 @@ func (w *Worker) process(job *queue.Job) {
 	// Admins are billed like every other owner: a zero balance must stop the
 	// call before the provider is invoked.
 	if ownerID != "" {
-		balance, balanceErr := w.DB.TokenBalance(ownerID)
+		var balance float64
+		var balanceErr error
+		if !localAntiScam {
+			balance, balanceErr = w.DB.TokenBalance(ownerID)
+		}
 		if balanceErr != nil {
 			// Fail closed: an unreadable balance must not turn into a free
 			// AI call (e.g. the owner row disappeared mid-flight).
@@ -553,7 +562,7 @@ func (w *Worker) process(job *queue.Job) {
 			ack()
 			return
 		}
-		if replyCost > 0 && balance < replyCost {
+		if !localAntiScam && replyCost > 0 && balance < replyCost {
 			_ = w.DB.AddEvent(jsonx.NewID("e"), botID, "billing.insufficient_tokens", "warning",
 				"Không trả lời tự động vì tài khoản không đủ "+formatTokenBalance(replyCost)+" token cho lượt này.")
 			_ = w.DB.SetConversationState(conversationID, "needs_reply")
@@ -571,7 +580,16 @@ func (w *Worker) process(job *queue.Job) {
 			}
 		}
 	}
-	result, err := w.generateReply(ctx, botID, conversationID, job.MessageID)
+	var result *ai.ReplyResult
+	if localAntiScam {
+		if client, ok := w.AI.(localAntiScamClient); ok {
+			result, err = client.GenerateAntiScamReply(ctx, botID, conversationID, job.MessageID)
+		} else {
+			err = errors.New("Không có bộ phân tích AntiScam cục bộ")
+		}
+	} else {
+		result, err = w.generateReply(ctx, botID, conversationID, job.MessageID)
+	}
 	if err != nil {
 		code := "AI_UNAVAILABLE"
 		var serviceErr *ai.Error
@@ -624,7 +642,7 @@ func (w *Worker) process(job *queue.Job) {
 		return
 	}
 
-	if len(replies) > 0 && ownerID != "" {
+	if !localAntiScam && len(replies) > 0 && ownerID != "" {
 		// replyCost was computed before the provider call with the runtime-resolved
 		// entries, so suite/image surcharges match the configuration at intake.
 		charge, chargeErr := w.DB.ConsumeTokens(ownerID, "reply:"+job.MessageID, replyCost, "ai_reply")
@@ -693,11 +711,13 @@ func (w *Worker) process(job *queue.Job) {
 	// send_image is part of the same plan: an image failure rolls back the
 	// whole reply instead of leaving a text without its product images.
 	imageParts := []store.ReplyPlanPart(nil)
-	w.runCode(ctx, "ai.post_reply", "send_image",
-		func(context.Context, features.PlanBinding) (any, error) {
-			imageParts = w.productImageParts(botID, joinReplyBodies(replies), resolved)
-			return imageParts, nil
-		})
+	if !localAntiScam {
+		w.runCode(ctx, "ai.post_reply", "send_image",
+			func(context.Context, features.PlanBinding) (any, error) {
+				imageParts = w.productImageParts(botID, joinReplyBodies(replies), resolved)
+				return imageParts, nil
+			})
+	}
 	parts = append(parts, imageParts...)
 	plan, err := w.DB.CommitReplyPlan(store.ReplyPlanParams{
 		BotID:            botID,
@@ -783,7 +803,9 @@ func (w *Worker) process(job *queue.Job) {
 	// text/image parts, their actions and the plan were committed atomically
 	// above; send_image no longer inserts after the plan.
 	// chat_summary refreshes asynchronously; a provider failure only logs.
-	w.maybeRefreshSummary(botID, conversationID, resolved)
+	if !localAntiScam {
+		w.maybeRefreshSummary(botID, conversationID, resolved)
+	}
 	// Suggestions run after the reply was queued, so the customer is not kept
 	// waiting. The plugin owns its separate 1-token charge.
 	w.maybeGenerateSuggestions(job, bot, conversation, resolved)

@@ -53,14 +53,27 @@ func TestAntiScamZaloRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ANTISCAM_ZALO_BOT_ID", "b1")
+	t.Setenv("ANTISCAM_ZALO_BOT_ID", "")
+	enabled := true
+	if _, err := db.SetBotAISettings("b1", nil, nil, nil, &enabled); err != nil {
+		t.Fatal(err)
+	}
 	result, err := brain.GenerateReply(ctx, "b1", "c1", "m1")
 	if err != nil {
 		t.Fatal(err)
 	}
 	text := result.Result["replies"].([]any)[0].(map[string]any)["body"].(string)
 	id, err := client.SendMessage(ctx, message["chat"].(map[string]any)["id"].(string), text)
-	if err != nil || id != "out-1" || sent.ChatID != "c1" || !strings.Contains(sent.Text, "CẢNH BÁO") || result.Provider != "antiscam-v4.1" {
+	if err != nil || id != "out-1" || sent.ChatID != "c1" || !strings.Contains(sent.Text, "CẢNH BÁO") || result.Provider != "zalo-chat-char-lr-v2" {
 		t.Fatal("unexpected result", err)
+	}
+	enabled = false
+	if _, err := db.SetBotAISettings("b1", nil, nil, nil, &enabled); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ANTISCAM_ZALO_BOT_ID", "b1")
+	bot, err := db.GetBotRaw("b1")
+	if err != nil || bot == nil || brain.antiScamSelected(bot) {
+		t.Fatalf("explicitly disabled bot must override demo selection: %v", err)
 	}
 }

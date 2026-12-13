@@ -138,8 +138,8 @@ func (db *DB) SetLoginStatus(botID, status string) error {
 	return err
 }
 
-// SetBotAISettings updates the reply switch and blocking mode.
-func (db *DB) SetBotAISettings(botID string, aiEnabled *bool, blockMode *string, blockLimit *int) (Row, error) {
+// SetBotAISettings updates the reply switch, blocking mode and AntiScam opt-in.
+func (db *DB) SetBotAISettings(botID string, aiEnabled *bool, blockMode *string, blockLimit *int, antiScamEnabled *bool) (Row, error) {
 	sets := []string{}
 	params := []any{}
 	if aiEnabled != nil {
@@ -157,6 +157,10 @@ func (db *DB) SetBotAISettings(botID string, aiEnabled *bool, blockMode *string,
 	if blockLimit != nil {
 		sets = append(sets, "block_limit = ?")
 		params = append(params, *blockLimit)
+	}
+	if antiScamEnabled != nil {
+		sets = append(sets, "antiscam_enabled = ?")
+		params = append(params, boolToInt(*antiScamEnabled))
 	}
 	if len(sets) == 0 {
 		return db.GetBot(botID)

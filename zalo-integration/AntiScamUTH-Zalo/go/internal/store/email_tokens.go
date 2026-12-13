@@ -1,10 +1,49 @@
 package store
 
 import (
+	"database/sql"
 	"time"
 
 	"botcontrolplane/internal/jsonx"
 )
+
+const livePasswordReset = "token_hash = ? AND kind = 'reset' AND used_at IS NULL AND expires_at > ? " +
+	"AND EXISTS (SELECT 1 FROM users WHERE users.id = email_tokens.user_id " +
+	"AND users.email = email_tokens.email AND users.status = 'active' AND users.deleted_at IS NULL)"
+
+func (db *DB) PasswordResetAccount(tokenHash string) (Row, error) {
+	return db.QueryOne("SELECT id, username FROM users WHERE id = "+
+		"(SELECT user_id FROM email_tokens WHERE "+livePasswordReset+")", tokenHash, Now())
+}
+
+// ApplyPasswordReset claims the token, sets the password and revokes sessions
+// together so a failed write leaves the account and recovery link usable.
+func (db *DB) ApplyPasswordReset(tokenHash, passwordHash string) (bool, error) {
+	applied := false
+	err := db.Tx(func(tx *sql.Tx) error {
+		now := Now()
+		row, err := queryOneTx(tx, "UPDATE email_tokens SET used_at = ? WHERE "+
+			livePasswordReset+" RETURNING user_id", now, tokenHash, now)
+		if err != nil || row == nil {
+			return err
+		}
+		userID := asString(row["user_id"])
+		if _, err := tx.Exec(setUserPasswordSQL, passwordHash, 0, now, now, userID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec("DELETE FROM email_tokens WHERE user_id = ? AND kind = ? AND used_at IS NULL",
+			userID, EmailTokenReset); err != nil {
+			return err
+		}
+		if _, err := tx.Exec("UPDATE auth_sessions SET revoked_at = ?, revoke_reason = 'password_reset' "+
+			"WHERE user_id = ? AND revoked_at IS NULL", now, userID); err != nil {
+			return err
+		}
+		applied = true
+		return nil
+	})
+	return applied && err == nil, err
+}
 
 const (
 	EmailTokenVerify = "verify"

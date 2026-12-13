@@ -1921,7 +1921,7 @@ function showAuthGate(message = "", requestedMode = null) {
         card.replaceChildren(          el("span", {
  class: "auth-badge" }, [icon("mail", 22)]),          el("h1", {
  class: "auth-title", text: "Kiểm tra hộp thư" }),          el("p", {
-            class: "auth-desc",            text: "Nếu tài khoản tồn tại và có email, liên kết đặt lại mật khẩu đã được gửi. Kiểm tra cả mục Spam. Liên kết hết hạn sau 30 phút.",          }),          el("button", {
+            class: "auth-desc",            text: "Nếu tài khoản có email đã xác minh, hãy kiểm tra hộp thư và mục Spam. Liên kết có hiệu lực trong 30 phút. Nếu chưa từng xác minh email, hãy liên hệ quản trị viên để đặt lại mật khẩu.",          }),          el("button", {
             class: "btn primary auth-submit", type: "button", text: "Về đăng nhập",            onclick: () => showAuthGate("", "login"),          }),        );
         refreshIcons();
         announce(labels.announce);
@@ -2350,12 +2350,14 @@ function clearSensitiveData(cacheUser = chatCacheUser()) {
   if (view) clear(view);
   const banner = $("#banner");
   if (banner) clear(banner);}
-async function logout() {
+async function logout(requireServer = false) {
   const cacheUser = chatCacheUser();
   try {
     await api("/auth/logout", {
  method: "POST", body: "{}" });  }
-  catch {    // Session may already be gone; still lock the UI.
+  catch (error) {
+    if (requireServer && state.auth.authenticated) throw error;
+    // Session may already be gone; still lock the UI.
   }
   hideBlockedScreen();
   state.auth = {
@@ -2373,6 +2375,53 @@ async function logout() {
   window.location.hash = "/";
   state.route = parseRoute();
   showAuthGate("Đã đăng xuất.");}
+
+// Android reads only account state from this page in the same WebView that
+// owns the dashboard session. Cookies, device keys and passwords stay here.
+let androidLogoutFailed = false;
+let androidZaloResults = null;
+window.uthAndroidAccount = Object.freeze({
+  results() {
+    return state.auth.authenticated && !state.auth.blocked && androidZaloResults && androidZaloResults.owner === state.auth.user?.id
+      ? androidZaloResults.items : null;
+  },
+  async refreshResults() {
+    if (!state.auth.authenticated || state.auth.blocked) return;
+    const owner = state.auth.user?.id;
+    try {
+      const data = await api("/antiscam/zalo-results");
+      if (state.auth.authenticated && state.auth.user?.id === owner) androidZaloResults = { owner, items: data.items };
+    } catch {
+      androidZaloResults = null;
+    }
+  },
+  status() {
+    if (androidLogoutFailed) {
+      androidLogoutFailed = false;
+      return "logout-failed";
+    }
+    return state.auth.authenticated && !state.auth.blocked ? "signed-in" : "signed-out";
+  },
+  async refresh() {
+    if (!state.auth.authenticated) return;
+    try {
+      const session = await fetchAuthSession();
+      if (!session.authenticated) {
+        handleAuthLost();
+      } else {
+        applyAuthSession(session);
+        if (state.auth.blocked) showBlockedScreen(state.auth.blockReason, state.auth.clickViolations);
+      }
+    } catch { /* A temporary disconnect leaves the current session in place. */ }
+  },
+  openBots: () => { window.location.hash = "/bots"; },
+  openRecoverySettings: () => { window.location.hash = "/account"; },
+  signOut() {
+    androidZaloResults = null;
+    logout(true).catch(() => { androidLogoutFailed = true; });
+  },
+});
+
 function startOfflinePoller() {
   if (offlinePoller) return;
   offlinePoller = setInterval(() => {
@@ -4902,6 +4951,19 @@ function openBlockDialog(bot) {
  text: "Bật/tắt AI trả lời cho bot này" }),    el("span", {
  class: "block-option-desc", text: "Tắt để bot chỉ nhận tin, bạn trả lời thủ công trong hộp thư." }),  ]));
   node.append(aiRow);
+  let antiScamSwitch;
+  if (bot.platform === "zalo") {
+    antiScamSwitch = el("input", { type: "checkbox" });
+    antiScamSwitch.checked = bot.antiscam_enabled === true;
+    antiScamSwitch.indeterminate = bot.antiscam_enabled == null;
+    node.append(el("label", { class: "block-option ai-switch-row" }, [
+      antiScamSwitch,
+      el("span", { class: "block-option-text" }, [
+        el("strong", { text: "Phân tích tin nhắn bằng AntiScam UTH" }),
+        el("span", { class: "block-option-desc", text: "Phân tích và tự trả lời trong chat riêng bằng mô hình trên máy chủ của bạn, với chi phí 0 token." }),
+      ]),
+    ]));
+  }
   const footer = el("div", {
  class: "dialog-footer" });
   footer.append(el("button", {
@@ -4911,9 +4973,16 @@ function openBlockDialog(bot) {
     class: "btn primary", type: "button",    onclick: async () => {
       const payload = {
         ai_enabled: aiSwitch.checked,        block_mode: mode,        block_limit: Math.max(0, Number(limitInput.value) || 0),      };
+      if (antiScamSwitch && !antiScamSwitch.indeterminate) {
+        payload.antiscam_enabled = antiScamSwitch.checked;
+      }
       try {
-        await api(`/bots/${bot.id}/ai`, {
+        const saved = await api(`/bots/${bot.id}/ai`, {
  method: "PATCH", body: JSON.stringify(payload) });
+        bot.ai_enabled = saved.ai_enabled;
+        bot.block_mode = saved.block_mode;
+        bot.block_limit = saved.block_limit;
+        bot.antiscam_enabled = saved.antiscam_enabled;
         toast(`Đã cập nhật chặn cho ${bot.name}.`);
         closeTopLayer();
         await loadBots();
@@ -5441,6 +5510,11 @@ function renderBotHeader(bot) {
   header.append(main);
   const actions = el("div", {
  class: "header-actions" });
+  if (bot.platform === "zalo") {
+    actions.append(el("button", {
+      class: "btn", type: "button", onclick: () => openBlockDialog(bot),
+    }, [icon("shield"), el("span", { text: "Cài đặt AntiScam UTH" })]));
+  }
   const isMessenger = bot.platform === "messenger";
   if (isMessenger) {    // Messenger has no QR session: saving the Page/App config *is* the login, so
     // this button replaces the separate "Bật & đăng nhập" action. Switching
@@ -5457,13 +5531,15 @@ function renderBotHeader(bot) {
     class: `btn ${startClass}`, type: "button",    disabled: transitional || botActionPending.has(bot.id) ? true : null,    "data-guard-key": `bot:${bot.id}:power`,    onclick: () => (live ? stopBot(bot) : startBot(bot)),  }, [el("span", {
  text: live ? "Tắt bot" : "Bật bot" })]));
   const canLogin = !isMessenger && (bot.login_status !== "connected" || bot.activity_status !== "running");
+  const zaloQR = bot.platform === "zalo" && !isZaloTokenMode(bot) && bot.login_mode !== "oa";
   if (canLogin) {
     const tokenMode = isZaloTokenMode(bot);
     const loginText = tokenMode
       ? (bot.activity_status !== "running" ? "Bật & kết nối" : bot.login_status === "auth_error" ? "Sửa token HTTPS" : "Cấu hình HTTPS")
+      : zaloQR ? (live ? "Hiện mã QR Zalo" : "Bật & hiện mã QR Zalo")
       : (bot.activity_status !== "running"      ? "Bật & đăng nhập"      : bot.login_status === "auth_error" ? "Đăng nhập lại" : "Đăng nhập");
     actions.append(el("button", {
-      class: "btn", type: "button",      disabled: transitional || botActionPending.has(bot.id) ? true : null,      "data-guard-key": `bot:${bot.id}:login`,      title: transitional ? "Đang chuyển trạng thái, vui lòng chờ" : tokenMode ? "Nhập token Zalo Bot API (HTTPS)" : "Mở đăng nhập (tự bật bot nếu đang tắt)",      onclick: () => loginBot(bot),    }, [el("span", {
+      class: "btn", type: "button",      disabled: transitional || botActionPending.has(bot.id) ? true : null,      "data-guard-key": `bot:${bot.id}:login`,      title: transitional ? "Đang chuyển trạng thái, vui lòng chờ" : tokenMode ? "Nhập token Zalo Bot API (HTTPS)" : "Mở đăng nhập (tự bật bot nếu đang tắt)",      onclick: () => loginBot(bot, { showZaloQR: zaloQR }),    }, [el("span", {
  text: loginText })]));  }  // The logout action also lives in the kebab menu, but it was easy to miss
   // when the card was narrow. Keep a visible danger-neutral button.
   if (bot.platform !== "messenger" && bot.login_status !== "logged_out") {
@@ -5471,10 +5547,15 @@ function renderBotHeader(bot) {
       class: "btn", type: "button",      disabled: transitional ? true : null,      title: "Dừng bot (nếu đang chạy) và xóa phiên đăng nhập",      onclick: () => confirmDialog({
         title: `Đăng xuất ${bot.name}?`,        body: "Bot sẽ dừng ngay, các tin đang chờ bị hủy và phiên đăng nhập bị xóa. Bạn cần đăng nhập lại để gửi/nhận tin.",        confirmLabel: "Đăng xuất",        cancelLabel: "Giữ nguyên",        danger: true,        onConfirm: () => logoutBotAndStop(bot),      }),    }, [icon("log-out", 15), el("span", {
  text: "Đăng xuất" })]));  }
-  if (bot.login_status === "waiting_qr" && !isZaloTokenMode(bot)) {
+  if (bot.login_status === "waiting_qr" && !isZaloTokenMode(bot) && !zaloQR) {
     actions.append(el("button", {
       class: "btn", type: "button",      "data-guard-key": `bot:${bot.id}:qr`,      onclick: () => openQrModal(bot),    }, [el("span", {
  text: "Hiện mã QR" })]));  }
+  if (zaloQR && !live && !transitional) {
+    actions.append(el("button", {
+      class: "btn", type: "button", onclick: () => openZaloLoginModeDialog(bot),
+    }, [el("span", { text: "Đổi cách kết nối Zalo" })]));
+  }
   if (bot.login_status === "connected") {
     const more = el("button", {
  class: "btn icon", type: "button", "aria-label": "Thêm hành động" }, [icon("more-vertical")]);
@@ -17271,7 +17352,7 @@ function renderAccount() {
     class: `badge ${emailVerified ? "success" : "warning"}`,    text: emailVerified ? "Đã xác minh" : "Chưa xác minh",  }) : null;
   const emailRows = el("div", {
  class: "settings-rows" }, [
-    settingsRow("Email hiện tại", "Địa chỉ email đang dùng cho tài khoản này.", emailInput, {
+    settingsRow("Email khôi phục", "Thêm email, rồi mở liên kết xác minh gửi đến hộp thư để sử dụng Quên mật khẩu.", emailInput, {
  badge: emailBadge }),
     settingsRow("Mật khẩu hiện tại", "Chỉ cần nhập khi bạn đổi sang email mới.", withPasswordToggle(emailPasswordInput)),
   ]);
@@ -19350,9 +19431,13 @@ function openMessengerLoginDialog(bot) {
  class: "btn", type: "button", onclick: () => closeTopLayer() }, [el("span", {
  text: "Đóng" })]),    ]),  ]);
   openModal(node);}
-async function loginBot(bot) {
-  if (bot.platform === "zalo") {
+async function loginBot(bot, { showZaloQR = false } = {}) {
+  if (bot.platform === "zalo" && !showZaloQR) {
     openZaloLoginModeDialog(bot);
+    return;
+  }
+  if (showZaloQR && bot.activity_status === "running" && bot.login_status === "waiting_qr") {
+    openQrModal(bot);
     return;
   }
   const guide = loginGuide(bot);

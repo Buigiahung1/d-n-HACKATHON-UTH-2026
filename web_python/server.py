@@ -21,12 +21,17 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 HERE = Path(__file__).resolve().parent
 MODEL = HERE.parent / "model"
+sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(MODEL / "scripts"))
 from sms_preprocessing import preprocess_message
+from model.urlguard.runtime import analyze_message as analyze_evidence, URL_PATTERN
 
-with gzip.open(MODEL / "group_cv_v1/android_weights.json.gz", "rt", encoding="utf8") as f:
-    weights = json.load(f)
-assert weights["preprocessing"] == "1.1.0"
+try:
+    with gzip.open(MODEL / "group_cv_v1/android_weights.json.gz", "rt", encoding="utf8") as f:
+        weights = json.load(f)
+    if weights['preprocessing'] != '1.1.0': raise ValueError('schema mismatch')
+except (OSError, ValueError, KeyError):
+    weights = None
 DB = Path(os.getenv("LOCALAPPDATA", Path.home())) / "SMSGuardWeb" / "inbox.sqlite"
 HOST = "127.0.0.1:8770"
 esc = html.escape
@@ -36,6 +41,7 @@ status = "Chưa bật đồng bộ"
 
 
 def score(body):
+    if weights is None: raise RuntimeError('SMS model unavailable')
     text = re.sub(r"\s{2,}", " ", preprocess_message(body).lower())
     counts = Counter(text[i:i+n] for n in range(weights["min_n"], weights["max_n"]+1)
                      for i in range(len(text)-n+1))
@@ -59,6 +65,11 @@ def init():
     DB.parent.mkdir(exist_ok=True)
     with closing(connection()) as db:
         db.execute("CREATE TABLE IF NOT EXISTS sms(id INTEGER PRIMARY KEY AUTOINCREMENT, src TEXT UNIQUE, sender TEXT, body TEXT, received INTEGER, risk REAL, gov INTEGER)")
+        columns = {row[1] for row in db.execute('PRAGMA table_info(sms)')}
+        if 'analysis_json' not in columns:
+            db.execute("ALTER TABLE sms ADD COLUMN analysis_json TEXT NOT NULL DEFAULT '{}'")
+        if 'aggregate_risk' not in columns:
+            db.execute("ALTER TABLE sms ADD COLUMN aggregate_risk TEXT NOT NULL DEFAULT 'INSUFFICIENT'")
         db.commit()
 
 
@@ -73,8 +84,14 @@ def save(db, key, sender, body, date):
             gov = gov and url.scheme == "https" and not url.username and any(url.hostname == d or (url.hostname or "").endswith("."+d) for d in domains)
         except ValueError:
             gov = False
-    db.execute("INSERT OR IGNORE INTO sms(src,sender,body,received,risk,gov) VALUES(?,?,?,?,?,?)",
-               (key, sender, preprocess_message(body), date, score(body), int(gov)))
+    try: probability = score(body)
+    except (RuntimeError, KeyError, ValueError): probability = None
+    evidence = analyze_evidence(body, lambda _sender, _body: dict(
+        model='group_cv_v1', riskScore=probability, isSpam=probability>=weights['threshold'], threshold=weights['threshold']))
+    # Analyze original in memory, then remove full URLs before persistence.
+    protected = preprocess_message(URL_PATTERN.sub('[URL]', body))
+    db.execute("INSERT OR IGNORE INTO sms(src,sender,body,received,risk,gov,analysis_json,aggregate_risk) VALUES(?,?,?,?,?,?,?,?)",
+               (key, sender, protected, date, probability, int(gov), json.dumps(evidence,ensure_ascii=False), evidence['risk']))
 
 
 def adb(*args):
@@ -122,8 +139,12 @@ def worker():
 
 
 def page(title, content):
+    zalo_origin = os.getenv("UTH_ZALO_DASHBOARD_ORIGIN", "").strip()
+    zalo_link = ""
+    if re.fullmatch(r"https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?", zalo_origin):
+        zalo_link = f'<p><a href="{esc(zalo_origin)}/#/bots">Bot Zalo AntiScam UTH</a></p>'
     return f'''<!doctype html><html lang="vi"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>{title} · SMS Guard</title><style>
-    *{{box-sizing:border-box}}body{{font:16px/1.5 system-ui;background:#f0f5f2;color:#183b32;margin:0}}main{{max-width:46rem;margin:auto;padding:1.3rem}}section,article,form.card{{background:white;padding:1rem;margin:1rem 0;border:1px solid #c9dbd1;border-radius:12px}}a{{color:#075746}}button,input,textarea{{font:inherit;padding:.55rem}}button{{cursor:pointer}}input,textarea{{width:100%;margin-bottom:.5rem}}nav{{display:flex;flex-wrap:wrap;gap:1rem}}p{{overflow-wrap:anywhere}}small{{color:#49665c}}.body{{white-space:pre-wrap}}summary{{cursor:pointer}}</style><main><small>SMS GUARD</small><h1>{title}</h1>{content}</main></html>'''
+    *{{box-sizing:border-box}}body{{font:16px/1.5 system-ui;background:#f0f5f2;color:#183b32;margin:0}}main{{max-width:46rem;margin:auto;padding:1.3rem}}section,article,form.card{{background:white;padding:1rem;margin:1rem 0;border:1px solid #c9dbd1;border-radius:12px}}a{{color:#075746}}button,input,textarea{{font:inherit;padding:.55rem}}button{{cursor:pointer}}input,textarea{{width:100%;margin-bottom:.5rem}}nav{{display:flex;flex-wrap:wrap;gap:1rem}}p{{overflow-wrap:anywhere}}small{{color:#49665c}}.body{{white-space:pre-wrap}}summary{{cursor:pointer}}</style><main><small>SMS GUARD</small><h1>{title}</h1>{zalo_link}{content}</main></html>'''
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -146,7 +167,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         path = urlsplit(self.path)
         q = parse_qs(path.query)
-        threshold = weights["threshold"]
+        threshold = weights["threshold"] if weights else 1.0
         with closing(connection()) as db:
             if path.path == "/alerts":
                 try:
@@ -154,7 +175,7 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     return self.send_error(400)
                 latest = db.execute("SELECT coalesce(max(id),0) FROM sms").fetchone()[0]
-                ids = [r[0] for r in db.execute("SELECT id FROM sms WHERE id>? AND id<=? AND risk>=? ORDER BY id LIMIT 50",(after,latest,threshold))]
+                ids = [r[0] for r in db.execute("SELECT id FROM sms WHERE id>? AND id<=? AND (risk>=? OR aggregate_risk='HIGH') ORDER BY id LIMIT 50",(after,latest,threshold))]
                 return self.output(json.dumps(dict(ids=ids,status=status,latest=latest)), "application/json")
             if path.path == "/app.js":
                 return self.output((HERE/"app.js").read_text("utf8"), "text/javascript")
@@ -163,11 +184,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not row:
                     return self.send_error(404)
                 body = re.sub(r'https://[^\s<>"\']+', lambda m: '<a href="'+m[0]+'" target="_blank" rel="noopener noreferrer">'+m[0]+'</a>', esc(row["body"]))
-                return self.output(page(f'Hồ sơ #{row["id"]}', f'<a href="/">← Hộp thư</a><article><b>{esc(row["sender"])}</b><p>{label(row)}</p><small>{stamp(row)} · Điểm mô hình {row["risk"]:.1%}</small><p class="body">{body}</p></article>'))
+                evidence = json.loads(row['analysis_json'])
+                sms_score = f'{row["risk"]:.1%}' if row['risk'] is not None else 'chưa khả dụng'
+                reasons = '<br>'.join(esc(f"{c['threat_type']} · {c['risk']} · {c['check_status']} · {c['engine']}: {c['reason']}") for c in evidence.get('checks', []))
+                return self.output(page(f'Hồ sơ #{row["id"]}', f'<a href="/">← Hộp thư</a><article><b>{esc(row["sender"])}</b><p>{label(row)}</p><small>{stamp(row)} · Điểm mô hình SMS {sms_score}</small><p class="body">{body}</p><p>{reasons}</p></article>'))
             if path.path != "/":
                 return self.send_error(404)
             filt = q.get("filter", ["all"])[0]
-            where = {"spam":" WHERE risk>=?", "gov":" WHERE gov=1"}.get(filt,"")
+            where = {"spam":" WHERE (risk>=? OR aggregate_risk='HIGH')", "gov":" WHERE gov=1"}.get(filt,"")
             try:
                 offset = max(0,int(q.get("offset",["0"])[0]))
             except ValueError:
@@ -226,9 +250,13 @@ def label(row):
     tags = []
     if row["gov"]:
         tags.append("Khớp tên và miền cơ quan · chưa xác thực người gửi")
-    if row["risk"] >= weights["threshold"]:
+    if weights and row['risk'] is not None and row["risk"] >= weights["threshold"]:
         tags.append("Nghi spam")
-    return " · ".join(tags) or "Tin thường"
+    if row['aggregate_risk'] == 'HIGH':
+        tags.append('Có tín hiệu nguy cơ cao')
+    elif row['aggregate_risk'] == 'INSUFFICIENT':
+        tags.append('Chưa kiểm tra đầy đủ')
+    return " · ".join(tags) or "Chưa phát hiện trong phần đã kiểm tra"
 
 
 def stamp(row):

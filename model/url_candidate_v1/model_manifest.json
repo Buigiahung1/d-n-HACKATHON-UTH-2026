@@ -1,0 +1,13 @@
+{
+  "artifact_sha256": "42e2d9a14a9fe33371e32e42d56258e0ecb80707d4a242d7ce01f7bbbef3e169",
+  "config": {
+    "C": 10.0,
+    "threshold": 0.8999999999999996
+  },
+  "extractor_version": "url-lexical-v1",
+  "extractor_sha256": "c850b9f00346b6b6271083e18bfd4449c76890969c393639cb33680cd98f857f",
+  "dataset_sha256": "4c610431fd275d8348695653eeacdece861dc7dc65ab09a2068d519247988968",
+  "psl_sha256": "a57fd8eefb000e8c6f3e4ad2df22ea9f6a6a2491f25c26ceae38a5f5b31adc2c",
+  "status": "candidate; not production",
+  "rollback": "Remove candidate adapter/config; existing SMS artifacts were not overwritten."
+}

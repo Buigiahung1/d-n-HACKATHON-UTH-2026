@@ -10,7 +10,12 @@ from pathlib import Path
 import joblib
 
 
-ROOT = Path(__file__).resolve().parents[1]
+try:
+    ROOT = Path(__file__).resolve().parents[1]
+except NameError:
+    ROOT = Path.cwd().resolve()
+    if ROOT.name == "model":
+        ROOT = ROOT.parent
 sys.path.insert(0, str(ROOT / "model/scripts"))
 from sms_preprocessing import PREPROCESSING_SPEC_VERSION, preprocess_message  # noqa: E402
 
@@ -47,4 +52,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

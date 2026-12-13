@@ -8,7 +8,7 @@ object CaseRiskAggregator {
     private fun priority(risk: Risk): Int = when (risk) {
         Risk.HIGH -> 3
         Risk.CAUTION -> 2
-        Risk.NO_SIGNAL -> 1
-        Risk.INSUFFICIENT -> 0
+        Risk.NO_SIGNAL -> 0
+        Risk.INSUFFICIENT -> 1
     }
 }

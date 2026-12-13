@@ -50,6 +50,9 @@ private const val SHARE_TEXT = "Cẩn thận với yêu cầu xác thực qua ti
 internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
     notificationId: String?, consumeNotification: (String) -> Unit,
     onLogout: () -> Unit,
+    onOpenZalo: (() -> Unit)?,
+    onOpenRecovery: (() -> Unit)? = null,
+    zaloResults: List<ZaloResult>? = null,
     feed: RiskFeedViewModel = viewModel()) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -63,15 +66,15 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
     var route by rememberSaveable { mutableStateOf("check") }
     var root by rememberSaveable { mutableStateOf("check") }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    var draft by rememberSaveable { mutableStateOf("") }
+    var draft by remember { mutableStateOf("") }
     var appendId by rememberSaveable { mutableStateOf<String?>(null) }
     var appendRevision by rememberSaveable { mutableStateOf<Long?>(null) }
     var highOnly by rememberSaveable { mutableStateOf(false) }
     var running by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var cameraReady by rememberSaveable { mutableStateOf(false) }
-    var qrOutcome by rememberSaveable { mutableStateOf("risk") }
-    var qrContent by rememberSaveable { mutableStateOf<String?>(null) }
+    var qrPreview by remember { mutableStateOf<QrDecodeResult.Ready?>(null) }
+    var qrContent by remember { mutableStateOf<String?>(null) }
     var qrSource by rememberSaveable { mutableStateOf("") }
     var readingQr by remember { mutableStateOf(false) }
     val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -81,12 +84,17 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
             error = null
             scope.launch {
                 try {
-                    val content = withContext(Dispatchers.IO) { readQrImage(context, uri) }
-                    if (content == null) error = "Không tìm thấy mã QR đọc được trong ảnh. Hãy chọn ảnh rõ hơn."
-                    else {
-                        qrContent = (services.qr.preview(content) as? QrDecodeResult.Ready)?.previewText ?: content
-                        qrSource = "Ảnh đã chọn"
-                        route = "qr_result"
+                    when (val decoded = services.qr.decode(uri)) {
+                        is QrDecodeResult.Ready -> {
+                            qrPreview = decoded
+                            qrContent = decoded.previewText
+                            qrSource = "Ảnh đã chọn"
+                            route = "qr_result"
+                        }
+                        else -> error = when(decoded) {
+                            QrDecodeResult.Error.MULTIPLE_CODES -> "Ảnh có nhiều QR. Hãy chọn ảnh chỉ có một mã."
+                            else -> "Không đọc được QR hoặc nội dung chưa hỗ trợ."
+                        }
                     }
                 } catch (e: CancellationException) { throw e }
                 catch (_: Exception) { error = "Không đọc được ảnh. Hãy chọn lại ảnh khác." }
@@ -100,6 +108,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
     }
     fun openCamera() {
         qrContent = null
+        qrPreview = null
         error = null
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
             cameraReady = true
@@ -244,7 +253,10 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         }
                     }
                     "alerts" -> {
-                        PageTitle("Cảnh báo","Xem những SMS có dấu hiệu đáng ngờ.")
+                        PageTitle("Cảnh báo","Xem tin nhắn và kết quả Zalo có dấu hiệu đáng ngờ.")
+                        if (onOpenZalo != null) {
+                            ZaloResultRows(zaloResults?.filter { it.risk in listOf("HIGH","CAUTION") }, onOpenZalo)
+                        }
                         if(inbox.isEmpty()) Hint("Chưa có cảnh báo được lưu.")
                         if(inbox.any{!it.seen}) SectionTitle("CẦN XEM TRƯỚC")
                         inbox.filter{!it.seen}.forEach { CaseTile(it.risk,it.summary,it.updatedAtMillis,true) {openCase(it.caseId)} }
@@ -265,6 +277,9 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                     }
                     "history" -> {
                         PageTitle("Lịch sử","Hồ sơ đã kiểm tra trên thiết bị này.")
+                        if (onOpenZalo != null) {
+                            ZaloResultRows(if (highOnly) zaloResults?.filter { it.risk == "HIGH" } else zaloResults, onOpenZalo)
+                        }
                         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             FilterChip(!highOnly,{highOnly=false},label={Text("Tất cả")})
                             FilterChip(highOnly,{highOnly=true},label={Text("Nguy cơ cao")})
@@ -285,7 +300,12 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         MenuRow("Hộp thư đồng bộ","Đọc lịch sử SMS và quản lý nguồn",R.drawable.uth_message) {
                             context.startActivity(Intent(context,OfficialInboxActivity::class.java))
                         }
+                        if (onOpenZalo != null) {
+                            SectionTitle("BẢO VỆ ZALO")
+                            MenuRow("Bot Zalo AntiScam UTH","Kết nối bằng QR và quản lý cảnh báo",R.drawable.uth_shield, onOpenZalo)
+                        }
                         SectionTitle("TÌM HIỂU THÊM")
+                        if (onOpenRecovery != null) MenuRow("Email khôi phục", "Xác minh email để dùng Quên mật khẩu", R.drawable.uth_shield, onOpenRecovery)
                         MenuRow("Cách kiểm tra","Tin nhắn, liên kết và ảnh QR",R.drawable.uth_info) {go("help")}
                         MenuRow("Bản tin phòng tránh","Nguồn chính thức",R.drawable.uth_link) {go("news")}
                         MenuRow("Giới thiệu AntiScam UTH","PhanTom UTH",R.drawable.uth_home) {go("about")}
@@ -294,7 +314,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                             OutlinedButton({go("privacy")},Modifier.weight(1f)) {Text("Quyền riêng tư")}
                         }
                         Spacer(Modifier.height(6.dp))
-                        SecondaryAction("Đăng xuất") { onLogout() }
+                        if (onOpenZalo != null) SecondaryAction("Đăng xuất") { onLogout() }
                     }
                     "case" -> {
                         val current=case
@@ -404,12 +424,14 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                             "Tin nhắn thông thường" to "Chiều nay nhóm mình học ở thư viện lúc 3 giờ nhé.").forEach { (title,value) ->
                             MenuRow(title,value,R.drawable.uth_message) {draft=value;appendId=null;appendRevision=null;go("check");root="check"}
                         }
-                        MenuRow("Ảnh QR chuyển khoản","Đối chiếu khoản đặt cọc · Mẫu",R.drawable.uth_qr) {go("qr")}
+                        MenuRow("Ảnh QR chuyển khoản","Đọc QR từ camera hoặc ảnh",R.drawable.uth_qr) {go("qr")}
                         SecondaryAction("Hủy") {go("check")}
                     }
                     "gallery_picker" -> {
                         PageTitle("Thêm ảnh QR", "Chọn một ảnh QR từ thư viện trên điện thoại.")
                         Hint("Android sẽ mở trình chọn ảnh hệ thống. Ứng dụng không cần quyền camera cho thao tác này.")
+                        if (readingQr) CircularProgressIndicator()
+                        else PrimaryAction("Chọn ảnh QR") { galleryPicker.launch("image/*") }
                         SecondaryAction("Quay lại màn quét") { go("qr_camera") }
                     }
                     "qr_sources" -> {
@@ -423,16 +445,16 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                                 Hint("Ảnh sẽ được đọc để xác nhận thông tin trước khi kiểm tra.")
                             }
                         }
-                        PrimaryAction("Chọn ảnh QR") { go("qr_camera") }
+                        PrimaryAction("Chọn ảnh QR") { go("gallery_picker") }
                         SecondaryAction("Mở camera quét QR") { openCamera() }
                     }
                     "qr_camera" -> {
-                        if (cameraReady) TextButton(onClick={qrOutcome="safe";route="qr_result"}) { Text("Xem thử kết quả QR an toàn") }
                         if (!cameraReady) PrimaryAction("Cấp quyền camera") { openCamera() }
                         PageTitle("Quét QR bằng camera", "Đưa điện thoại ổn định để mã nằm trọn trong khung.")
                         Box(Modifier.size(224.dp).align(Alignment.CenterHorizontally).background(Color(0xFF071827), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
                             if (cameraReady) EmbeddedCameraPreview(Modifier.fillMaxSize(), onDecoded = { content ->
-                                qrContent = (services.qr.preview(content) as? QrDecodeResult.Ready)?.previewText ?: content
+                                qrPreview = services.qr.preview(content) as? QrDecodeResult.Ready
+                                qrContent = qrPreview?.previewText
                                 qrSource = "Camera"
                                 error = null
                                 route = "qr_result"
@@ -457,65 +479,38 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                                 Text(qrSource, color = UthMuted, fontSize = 13.sp)
                             }
                             Hint("Nội dung được đọc trực tiếp từ mã QR, chưa được xác thực. Hãy xác minh người nhận qua kênh chính thức trước khi giao dịch.")
-                        } else if (qrOutcome == "risk") {
-                            Surface(Modifier.fillMaxWidth(), color = Color(0xFFFFF7E5), shape = RoundedCornerShape(18.dp)) {
-                                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("⚠ Cẩn thận", color = Color(0xFF9A6417), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Text("QR có nguy cơ lừa đảo", color = Color(0xFF7D4A0A), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                    Text("Mã QR này đã bị người dùng tố cáo. Hãy dừng lại trước khi chuyển tiền.", color = Color(0xFF735F43))
-                                }
-                            }
-                            SectionTitle("Tín hiệu từ cộng đồng")
-                            Panel {
-                                Text("Mã QR đã có tố cáo", fontWeight = FontWeight.SemiBold)
-                                Text("Kiểm tra lại người nhận và số tài khoản.", color = UthMuted, fontSize = 13.sp)
-                            }
-                            SectionTitle("Dừng giao dịch")
-                            Hint("Không chuyển tiền hoặc chia sẻ thông tin cá nhân khi chưa xác minh.")
                         } else {
-                            Surface(Modifier.fillMaxWidth(), color = Color(0xFFE8FAF3), shape = RoundedCornerShape(18.dp)) {
-                                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text("✓ QR an toàn", color = Color(0xFF087561), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Text("Chưa có tố cáo", color = Color(0xFF087561), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                    Text("Mã QR này chưa có dấu hiệu bị cộng đồng tố cáo.", color = Color(0xFF386A60))
-                                }
-                            }
-                            SectionTitle("Mã QR vừa kiểm tra")
-                            Panel {
-                                Text("QR chuyển khoản · NGUYEN V. A. · •••• 2684", fontWeight = FontWeight.SemiBold)
-                                Text("Ảnh QR · Vừa kiểm tra", color = UthMuted, fontSize = 13.sp)
-                            }
-                            Hint("Chưa có tố cáo không đồng nghĩa giao dịch an toàn. Hãy xác minh người nhận trước khi chuyển tiền.", true)
+                            Hint("Chưa đọc được QR hoặc nội dung chưa hỗ trợ.")
                         }
-                        PrimaryAction("Quét mã khác") { route = "qr_camera" }
+                        if (running) CircularProgressIndicator()
+                        else if (qrPreview != null) PrimaryAction("Phân tích và lưu hồ sơ") {
+                            val preview = qrPreview!!
+                            running = true
+                            scope.launch {
+                                try {
+                                    when (val result = services.qr.submitConfirmed(preview, appendId, appendRevision)) {
+                                        is SubmitResult.Completed -> {
+                                            qrPreview = null
+                                            qrContent = null
+                                            appendId = null
+                                            appendRevision = null
+                                            openCase(result.caseId)
+                                        }
+                                        else -> error = "Không thể phân tích hoặc lưu hồ sơ QR."
+                                    }
+                                } catch (cancelled: CancellationException) { throw cancelled }
+                                catch (_: Exception) { error = "Phân tích QR chưa hoàn tất. Hãy thử lại." }
+                                finally { running = false }
+                            }
+                        }
+                        PrimaryAction("Quét mã khác") { openCamera() }
                         SecondaryAction("Về kiểm tra") { resetInput() }
-                    }
-                    "qr" -> {
-                        Image(
-                            painter = painterResource(R.drawable.uth_qr_sample),
-                            contentDescription = "Mã QR chuyển khoản mẫu",
-                            modifier = Modifier.fillMaxWidth().height(220.dp)
-                        )
-                        PageTitle("Xác nhận thông tin","Mẫu QR chuyển khoản để xem luồng kiểm tra.")
-                        Panel {
-                            SectionTitle("QR chuyển khoản")
-                            Text("Người nhận · NGUYEN V. A.")
-                            Text("Tài khoản · •••• 2684")
-                            Text("Số tiền · 500.000 đ")
-                            Text("Nội dung · Đặt cọc")
-                        }
-                        Hint("Bản này hiển thị thông tin QR mẫu. Chức năng đọc ảnh QR từ thư viện chưa được tích hợp.")
-                        PrimaryAction("Kiểm tra thông tin mẫu") {
-                            draft="Yêu cầu chuyển khoản 500.000 đ để đặt cọc cho NGUYEN V. A. Cần đối chiếu thông tin người nhận."
-                            appendId=null;appendRevision=null;go("check");root="check"
-                        }
-                        SecondaryAction("Hủy") {go("check")}
                     }
                     "help" -> {
                         PageTitle("Bạn muốn kiểm tra gì?","Chọn cách phù hợp với nội dung bạn nhận được.")
                         MenuRow("Tin nhắn hoặc đường dẫn","Sao chép nội dung rồi chọn Dán nội dung.",R.drawable.uth_message) {resetInput()}
                         MenuRow("Số điện thoại","Bổ sung nội dung trao đổi để có thêm dữ kiện.",R.drawable.uth_info) {resetInput()}
-                        MenuRow("QR chuyển khoản","Xem luồng đối chiếu bằng mẫu.",R.drawable.uth_qr) {go("qr")}
+                        MenuRow("QR chuyển khoản","Đọc và phân tích QR trên thiết bị.",R.drawable.uth_qr) {go("qr")}
                         Hint("Hãy kiểm tra qua kênh chính thức trước khi hành động.",true)
                         PrimaryAction("Thử với tin nhắn mẫu") {go("samples")}
                     }

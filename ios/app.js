@@ -6,7 +6,7 @@ const apiBase = localStorage.getItem('sms-guard.api-base') ||
 const localModel = fetch('sms-weights.json').then(response => {
   if (!response.ok) throw new Error('Model unavailable');
   return response.json();
-});
+}).catch(() => null);
 const categories = { government: 'Nguồn cơ quan nhà nước', spam: 'Nghi spam', caution: 'Cần thận trọng', other: 'Khác / chưa phân loại' };
 const governmentDomains = new Map([
   ['VNEID', ['vneid.gov.vn', 'dancuquocgia.gov.vn']],
@@ -21,9 +21,8 @@ function normalizeLink(raw) {
   try {
     const url = new URL(value);
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || !url.hostname) return null;
-    // Query strings and fragments can contain OTPs or tracking identifiers. Keep the
-    // readable path so the user can recognize the destination without persisting them.
-    const href = `${url.protocol}//${url.host}${url.pathname || '/'}`;
+    // Keep only origin: paths, credentials, queries and fragments may contain PII.
+    const href = `${url.protocol}//${url.host}/`;
     return { href, protocol: url.protocol, host: url.hostname.toLowerCase() };
   } catch {
     return null;
@@ -72,6 +71,7 @@ async function classify(sender, body) {
   try {
     if (!apiBase) throw new Error('offline');
     const response = await fetch(`${apiBase}/analyze`, {
+      signal: AbortSignal.timeout(5000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sender, body }),
@@ -79,14 +79,15 @@ async function classify(sender, body) {
     if (!response.ok) throw new Error(`API ${response.status}`);
     const payload = await response.json();
     if (!payload.data || typeof payload.data.isSpam !== 'boolean') throw new Error('Invalid API response');
-    return categoryFromScore(sender, body, payload.data.riskScore, payload.data.threshold);
+    return {category:categoryFromScore(sender, body, payload.data.riskScore, payload.data.threshold),engine:payload.data.model,check_status:'ran',reason:'Model SMS qua API.'};
   } catch {
     try {
       const model = await localModel;
       const probability = scoreWithLocalModel(body, model);
-      return categoryFromScore(sender, body, probability, model.threshold);
+      return {category:categoryFromScore(sender, body, probability, model.threshold),engine:'group_cv_v1-local',check_status:'ran',reason:'Model SMS offline; API chưa khả dụng.'};
     } catch {
-      return classifyFallback(sender, body);
+      formStatus.textContent = 'Model SMS lỗi: chỉ chạy quy tắc; chưa kiểm tra đầy đủ.';
+      return {category:classifyFallback(sender, body) === 'spam' ? 'spam' : 'caution',engine:'sms-rule-only',check_status:'error',reason:'Model SMS lỗi; chỉ chạy quy tắc, chưa kiểm tra đầy đủ.'};
     }
   }
 }
@@ -146,7 +147,7 @@ function scoreWithLocalModel(body, model) {
 }
 
 function mask(text) {
-  return text.replace(links, '[đã ẩn đường dẫn]')
+  return text.replace(urlPattern, '[đã ẩn đường dẫn]')
     .replace(/[\w.%+-]+@[\w.-]+\.[a-z]{2,}/gi, '[đã ẩn email]')
     .replace(/\+?\d[\d ().-]{2,}\d/g, number => number.replace(/\D/g, '').length >= 4 ? '[đã ẩn số]' : number);
 }
@@ -201,7 +202,7 @@ function renderDetailLinks(message) {
     note.textContent = 'Không có đường dẫn được lưu trong bản tin này.';
     return;
   }
-  note.textContent = 'Tham số sau dấu ? và # đã được ẩn để không lưu mã theo dõi hoặc mã xác thực.';
+  note.textContent = 'Chỉ lưu tên miền; đường dẫn, thông tin đăng nhập và tham số đã được ẩn.';
   for (const href of storedLinks) {
     const link = normalizeLink(href);
     if (!link) continue;
@@ -236,7 +237,7 @@ function openMessage(message) {
   activeId = message.id;
   document.querySelector('#detail-sender').textContent = message.sender;
   document.querySelector('#detail-meta').textContent = `${dateLabel(message)} · ${categories[message.category]} · Người gửi chưa xác thực`;
-  document.querySelector('#detail-body').textContent = message.body;
+  document.querySelector('#detail-body').textContent = message.body + (message.smsEvidence ? `\n${message.smsEvidence.engine}: ${message.smsEvidence.reason}` : '') + (message.urlEvidence?.length ? '\n'+message.urlEvidence.map(e=>`${e.reason} ${e.engine} ${(e.limitations||[]).join(' ')}`).join('\n') : '');
   renderDetailLinks(message);
   details.showModal();
 }
@@ -303,7 +304,11 @@ form.addEventListener('submit', async event => {
   }
   const sender = String(fields.get('sender')).trim();
   formStatus.textContent = 'Đang phân tích…';
-  const category = await classify(sender, body);
+  const smsEvidence = await classify(sender, body);
+  let category = smsEvidence.category;
+  const urlEvidence = analyzeEmbeddedUrls(body);
+  if(urlEvidence.some(e=>e.risk==='HIGH')) category='spam';
+  else if(urlEvidence.length && category!=='spam') category='caution';
   const message = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
     sender: mask(sender) || 'Người gửi không rõ',
@@ -314,6 +319,8 @@ form.addEventListener('submit', async event => {
     received: String(fields.get('received')),
     savedAt: Date.now(),
     category,
+    smsEvidence,
+    urlEvidence,
   };
   if (!setMessages([message, ...saved])) {
     formStatus.textContent = 'Thiết bị không lưu được tin nhắn. Hãy kiểm tra dung lượng hoặc cài đặt Safari.';
@@ -397,7 +404,55 @@ logout.addEventListener('click', () => {
 });
 
 const qrDialog = document.querySelector('#qr-dialog');
+const urlPattern = /(?:https?:\/\/|www\.)[^\s<>]+|(?<![\w@])(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,63}(?:\/[^\s<>]*)?/g;
+function analyzeEmbeddedUrls(text) {
+  const urls = [...new Set(text.match(urlPattern) || [])];
+  const results = urls.slice(0,16).map(url => UrlGuard.analyze(url.replace(/[.,;)]*$/, '')));
+  if(urls.length>16) results.push({risk:'INSUFFICIENT',engine:'url-limit',check_status:'not_run',reason:'URL sau vị trí 16 chưa được kiểm tra.'});
+  return results;
+}
+window.receiveQrPayload = async function(payload) {
+  const target = document.querySelector('#qr-status');
+  if(typeof payload!=='string' || !payload.trim() || payload.length>4096) {
+    target.textContent='QR không đọc được hoặc vượt giới hạn; chưa kiểm tra.';return;
+  }
+  let evidence, urlEvidence=[];
+  if(payload.startsWith('000201')) evidence=UrlGuard.payment(payload);
+  else if(/^(https?:\/\/|www\.|(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,63}(?:[/:?#]|$))/i.test(payload)) evidence=UrlGuard.analyze(payload);
+  else if(/^[a-z][a-z0-9+.-]*:/i.test(payload)) evidence={risk:'INSUFFICIENT',engine:'qr-unsupported',reason:'Định dạng QR chưa hỗ trợ.'};
+  else {
+    try {
+      const model=await localModel;
+      const score=scoreWithLocalModel(payload,model);
+      evidence={risk:score>=model.threshold?'HIGH':'NO_SIGNAL',engine:'group_cv_v1',score,reason:'Đã chạy model SMS cho văn bản QR; chưa phát hiện không đồng nghĩa an toàn.'};
+    } catch (_) { evidence={risk:'INSUFFICIENT',engine:'sms-unavailable',reason:'Model SMS chưa khả dụng; chưa kiểm tra văn bản QR.'}; }
+    urlEvidence=analyzeEmbeddedUrls(payload);
+  }
+  const checks=[evidence,...urlEvidence];
+  target.textContent=checks.map(e=>`${e.reason} ${e.engine}. ${(e.limitations||[]).join(' ')}`).join('\n');
+  const message={id:`qr-${Date.now()}`,sender:'QR',source:'QR',body:target.textContent,
+    links:[],received:'',savedAt:Date.now(),category:checks.some(e=>e.risk==='HIGH')?'spam':'caution',urlEvidence:checks};
+  if(!setMessages([message,...saved])) target.textContent+=' Không lưu được kết quả.';
+  render();
+};
 document.querySelector('#open-qr').addEventListener('click', () => qrDialog.showModal());
+const zaloDashboard = document.querySelector('#open-zalo-bot');
+const zaloOrigin = document.querySelector('meta[name="uth-zalo-dashboard-origin"]')?.content;
+if (zaloDashboard && /^https:\/\/[A-Za-z0-9.-]+(?::[0-9]{1,5})?$/.test(zaloOrigin || '')) {
+  try {
+    zaloDashboard.href = new URL('/#/bots', zaloOrigin).href;
+    zaloDashboard.hidden = false;
+    const nativeZalo = window.webkit?.messageHandlers?.zaloDashboard;
+    if (nativeZalo) {
+      zaloDashboard.addEventListener('click', event => {
+        event.preventDefault();
+        nativeZalo.postMessage(zaloOrigin);
+      });
+    }
+  } catch {
+    // Keep the entry hidden if the deployment origin cannot be parsed.
+  }
+}
 document.querySelector('#open-camera').addEventListener('click', () => {
   const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.camera;
   if (bridge) bridge.postMessage('camera');

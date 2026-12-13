@@ -321,6 +321,7 @@ func (a *App) registerRoutes() {
 
 	// Conversations and messages
 	m.HandleFunc("GET /api/conversations", a.h(a.listConversations))
+	m.HandleFunc("GET /api/antiscam/zalo-results", a.h(a.zaloAntiScamResults))
 	m.HandleFunc("GET /api/conversations/{conversation_id}", a.h(a.getConversation))
 	m.HandleFunc("GET /api/conversations/{conversation_id}/messages", a.h(a.listMessages))
 	m.HandleFunc("POST /api/conversations/{conversation_id}/messages", a.h(a.sendManual))

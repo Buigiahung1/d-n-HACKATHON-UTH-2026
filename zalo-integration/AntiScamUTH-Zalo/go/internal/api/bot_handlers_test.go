@@ -76,6 +76,31 @@ func callGetBot(t *testing.T, app *App, botID string) map[string]any {
 	return payload
 }
 
+func TestSetBotAntiScamPersistsForZalo(t *testing.T) {
+	f := newScopeFixture(t)
+	req := func(payload string) *Ctx {
+		r := httptest.NewRequest(http.MethodPatch, "/api/bots/"+f.botID+"/ai", strings.NewReader(payload))
+		r.Header.Set("Content-Type", "application/json")
+		r.SetPathValue("bot_id", f.botID)
+		return &Ctx{App: f.app, W: httptest.NewRecorder(), R: r, User: f.owner, Raw: f.owner}
+	}
+	if err := f.app.setBotAI(req(`{"antiscam_enabled":true}`)); err == nil {
+		t.Fatal("accepted AntiScam settings for another platform")
+	}
+	if _, err := f.db.Exec("UPDATE bots SET platform='zalo', login_mode='qr' WHERE id = ?", f.botID); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.app.setBotAI(req(`{"antiscam_enabled":true}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.app.setBotAI(req(`{"ai_enabled":true}`)); err != nil {
+		t.Fatal(err)
+	}
+	if got := callGetBot(t, f.app, f.botID)["antiscam_enabled"]; got != true {
+		t.Fatalf("saved AntiScam setting = %v", got)
+	}
+}
+
 func TestSetBotLoginModeResetsStaleState(t *testing.T) {
 	app, db, _ := newPluginTestApp(t)
 	now := store.Now()

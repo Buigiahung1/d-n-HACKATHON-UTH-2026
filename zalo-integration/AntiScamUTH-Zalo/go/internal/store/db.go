@@ -419,6 +419,7 @@ func MapBot(row Row) Row {
 		"plugins_json":       defaultString(row, "plugins_json", "{}"),
 		"plugins_revision":   asInt(defaultValue(row, "plugins_revision", int64(0))),
 		"feature_flags_json": defaultString(row, "feature_flags_json", "{}"),
+		"antiscam_enabled":   optionalBotAntiScam(row),
 		"ai_suite_enabled":   asBool(defaultValue(row, "ai_suite_enabled", int64(0))),
 		"active_config_id":   nullString(row, "active_config_id"),
 		"identity_conflict":  defaultString(row, "identity_conflict_json", ""),
@@ -431,6 +432,13 @@ func MapBot(row Row) Row {
 		"created_at":         row["created_at"],
 		"updated_at":         row["updated_at"],
 	}
+}
+
+func optionalBotAntiScam(row Row) any {
+	if row["antiscam_enabled"] == nil {
+		return nil
+	}
+	return asBool(row["antiscam_enabled"])
 }
 
 func MapUser(row Row) Row {

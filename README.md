@@ -50,6 +50,28 @@ lập đến Android Emulator sau khi build APK tích hợp.
 adb emu sms send 0900000000 "Ma thu: 246810. Vui long xac minh tai https://verify.example"
 ```
 
+## Bot Zalo AntiScam UTH
+
+Quản lý bot trong dashboard ở `zalo-integration/AntiScamUTH-Zalo`. Dùng Python có Torch CPU và NumPy, cài connector theo [hướng dẫn Zalo](zalo-integration/AntiScamUTH-Zalo/DEMO_ZALO.md) và chạy `python web_ui.py`. Sau khi nâng cấp từ bản demo, build lại cả `controlplane` và `cp-worker` theo README của dashboard nếu máy đang dùng binary cũ.
+
+1. Đăng nhập dashboard, tạo bot Zalo và vào **Cài đặt AntiScam UTH** trong trang bot. Bật **Phân tích tin nhắn bằng AntiScam UTH** và **Bật/tắt AI trả lời**, rồi lưu.
+2. Chọn **Bật & đăng nhập** → **Mã QR (Zalo cá nhân)**. Quét QR bằng Zalo trên điện thoại và xác nhận kết nối.
+3. Dùng tài khoản Zalo thứ hai gửi tin kiểm thử vào chat riêng với bot. Cảnh báo được gửi vào chat đó và có thể xem trong **Hội thoại**. Dùng tài khoản Zalo dành riêng cho bot khi bật trả lời tự động.
+
+Để mở dashboard từ thiết bị khác, triển khai frontend và backend dashboard cùng origin HTTPS và đặt `CONTROL_PLANE_PUBLIC_ORIGIN` bằng origin đó. Giữ cổng worker và thư mục phiên đăng nhập ở máy chủ. Cấu hình cùng origin ở các lối vào sau đây:
+
+| Lối vào | Cấu hình |
+| ------- | -------- |
+| Android | Build với `-PuthZaloDashboardOrigin=https://bot.example.org`. Đăng nhập AntiScam UTH bằng tài khoản dashboard rồi vào **Cài đặt → Bot Zalo AntiScam UTH**. Hai màn hình dùng chung phiên. |
+| iOS / PWA | Điền origin vào thẻ meta `uth-zalo-dashboard-origin` trong `ios/index.html` trước khi đóng gói. Bản iOS mở trang quản lý trong app, còn PWA điều hướng bằng trình duyệt. |
+| Web Python | Đặt biến môi trường `UTH_ZALO_DASHBOARD_ORIGIN` trước khi chạy server. |
+
+Android hiển thị mức rủi ro và thời điểm trả lời của các kết quả Zalo gần đây trong **Cảnh báo** và **Lịch sử** khi đăng nhập và kết nối máy chủ. Các mục này mở phần quản lý Zalo để xem hội thoại. Nội dung tin nhắn không được sao chép vào kho SMS/QR của điện thoại.
+
+Để bật tự khôi phục, vào **Cài đặt → Email khôi phục** trên Android, thêm địa chỉ email và bấm liên kết xác minh gửi vào hộp thư. Quản trị viên cần cấu hình SMTP trong dashboard hoặc theo `.env.example` trước. Sau khi email đã được xác minh, nút **Quên mật khẩu?** gửi liên kết dùng một lần. Nếu tài khoản chưa có email đã xác minh, dùng chức năng đặt lại mật khẩu của quản trị viên. Với bản localhost, mở liên kết email trên chính máy chạy dashboard.
+
+Để thử trên Android qua USB, chạy dashboard trên máy tính ở cổng `3001` và dùng APK debug chưa cấu hình HTTPS. Sau khi bật gỡ lỗi USB và xác nhận kết nối trên điện thoại, chạy `adb reverse tcp:3001 tcp:3001`. Dùng tài khoản đã tạo trên chính dashboard cổng `3001` để đăng nhập một lần trong app. Nút **Quên mật khẩu?** sử dụng quy trình đặt lại mật khẩu của dashboard. Để cấp phiên Zalo, quét QR bằng Zalo trên thiết bị khác khi mã đang hiển thị trong app, hoặc hiển thị cùng mã trong dashboard trên máy tính rồi dùng điện thoại quét.
+
 ## Hộp thư đồng bộ trên thiết bị Android
 
 Trong SMS Guard hoặc SMS Guard Test, mở **Hộp thư đồng bộ → Đồng bộ → Bật đồng bộ SMS cũ**

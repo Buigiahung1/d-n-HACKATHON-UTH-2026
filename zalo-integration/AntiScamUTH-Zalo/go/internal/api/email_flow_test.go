@@ -117,6 +117,18 @@ func devicePayload() map[string]any {
 	}
 }
 
+func TestPasswordResetOriginUsesDeployment(t *testing.T) {
+	app := &App{Settings: &config.Settings{Port: 3000}}
+	request := httptest.NewRequest(http.MethodPost, "http://untrusted.example/api/auth/forgot-password", nil)
+	if got := app.publicBaseURL(request); got != "http://127.0.0.1:3000" {
+		t.Fatalf("local origin = %q", got)
+	}
+	app.Settings.PublicOrigin = "https://bot.example.org"
+	if got := app.publicBaseURL(request); got != app.Settings.PublicOrigin {
+		t.Fatalf("configured origin = %q", got)
+	}
+}
+
 func TestForgotPasswordResetFlow(t *testing.T) {
 	env := newEmailTestApp(t)
 	rec, body := env.post(t, "/api/auth/forgot-password", map[string]any{"email": "tester@example.com"})
@@ -128,6 +140,10 @@ func TestForgotPasswordResetFlow(t *testing.T) {
 	}
 	token := env.mail.lastToken(t)
 
+	rec, body = env.post(t, "/api/auth/reset-password", map[string]any{"token": token, "new_password": "a"})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("weak password = %d %+v", rec.Code, body)
+	}
 	rec, body = env.post(t, "/api/auth/reset-password", map[string]any{"token": token, "new_password": "New-Password-2026!"})
 	if rec.Code != http.StatusOK || body["updated"] != true {
 		t.Fatalf("reset = %d %+v", rec.Code, body)

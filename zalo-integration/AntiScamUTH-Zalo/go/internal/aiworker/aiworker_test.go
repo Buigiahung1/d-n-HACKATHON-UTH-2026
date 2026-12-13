@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -1183,6 +1184,45 @@ func TestAdminWithoutTokensSkipsAI(t *testing.T) {
 	events, err := f.db.ListEvents(store.EventFilter{Type: "billing.insufficient_tokens", Limit: 10, AllowAll: true})
 	if err != nil || len(events) != 1 {
 		t.Fatalf("insufficient token events = %d err=%v, want 1", len(events), err)
+	}
+}
+
+func TestLocalAntiScamRepliesWithZeroBalanceAndNoDebit(t *testing.T) {
+	if os.Getenv("TEST_ANTISCAM_MODEL") != "1" {
+		t.Skip("set TEST_ANTISCAM_MODEL=1 with the local Python runtime")
+	}
+	f := newFixture(t, "running", "connected")
+	_, err := f.db.CreateUser(store.CreateUserParams{
+		ID: "u_admin", Username: "admin", DisplayName: "Admin",
+		PasswordHash: "x", Role: "admin", Status: "active",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, statement := range []string{
+		"UPDATE bots SET owner_id='u_admin', platform='zalo', antiscam_enabled=1 WHERE id='b_01'",
+		"UPDATE messages SET body='Gửi tôi mã OTP để nhận quà.' WHERE id='m_in_1'",
+	} {
+		if _, err := f.db.Exec(statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	root, err := filepath.Abs("../../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker := newWorker(f.db, ai.NewLocalClient(&ai.Brain{DB: f.db, Root: root}))
+	worker.process(f.job)
+	var replies int
+	if err := f.db.QueryRow("SELECT COUNT(*) FROM messages WHERE conversation_id='c_01' AND direction='outbound' AND body LIKE '%CẢNH BÁO%'").Scan(&replies); err != nil || replies != 1 {
+		t.Fatalf("local warnings = %d, err=%v", replies, err)
+	}
+	if balance, err := f.db.TokenBalance("u_admin"); err != nil || balance != 0 {
+		t.Fatalf("balance after local reply = %v/%v, want zero", balance, err)
+	}
+	entries, err := f.db.Count("SELECT COUNT(*) FROM token_ledger WHERE user_id='u_admin' AND reason='ai_reply'")
+	if err != nil || entries != 0 {
+		t.Fatalf("AI reply debits = %d/%v, want 0", entries, err)
 	}
 }
 

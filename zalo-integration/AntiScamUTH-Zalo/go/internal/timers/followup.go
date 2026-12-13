@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"botcontrolplane/internal/ai"
 	"botcontrolplane/internal/features"
 	"botcontrolplane/internal/jsonx"
 	"botcontrolplane/internal/queue"
@@ -153,6 +154,9 @@ func (t *Timers) RunFollowupOnce() {
 }
 
 func (t *Timers) processFollowupBot(bot store.Row, now time.Time) {
+	if ai.LocalAntiScamBot(bot) {
+		return
+	}
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			t.log().Error("feature.followup.error", "bot_id", asString(bot["id"]),

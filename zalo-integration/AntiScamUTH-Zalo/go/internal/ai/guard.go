@@ -116,7 +116,8 @@ func (b *Brain) guardDecision(ctx context.Context, botID, conversationID, messag
 	}
 
 	// --- ai_auto_off ------------------------------------------------------
-	if entry, ok := resolved["ai_auto_off"]; ok && entry.Enabled && wanted(only, "ai_auto_off") {
+	if entry, ok := resolved["ai_auto_off"]; ok && entry.Enabled && wanted(only, "ai_auto_off") &&
+		!LocalAntiScamChat(bot, conversation) {
 		if blocked, _ := b.DB.FeatureStateBlocked(botID, contactID, "ai_auto_off"); blocked {
 			result["block_ai"] = true
 			result["blocked"] = true

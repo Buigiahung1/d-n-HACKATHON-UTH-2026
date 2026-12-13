@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"botcontrolplane/internal/ai"
 	"botcontrolplane/internal/features"
 	"botcontrolplane/internal/jsonx"
 	"botcontrolplane/internal/store"
@@ -67,7 +68,7 @@ func (t *Timers) refreshInsight(conversation store.Row) {
 	}()
 	conversationID := asString(conversation["id"])
 	bot, err := t.DB.GetBot(asString(conversation["bot_id"]))
-	if err != nil || bot == nil {
+	if err != nil || bot == nil || ai.LocalAntiScamBot(bot) {
 		return
 	}
 	botID := asString(bot["id"])

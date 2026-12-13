@@ -10,6 +10,33 @@ import (
 	"botcontrolplane/internal/store"
 )
 
+func TestLocalDirectZaloQRScope(t *testing.T) {
+	bot := store.Row{"platform": "zalo", "login_mode": "qr"}
+	settings := &config.Settings{Host: "127.0.0.1", AllowLocalDirectZaloQR: true}
+	m := New(settings, nil, nil)
+	if err := m.ensureProxyReady(bot); err != nil {
+		t.Fatalf("direct QR check: %v", err)
+	}
+	if _, id, err := m.proxyForBot(bot); err != nil || id != "" {
+		t.Fatalf("direct QR worker route: proxy=%q err=%v", id, err)
+	}
+	for _, change := range []func(){
+		func() { settings.Host = "0.0.0.0" },
+		func() { settings.PublicOrigin = "https://bot.example.org" },
+		func() { settings.AllowLocalDirectZaloQR = false },
+		func() { bot["login_mode"] = "token" },
+		func() { bot["platform"] = "whatsapp" },
+		func() { bot["proxy_id"] = "existing-proxy" },
+	} {
+		settings.Host, settings.PublicOrigin, settings.AllowLocalDirectZaloQR = "127.0.0.1", "", true
+		bot["platform"], bot["login_mode"], bot["proxy_id"] = "zalo", "qr", ""
+		change()
+		if m.localDirectZaloQR(bot) {
+			t.Fatal("direct QR allowed outside local unassigned Zalo QR scope")
+		}
+	}
+}
+
 func TestStartBotRequiresProxyForZaloToken(t *testing.T) {
 	root := t.TempDir()
 	db, err := store.Open(filepath.Join(root, "token-proxy.db"))

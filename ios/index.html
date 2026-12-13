@@ -10,6 +10,9 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="stylesheet" href="style.css">
+  <meta name="uth-zalo-dashboard-origin" content="">
+  <script src="url-model-candidate.js" defer></script>
+  <script src="url-analyzer.js" defer></script>
   <script src="app.js" defer></script>
   <title>SMS Guard</title>
 </head>
@@ -45,6 +48,7 @@
       <div class="action-row">
         <button id="open-compose" class="primary" type="button">Thêm tin nhắn</button>
         <button id="open-qr" class="secondary" type="button">Kiểm tra QR</button>
+        <a id="open-zalo-bot" class="secondary" hidden>Bot Zalo AntiScam UTH</a>
       </div>
     </section>
     <section aria-label="Danh sách tin nhắn">

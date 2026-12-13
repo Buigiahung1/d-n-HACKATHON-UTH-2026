@@ -12,10 +12,28 @@ import (
 	"time"
 
 	"botcontrolplane/internal/jsonx"
+	"botcontrolplane/internal/store"
 )
 
-// The local demo launcher atomically writes one selected ID after bot creation.
-func (b *Brain) antiScamSelected(botID string) bool {
+func LocalAntiScamBot(bot store.Row) bool {
+	value := jsonx.AsString(bot["antiscam_enabled"])
+	return jsonx.AsString(bot["platform"]) == "zalo" && (value == "1" || value == "true")
+}
+
+func LocalAntiScamChat(bot, conversation store.Row) bool {
+	id := jsonx.AsString(bot["id"])
+	return LocalAntiScamBot(bot) && id != "" &&
+		jsonx.AsString(conversation["bot_id"]) == id &&
+		jsonx.AsString(conversation["platform"]) == "zalo" &&
+		jsonx.AsString(conversation["thread_type"]) != "group"
+}
+
+// Saved bot settings take precedence over the local demo launcher.
+func (b *Brain) antiScamSelected(bot store.Row) bool {
+	if value := bot["antiscam_enabled"]; value != nil {
+		return jsonx.AsString(value) == "1"
+	}
+	botID := jsonx.AsString(bot["id"])
 	if botID == "" {
 		return false
 	}
@@ -38,6 +56,7 @@ func (b *Brain) antiScamReply(ctx context.Context, conversationID, messageID str
 		return nil, fmt.Errorf("AntiScam: tin đến không hợp lệ")
 	}
 	reply := "Hãy sao chép phần văn bản đáng ngờ và gửi một tin riêng cho bot."
+	engine := "antiscam-v4.1"
 	if jsonx.AsString(msg["content_type"]) == "text" && strings.TrimSpace(jsonx.AsString(msg["body"])) != "" {
 		py := os.Getenv("ANTISCAM_PYTHON")
 		if py == "" {
@@ -53,16 +72,19 @@ func (b *Brain) antiScamReply(ctx context.Context, conversationID, messageID str
 		cmd.Stdin = bytes.NewReader(raw)
 		result, err := cmd.Output()
 		if err != nil {
-			return nil, fmt.Errorf("AntiScam: không chạy được Python V4.1; kiểm tra ANTISCAM_PYTHON và thư viện")
+			return nil, fmt.Errorf("AntiScam: không chạy được mô hình cục bộ; kiểm tra ANTISCAM_PYTHON và dữ liệu mô hình")
 		}
-		var scored struct{ Reply string }
+		var scored struct{ Reply, Engine string }
 		if json.Unmarshal(result, &scored) != nil || strings.TrimSpace(scored.Reply) == "" {
 			return nil, fmt.Errorf("AntiScam: phản hồi mô hình không hợp lệ")
 		}
 		reply = scored.Reply
+		if scored.Engine == "zalo-chat-char-lr-v2" {
+			engine = scored.Engine
+		}
 	}
-	return &ReplyResult{OK: true, Status: 200, Provider: "antiscam-v4.1", Result: map[string]any{
+	return &ReplyResult{OK: true, Status: 200, Provider: engine, Result: map[string]any{
 		"replies": []any{map[string]any{"body": reply, "content_type": "text"}},
-		"state":   "replied", "language": "Vietnamese", "provider": "antiscam-v4.1",
+		"state":   "replied", "language": "Vietnamese", "provider": engine,
 	}}, nil
 }

@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"botcontrolplane/internal/ai"
 	"botcontrolplane/internal/apierr"
 	"botcontrolplane/internal/features"
 	"botcontrolplane/internal/jsonx"
@@ -323,7 +324,9 @@ func (s *Service) HandleOutboxJob(topic string, payload []byte) error {
 	if bot == nil {
 		return nil
 	}
-	s.chargeInboundDisplay(bot, message)
+	if !ai.LocalAntiScamChat(bot, conversation) {
+		s.chargeInboundDisplay(bot, message)
+	}
 	return s.processInboundGuard(bot, conversation, message)
 }
 

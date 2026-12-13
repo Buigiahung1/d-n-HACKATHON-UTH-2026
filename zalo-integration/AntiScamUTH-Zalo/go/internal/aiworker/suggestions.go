@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"botcontrolplane/internal/ai"
 	"botcontrolplane/internal/features"
 	"botcontrolplane/internal/jsonx"
 	"botcontrolplane/internal/queue"
@@ -130,7 +131,7 @@ func replyRuneStats(parts []replyPart) (maxPart, total int) {
 // publishes an event so the open inbox can refresh its buttons.
 func (w *Worker) maybeGenerateSuggestions(job *queue.Job, bot store.Row, conversation store.Row,
 	resolved map[string]features.Entry) {
-	if w == nil || w.AI == nil || w.DB == nil || job == nil {
+	if w == nil || w.AI == nil || w.DB == nil || job == nil || ai.LocalAntiScamChat(bot, conversation) {
 		return
 	}
 	entry, ok := resolved["reply_suggestions"]

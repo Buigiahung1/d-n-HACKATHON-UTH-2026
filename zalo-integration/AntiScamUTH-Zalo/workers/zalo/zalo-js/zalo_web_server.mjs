@@ -1375,6 +1375,9 @@ async function main() {
       }
       const url = new URL(request.url, `http://${HOST}:${PORT}`);
       if (request.method === "GET" && url.pathname === "/qr.png") {
+        if (!qrAvailable) {
+          return sendJson(response, 404, { error: "QR code is not ready" });
+        }
         try {
           const body = await readFile(QR_PATH);
           response.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "no-store" });
@@ -1399,19 +1402,23 @@ async function main() {
     console.log(`Zalo web UI: http://${HOST}:${PORT}`);
   });
   watchPythonParent();
+  await connectZalo();
+}
 
+async function connectZalo() {
   try {
     await authenticate();
     startListener();
   } catch (error) {
     api = undefined;
     listenerConnected = false;
+    qrAvailable = false;
     authState = "error";
     authError = error?.message || String(error);
     console.error("Zalo authentication failed:", authError);
     // The QR login promise rejects after its timeout if nobody scans. Retry
     // automatically (new QR each round) instead of dying in the error state.
-    setTimeout(() => main(), 15000);
+    setTimeout(connectZalo, 15000);
   }
 }
 

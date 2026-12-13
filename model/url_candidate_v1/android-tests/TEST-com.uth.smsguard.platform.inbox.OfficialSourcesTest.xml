@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.uth.smsguard.platform.inbox.OfficialSourcesTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-12T18:33:23" hostname="MSI" time="0.094">
+  <properties/>
+  <testcase name="onlyAcceptsLinksInTheSendersGovernmentDomains" classname="com.uth.smsguard.platform.inbox.OfficialSourcesTest" time="0.072"/>
+  <testcase name="masksLinksAndIdentifiersWithinOrdinaryNotices" classname="com.uth.smsguard.platform.inbox.OfficialSourcesTest" time="0.016"/>
+  <testcase name="ignoresNotificationsFromOtherPackageNames" classname="com.uth.smsguard.platform.inbox.OfficialSourcesTest" time="0.0"/>
+  <testcase name="removesCredentialNoticesFromMirroredText" classname="com.uth.smsguard.platform.inbox.OfficialSourcesTest" time="0.001"/>
+  <testcase name="recognizesOnlyPublishedSmsSenderNames" classname="com.uth.smsguard.platform.inbox.OfficialSourcesTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

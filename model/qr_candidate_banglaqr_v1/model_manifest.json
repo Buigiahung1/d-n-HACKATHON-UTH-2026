@@ -1,0 +1,5 @@
+{
+  "model": "banglaqr-cnn-candidate-v1",
+  "metrics_sha256": "ba1f3dac6c80a6ffb2d57a00206d193ecf486e3249c9f5e4c2d4ae3a136183b1",
+  "production_promoted": false
+}

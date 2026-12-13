@@ -4,6 +4,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val zaloDashboardOrigin = providers.gradleProperty("uthZaloDashboardOrigin").orElse("").get()
+require(zaloDashboardOrigin.isEmpty() ||
+    Regex("""https://[A-Za-z0-9.-]+(?::[0-9]{1,5})?""").matches(zaloDashboardOrigin)) {
+    "uthZaloDashboardOrigin must be an HTTPS origin without a path."
+}
+
 android {
     namespace = "com.uth.smsguard"
     compileSdk = 35
@@ -16,6 +22,7 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "2.0"
+        buildConfigField("String", "ZALO_DASHBOARD_ORIGIN", "\"$zaloDashboardOrigin\"")
         testInstrumentationRunner = "com.uth.smsguard.analysis.ModelParityInstrumentation"
     }
 
@@ -41,7 +48,10 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     sourceSets.getByName("main").java.srcDir("../kim-preview/src/main/kotlin")
 
@@ -67,5 +77,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
 }

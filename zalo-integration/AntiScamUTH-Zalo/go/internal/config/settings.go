@@ -50,6 +50,7 @@ type Settings struct {
 	LoginLockMinutes           int
 	LoginLockPermanentAfter    int
 	AllowRegistration          bool
+	AllowLocalDirectZaloQR     bool
 	TrustProxyHeaders          bool
 	HTTPS                      bool
 	PublicOrigin               string
@@ -108,6 +109,7 @@ func Load() *Settings {
 		LoginLockMinutes:           envInt("AUTH_LOCK_MINUTES", 300),
 		LoginLockPermanentAfter:    envInt("AUTH_LOCK_PERMANENT_AFTER", 0),
 		AllowRegistration:          envBool("CONTROL_PLANE_ALLOW_REGISTRATION", false),
+		AllowLocalDirectZaloQR:     envBool("CONTROL_PLANE_LOCAL_DIRECT_ZALO_QR", false),
 		TrustProxyHeaders:          envBool("CONTROL_PLANE_TRUST_PROXY", true),
 		HTTPS:                      envBool("CONTROL_PLANE_HTTPS", false),
 		PublicOrigin:               strings.TrimRight(envString("CONTROL_PLANE_PUBLIC_ORIGIN", ""), "/"),

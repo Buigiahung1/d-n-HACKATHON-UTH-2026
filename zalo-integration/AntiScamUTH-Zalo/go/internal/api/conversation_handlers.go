@@ -14,6 +14,36 @@ import (
 	"botcontrolplane/internal/store"
 )
 
+func (a *App) zaloAntiScamResults(c *Ctx) *apierr.Error {
+	filter := store.ConversationFilter{Platform: "zalo", Limit: 30}
+	if !c.IsAdmin() {
+		filter.AllowedBotIDs, _ = a.allowedBotIDs(c.User)
+		filter.AllowedContacts = a.allowedConversationContacts(c.User)
+	}
+	conversations, err := a.DB.ListConversations(filter)
+	if err != nil {
+		return apierr.Unexpected(err)
+	}
+	items := []store.Row{}
+	for _, conv := range conversations {
+		if _, denied := a.requireConversationAccess(c.User, asString(conv["id"])); denied != nil {
+			continue
+		}
+		rows, err := a.DB.Query("SELECT id, created_at, CASE "+
+			"WHEN body LIKE '⚠%CẢNH BÁO%' THEN 'HIGH' "+
+			"WHEN body LIKE 'CẦN XÁC MINH%' THEN 'CAUTION' "+
+			"WHEN body LIKE 'Chưa thấy dấu hiệu%' THEN 'NO_SIGNAL' ELSE 'INSUFFICIENT' END AS risk "+
+			"FROM messages WHERE conversation_id = ? AND direction = 'outbound' "+
+			"AND provider_used = 'zalo-chat-char-lr-v2' AND reply_to_message_id IS NOT NULL "+
+			"ORDER BY created_at DESC LIMIT 5", asString(conv["id"]))
+		if err != nil {
+			return apierr.Unexpected(err)
+		}
+		items = append(items, rows...)
+	}
+	return c.respond(map[string]any{"items": items})
+}
+
 func (a *App) listConversations(c *Ctx) *apierr.Error {
 	filter := store.ConversationFilter{
 		BotID:    c.Query("bot_id"),

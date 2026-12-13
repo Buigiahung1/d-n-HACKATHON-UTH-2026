@@ -1,0 +1,6 @@
+{
+  "model": "phone-context-char-lr-v1",
+  "artifact_sha256": "5a5d242c174bfd2e43e3193029ab1eeadff8ea4a956cea2b357b0790b735e59b",
+  "preprocessing": "phone-to-[PHONE]-v1",
+  "production_promoted": false
+}

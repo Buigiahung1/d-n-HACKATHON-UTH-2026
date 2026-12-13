@@ -1,0 +1,378 @@
+{
+  "dataset": "BanglaQR-Quish",
+  "doi": "10.17632/pz95pr8pyd.1",
+  "license": "CC BY 4.0",
+  "rows": 50000,
+  "archive_sha256": "4658147f0debb7a0bc5b5fcc33d36509742df74c7c5e753d9c2a15652f7a3abf",
+  "metadata_sha256": "9aae12bf6be5c2554b8c964ed743bb8c6e63ceecd80fd25477d0674655083536",
+  "split": "grouped by source_benign_image_name; no group leakage",
+  "counts": {
+    "train": 35000,
+    "val": 5000,
+    "test": 10000
+  },
+  "model": "small grayscale CNN, 64x64, 3 conv/linear stages; trained from scratch; no pretrained weights",
+  "epochs": 3,
+  "seed": 42,
+  "training_seconds": 306.2508813000022,
+  "validation": {
+    "overall": {
+      "n": 5000,
+      "accuracy": 0.8072,
+      "precision": 0.8542435424354243,
+      "recall": 0.7408,
+      "f1": 0.7934875749785776,
+      "confusion_matrix": [
+        [
+          2184,
+          316
+        ],
+        [
+          648,
+          1852
+        ]
+      ],
+      "false_positive_rate": 0.1264,
+      "false_negative_rate": 0.2592
+    },
+    "by_provider": {
+      "bkash": {
+        "n": 964,
+        "accuracy": 0.8381742738589212,
+        "precision": 0.8671171171171171,
+        "recall": 0.7987551867219918,
+        "f1": 0.8315334773218143,
+        "confusion_matrix": [
+          [
+            423,
+            59
+          ],
+          [
+            97,
+            385
+          ]
+        ],
+        "false_positive_rate": 0.12240663900414937,
+        "false_negative_rate": 0.2012448132780083
+      },
+      "dbbl_nexuspay": {
+        "n": 980,
+        "accuracy": 0.7387755102040816,
+        "precision": 0.7969543147208121,
+        "recall": 0.6408163265306123,
+        "f1": 0.7104072398190046,
+        "confusion_matrix": [
+          [
+            410,
+            80
+          ],
+          [
+            176,
+            314
+          ]
+        ],
+        "false_positive_rate": 0.16326530612244897,
+        "false_negative_rate": 0.35918367346938773
+      },
+      "mtb": {
+        "n": 962,
+        "accuracy": 0.8482328482328483,
+        "precision": 0.869757174392936,
+        "recall": 0.8191268191268192,
+        "f1": 0.8436830835117773,
+        "confusion_matrix": [
+          [
+            422,
+            59
+          ],
+          [
+            87,
+            394
+          ]
+        ],
+        "false_positive_rate": 0.12266112266112267,
+        "false_negative_rate": 0.18087318087318088
+      },
+      "nagad": {
+        "n": 1048,
+        "accuracy": 0.8377862595419847,
+        "precision": 0.8831168831168831,
+        "recall": 0.7786259541984732,
+        "f1": 0.8275862068965517,
+        "confusion_matrix": [
+          [
+            470,
+            54
+          ],
+          [
+            116,
+            408
+          ]
+        ],
+        "false_positive_rate": 0.10305343511450382,
+        "false_negative_rate": 0.22137404580152673
+      },
+      "tallypay": {
+        "n": 1046,
+        "accuracy": 0.7743785850860421,
+        "precision": 0.8457831325301205,
+        "recall": 0.6711281070745698,
+        "f1": 0.7484008528784648,
+        "confusion_matrix": [
+          [
+            459,
+            64
+          ],
+          [
+            172,
+            351
+          ]
+        ],
+        "false_positive_rate": 0.12237093690248566,
+        "false_negative_rate": 0.32887189292543023
+      }
+    },
+    "by_attack": {
+      "benign_valid": {
+        "n": 2500,
+        "accuracy": 0.8736,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "confusion_matrix": [
+          [
+            2184,
+            316
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "false_positive_rate": 0.1264,
+        "false_negative_rate": null
+      },
+      "payment_redirection": {
+        "n": 1295,
+        "accuracy": 0.5073359073359074,
+        "precision": 1.0,
+        "recall": 0.5073359073359074,
+        "f1": 0.673155737704918,
+        "confusion_matrix": [
+          [
+            0,
+            0
+          ],
+          [
+            638,
+            657
+          ]
+        ],
+        "false_positive_rate": null,
+        "false_negative_rate": 0.49266409266409267
+      },
+      "provider_gui_url_injection": {
+        "n": 1205,
+        "accuracy": 0.991701244813278,
+        "precision": 1.0,
+        "recall": 0.991701244813278,
+        "f1": 0.9958333333333333,
+        "confusion_matrix": [
+          [
+            0,
+            0
+          ],
+          [
+            10,
+            1195
+          ]
+        ],
+        "false_positive_rate": null,
+        "false_negative_rate": 0.008298755186721992
+      }
+    }
+  },
+  "test": {
+    "overall": {
+      "n": 10000,
+      "accuracy": 0.816,
+      "precision": 0.858114233907525,
+      "recall": 0.7572,
+      "f1": 0.8045048873778156,
+      "confusion_matrix": [
+        [
+          4374,
+          626
+        ],
+        [
+          1214,
+          3786
+        ]
+      ],
+      "false_positive_rate": 0.1252,
+      "false_negative_rate": 0.2428
+    },
+    "by_provider": {
+      "bkash": {
+        "n": 2046,
+        "accuracy": 0.8391984359726296,
+        "precision": 0.8629707112970711,
+        "recall": 0.8064516129032258,
+        "f1": 0.8337544214249621,
+        "confusion_matrix": [
+          [
+            892,
+            131
+          ],
+          [
+            198,
+            825
+          ]
+        ],
+        "false_positive_rate": 0.12805474095796676,
+        "false_negative_rate": 0.1935483870967742
+      },
+      "dbbl_nexuspay": {
+        "n": 2072,
+        "accuracy": 0.7495173745173745,
+        "precision": 0.8171779141104294,
+        "recall": 0.6428571428571429,
+        "f1": 0.7196110210696921,
+        "confusion_matrix": [
+          [
+            887,
+            149
+          ],
+          [
+            370,
+            666
+          ]
+        ],
+        "false_positive_rate": 0.1438223938223938,
+        "false_negative_rate": 0.35714285714285715
+      },
+      "mtb": {
+        "n": 1928,
+        "accuracy": 0.8578838174273858,
+        "precision": 0.8616352201257862,
+        "recall": 0.8526970954356846,
+        "f1": 0.8571428571428571,
+        "confusion_matrix": [
+          [
+            832,
+            132
+          ],
+          [
+            142,
+            822
+          ]
+        ],
+        "false_positive_rate": 0.13692946058091288,
+        "false_negative_rate": 0.14730290456431536
+      },
+      "nagad": {
+        "n": 1978,
+        "accuracy": 0.8473205257836198,
+        "precision": 0.8934707903780069,
+        "recall": 0.788675429726997,
+        "f1": 0.8378088077336198,
+        "confusion_matrix": [
+          [
+            896,
+            93
+          ],
+          [
+            209,
+            780
+          ]
+        ],
+        "false_positive_rate": 0.09403437815975733,
+        "false_negative_rate": 0.21132457027300303
+      },
+      "tallypay": {
+        "n": 1976,
+        "accuracy": 0.7894736842105263,
+        "precision": 0.8513513513513513,
+        "recall": 0.701417004048583,
+        "f1": 0.7691453940066593,
+        "confusion_matrix": [
+          [
+            867,
+            121
+          ],
+          [
+            295,
+            693
+          ]
+        ],
+        "false_positive_rate": 0.12246963562753037,
+        "false_negative_rate": 0.298582995951417
+      }
+    },
+    "by_attack": {
+      "benign_valid": {
+        "n": 5000,
+        "accuracy": 0.8748,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "confusion_matrix": [
+          [
+            4374,
+            626
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "false_positive_rate": 0.1252,
+        "false_negative_rate": null
+      },
+      "payment_redirection": {
+        "n": 2470,
+        "accuracy": 0.5153846153846153,
+        "precision": 1.0,
+        "recall": 0.5153846153846153,
+        "f1": 0.6802030456852792,
+        "confusion_matrix": [
+          [
+            0,
+            0
+          ],
+          [
+            1197,
+            1273
+          ]
+        ],
+        "false_positive_rate": null,
+        "false_negative_rate": 0.4846153846153846
+      },
+      "provider_gui_url_injection": {
+        "n": 2530,
+        "accuracy": 0.9932806324110672,
+        "precision": 1.0,
+        "recall": 0.9932806324110672,
+        "f1": 0.9966289906801507,
+        "confusion_matrix": [
+          [
+            0,
+            0
+          ],
+          [
+            17,
+            2513
+          ]
+        ],
+        "false_positive_rate": null,
+        "false_negative_rate": 0.0067193675889328066
+      }
+    }
+  },
+  "limitations": [
+    "synthetic generated QR images",
+    "does not establish real-camera performance",
+    "image authenticity classifier is separate from payload URL/payment analyzer"
+  ],
+  "production_promoted": false
+}

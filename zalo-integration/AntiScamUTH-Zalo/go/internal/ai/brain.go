@@ -271,7 +271,7 @@ func (b *Brain) generateReply(ctx context.Context, botID, conversationID, messag
 		return nil, fmt.Errorf("Không tìm thấy hội thoại này trong database.")
 	}
 	if jsonx.AsString(conversation["platform"]) == "zalo" && jsonx.AsString(conversation["thread_type"]) != "group" &&
-		jsonx.AsString(conversation["bot_id"]) == botID && b.antiScamSelected(botID) {
+		jsonx.AsString(conversation["bot_id"]) == botID && b.antiScamSelected(bot) {
 		return b.antiScamReply(ctx, conversationID, messageID)
 	}
 	resolved := b.resolveFeatures(bot)

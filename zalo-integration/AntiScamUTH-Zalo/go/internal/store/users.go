@@ -342,11 +342,14 @@ func (db *DB) SetUserPassword(userID, passwordHash string) error {
 	return db.SetUserPasswordPolicy(userID, passwordHash, false)
 }
 
+const setUserPasswordSQL = "UPDATE users SET password_hash = ?, must_change_password = ?, password_changed_at = ?, " +
+	"session_version = session_version + 1, " +
+	"failed_attempts = 0, lock_level = 0, lock_count = 0, locked_until = '', last_failed_at = '', " +
+	"updated_at = ? WHERE id = ?"
+
 func (db *DB) SetUserPasswordPolicy(userID, passwordHash string, mustChange bool) error {
-	_, err := db.Exec("UPDATE users SET password_hash = ?, must_change_password = ?, password_changed_at = ?, "+
-		"session_version = session_version + 1, "+
-		"failed_attempts = 0, lock_level = 0, lock_count = 0, locked_until = '', last_failed_at = '', "+
-		"updated_at = ? WHERE id = ?", passwordHash, boolToInt(mustChange), Now(), Now(), userID)
+	now := Now()
+	_, err := db.Exec(setUserPasswordSQL, passwordHash, boolToInt(mustChange), now, now, userID)
 	return err
 }
 

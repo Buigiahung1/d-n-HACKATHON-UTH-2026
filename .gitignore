@@ -15,8 +15,23 @@ local.properties
 Thumbs.db
 
 # Python generated files
+.venv*/
 __pycache__/
 *.py[cod]
+
+# Local secrets, datasets and demo runtime output
+.env
+.env.*
+!.env.example
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+*.apk
+model/data/raw/
+demo/system-python-tests.xml
 
 # Zalo integration runtime/dependencies
 zalo-integration/AntiScamUTH-Zalo/.venv/

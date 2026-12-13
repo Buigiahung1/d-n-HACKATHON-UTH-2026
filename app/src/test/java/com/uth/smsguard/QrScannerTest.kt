@@ -22,4 +22,14 @@ class QrScannerTest {
     @Test fun blankImageDoesNotProduceASampleResult() {
         assertNull(decodeQr(RGBLuminanceSource(320, 320, IntArray(320 * 320) { -1 })))
     }
+
+    @Test fun multipleQrDoesNotChooseAnArbitraryPayload() {
+        val size=360
+        val codes=listOf("First synthetic QR","Second synthetic QR").map { QRCodeWriter().encode(it,BarcodeFormat.QR_CODE,size,size) }
+        val pixels=IntArray(size*size*2) { i ->
+            val x=i%(size*2); val y=i/(size*2)
+            if(codes[x/size][x%size,y]) 0xff000000.toInt() else -1
+        }
+        assertNull(decodeQr(RGBLuminanceSource(size*2,size,pixels)))
+    }
 }

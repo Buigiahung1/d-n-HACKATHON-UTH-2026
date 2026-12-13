@@ -19,7 +19,7 @@ def main():
     if proc.returncode or 'CẢNH BÁO' not in proc.stdout.decode('utf8'):
         print('Kiểm tra mô hình thất bại. Cài torch và numpy cho đúng Python rồi chạy lại.')
         return 1
-    print('V4.1 đã chạy được trên máy.')
+    print('Mô hình AntiScam đã chạy được trên máy.')
     if sys.argv[1:] == ['--test']:
         print(json.loads(proc.stdout)['reply'])
         return 0
@@ -47,7 +47,8 @@ def main():
     tmp=ROOT/'antiscam/local-bot.tmp'
     tmp.write_text(bots[int(choice)-1][0],encoding='utf8')
     tmp.replace(ROOT/'antiscam/local-bot.txt')
-    print('Đã chọn bot. Trong dashboard chọn HTTPS token (Zalo Bot API), bật bot và bật trả lời tự động.')
+    print('Đã chọn bot. Để đăng nhập bằng điện thoại, chọn Mã QR (Zalo cá nhân), rồi bấm Lưu & bật bot.')
+    print('Nếu dùng token của nền tảng Zalo Bot API, chọn HTTPS token. Kiểm tra bot đã kết nối trước khi bật trả lời tự động.')
     print('Gửi tin văn bản vào chat riêng với bot. Dừng bằng: python DEMO_ZALO.py --stop')
     return 0
 

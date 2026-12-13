@@ -6,12 +6,28 @@ import uth.antiscam.core.model.Risk
 import uth.antiscam.core.model.Signal
 
 internal object QrPayload {
+    fun paymentAnalysis(raw: String): AnalysisResult {
+        var valid = false
+        try {
+            require(raw.length <= 4096 && raw.all { it.code < 128 } && raw.startsWith("000201"))
+            val fields = paymentFields(raw)
+            var crc = 0xffff
+            raw.dropLast(4).toByteArray(Charsets.US_ASCII).forEach { b ->
+                crc = crc xor ((b.toInt() and 255) shl 8)
+                repeat(8) { crc = ((crc shl 1) xor (if ((crc and 0x8000)!=0) 0x1021 else 0)) and 0xffff }
+            }
+            valid = raw.takeLast(8).startsWith("6304") && fields["63"]?.uppercase() == crc.toString(16).uppercase().padStart(4,'0') && fields["00"] == "01"
+        } catch (_: Exception) { }
+        return AnalysisResult(Risk.INSUFFICIENT,
+            if(valid) "QR đúng cấu trúc/CRC; chưa xác minh người nhận." else "QR thanh toán sai cấu trúc/CRC hoặc chưa hỗ trợ.",
+            emptyList(),listOf("EMV-TLV/CRC: đã chạy; tính hợp lệ không xác minh độ tin cậy người nhận. Không tự thực hiện giao dịch."),"emv-tlv-crc-v1")
+    }
     private const val PAYMENT = "[QR thanh toán]"
     private const val OTHER = "[QR định dạng khác]"
     private const val UNREADABLE_LINK = "[QR liên kết thiếu tên miền]"
-    private val webPrefix = Regex("^(https?://|www\\.)", RegexOption.IGNORE_CASE)
+    private val webPrefix = Regex("^(https?://|www\\.|(?:[a-z0-9-]+\\.)+[a-z]{2,63}(?:[/:?#]|$))", RegexOption.IGNORE_CASE)
     private val actionPrefix = Regex(
-        "^(?:[a-z][a-z0-9+.-]*://|(?:wifi|mailto|tel|sms|smsto|geo|mecard|matmsg|begin|upi|bitcoin):)",
+        "^[a-z][a-z0-9+.-]*:",
         RegexOption.IGNORE_CASE,
     )
     private val amountFormat = Regex("[0-9]{1,13}(?:\\.[0-9]{1,2})?")
@@ -21,7 +37,7 @@ internal object QrPayload {
 
     fun preview(rawText: String): QrDecodeResult {
         val text = rawText.trim()
-        if (text.isBlank() || text.any { it.isISOControl() && it !in "\r\n\t" }) {
+        if (text.isBlank() || text.length > 4096 || text.any { it.isISOControl() && it !in "\r\n\t" }) {
             return QrDecodeResult.Error.UNSUPPORTED_CONTENT
         }
         val kind = kindOf(text)
@@ -74,7 +90,7 @@ internal object QrPayload {
     }
 
     private fun webOrigin(text: String): String? {
-        val url = if (text.startsWith("www.", ignoreCase = true)) "https://$text" else text
+        val url = if (!text.contains("://")) "https://$text" else text
         val uri = try {
             URI(url)
         } catch (_: java.net.URISyntaxException) {
@@ -105,7 +121,7 @@ internal object QrPayload {
             val length = text.substring(offset + 2, offset + 4).toIntOrNull() ?: return emptyMap()
             val start = offset + 4
             val end = start + length
-            if (length !in 1..99 || end > text.length || tag in fields) return emptyMap()
+            if (!tag.all { it in '0'..'9' } || length !in 1..99 || end > text.length || tag in fields) return emptyMap()
             fields[tag] = text.substring(start, end)
             offset = end
         }

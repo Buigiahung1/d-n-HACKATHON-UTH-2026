@@ -1,0 +1,7 @@
+{
+  "host_tests": "passed",
+  "native_device_tests": "not_run",
+  "production_promoted": false,
+  "dataset_download": "official archives only",
+  "malware_payload_downloaded": false
+}

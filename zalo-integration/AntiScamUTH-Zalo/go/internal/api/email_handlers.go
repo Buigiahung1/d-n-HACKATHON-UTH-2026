@@ -3,12 +3,15 @@ package api
 import (
 	"errors"
 	"html"
+	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"botcontrolplane/internal/apierr"
 	"botcontrolplane/internal/auth"
+	"botcontrolplane/internal/config"
 	"botcontrolplane/internal/jsonx"
 	"botcontrolplane/internal/mailer"
 	"botcontrolplane/internal/store"
@@ -35,7 +38,11 @@ func (a *App) publicBaseURL(r *http.Request) string {
 	if r.TLS != nil || (a.Settings != nil && a.Settings.HTTPS) {
 		scheme = "https"
 	}
-	return scheme + "://" + r.Host
+	port := config.DefaultPort
+	if a.Settings != nil && a.Settings.Port > 0 {
+		port = a.Settings.Port
+	}
+	return scheme + "://" + net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
 }
 
 // sendEmailToken mints a single-use token and mails the link. A resend inside
@@ -187,29 +194,24 @@ func (a *App) resetPassword(c *Ctx) *apierr.Error {
 	if token == "" {
 		return apierr.Raise("EMAIL_TOKEN_INVALID", nil)
 	}
-	row, err := a.DB.ConsumeEmailToken(a.Sessions.HashToken(token), store.EmailTokenReset)
+	tokenHash := a.Sessions.HashToken(token)
+	raw, err := a.DB.PasswordResetAccount(tokenHash)
 	if err != nil {
 		return apierr.Unexpected(err)
 	}
-	if row == nil {
+	if raw == nil {
 		return apierr.Raise("EMAIL_TOKEN_INVALID", nil)
 	}
-	userID := asString(row["user_id"])
-	raw, err := a.DB.GetUserRaw(userID)
-	if err != nil {
-		return apierr.Unexpected(err)
-	}
-	if raw == nil || asString(raw["status"]) != "active" {
-		return apierr.Raise("EMAIL_TOKEN_INVALID", nil)
-	}
+	userID := asString(raw["id"])
 	if apiErr := passwordValidationError(asString(raw["username"]), password); apiErr != nil {
 		return apiErr
 	}
-	if err := a.DB.SetUserPasswordPolicy(userID, auth.HashPassword(password), false); err != nil {
+	applied, err := a.DB.ApplyPasswordReset(tokenHash, auth.HashPassword(password))
+	if err != nil {
 		return apierr.Unexpected(err)
 	}
-	if err := a.DB.RevokeAllAuthSessions(userID, "password_reset"); err != nil {
-		return apierr.Unexpected(err)
+	if !applied {
+		return apierr.Raise("EMAIL_TOKEN_INVALID", nil)
 	}
 	client := a.clientIP(c.R)
 	_ = a.DB.LogAuthEvent(userID, asString(raw["username"]), "auth.password_reset", client, c.R.UserAgent())

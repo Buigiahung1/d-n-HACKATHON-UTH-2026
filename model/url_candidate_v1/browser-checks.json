@@ -1,0 +1,11 @@
+{
+  "environment": "Chrome via DevTools; isolated localhost context; not native iOS",
+  "fixtures": "synthetic robustness tests, not accuracy evaluation",
+  "sms_form_to_saved_detail": "passed: real form submit, API failure, local group_cv_v1 SMS + URL candidate, both reasons visible",
+  "qr_bridge_to_display_and_history": "passed: URL; text with embedded URL; malformed payment CRC; unsupported Wi-Fi",
+  "qr_text_url_engines": ["group_cv_v1", "phishvn-lr-candidate-v1"],
+  "synthetic_token_in_saved_qr_result": false,
+  "network": "local assets and localhost API attempt only; no navigation to input links",
+  "expected_errors": ["501 from static localhost test server exercises API fallback", "404 favicon.ico"],
+  "not_tested": ["native Vision image decode", "iPhone camera/photo permission", "native Android camera/gallery UI"]
+}

@@ -1,0 +1,15 @@
+{
+  "schema": "zalo-chat-char-lr-v2",
+  "artifact_sha256": "3069642e707ce7e858b8d3e71202d193b375d98b10adbe09e6ca92e683bf51d6",
+  "review_threshold": 0.5499999999999999,
+  "dataset": "https://github.com/trannguyenthaituan251209/vietnamese_sms_dataset",
+  "license": "CC BY 4.0",
+  "train_sha256": "fcd3f0db919578a57df8e4c9d79df2d7af7f1dcc871944f485e7e3a990fc0c1b",
+  "test_sha256": "ab3a09aa6da2fa5adaa5c74d3662bc1a4b1b6b9f08189c0c8951bce402246760",
+  "preprocessing": "nfkc/remove-format/pii-mask/char-3-5-v1",
+  "policy": "chat_policy_v2",
+  "labels": [
+    "legitimate",
+    "spam_or_scam"
+  ]
+}

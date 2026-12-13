@@ -567,6 +567,34 @@ func TestInboundDisplaySkipsAdminOwner(t *testing.T) {
 	}
 }
 
+func TestInboundDisplayIsFreeForLocalAntiScamZalo(t *testing.T) {
+	service, db, _ := newMessagingTestService(t)
+	if _, err := db.CreateUser(store.CreateUserParams{
+		ID: "u_owner", Username: "owner", DisplayName: "Owner",
+		PasswordHash: "x", Role: "user", Status: "active",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("UPDATE bots SET owner_id='u_owner', platform='zalo', antiscam_enabled=1 WHERE id='b1'"); err != nil {
+		t.Fatal(err)
+	}
+	status, _, err := service.IntakeInbound("zalo", "wa-msg", "contact-1", "Khách", "", "tin thử", "text", "", "", "zalo-free-1")
+	if err != nil || status != "stored" {
+		t.Fatalf("intake = %q/%v", status, err)
+	}
+	var payload string
+	if err := db.QueryRow("SELECT payload_json FROM outbox WHERE topic='inbound.guard'").Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	if err := service.HandleOutboxJob("inbound.guard", []byte(payload)); err != nil {
+		t.Fatal(err)
+	}
+	charges, err := db.Count("SELECT COUNT(*) FROM token_ledger WHERE user_id='u_owner' AND reason='inbound_display'")
+	if err != nil || charges != 0 {
+		t.Fatalf("inbound debits = %d/%v, want 0", charges, err)
+	}
+}
+
 func TestInboundDisplayUsesAdminPrice(t *testing.T) {
 	features.SetTokenPrices(features.DefaultReplyBaseTokenCost, map[string]float64{"inbound_display": 0.2})
 	defer features.ResetTokenPrices()

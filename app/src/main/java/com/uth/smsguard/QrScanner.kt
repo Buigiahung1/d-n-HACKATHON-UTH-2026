@@ -15,12 +15,18 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.zxing.*
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import com.google.zxing.multi.qrcode.QRCodeMultiReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal fun decodeQr(source: LuminanceSource): String? {
     for (candidate in listOf(source, source.invert())) {
+        try {
+            val codes = QRCodeMultiReader().decodeMultiple(BinaryBitmap(HybridBinarizer(candidate)), mapOf(DecodeHintType.TRY_HARDER to true))
+            if (codes.size > 1) return null
+            if (codes.size == 1) return codes.single().text
+        } catch (_: ReaderException) { /* Try single-code detector below. */ }
         try {
             return QRCodeReader().decode(BinaryBitmap(HybridBinarizer(candidate)),
                 mapOf(DecodeHintType.TRY_HARDER to true)).text
