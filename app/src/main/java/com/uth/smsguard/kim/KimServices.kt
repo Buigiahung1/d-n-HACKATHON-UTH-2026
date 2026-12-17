@@ -9,6 +9,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.uth.smsguard.analysis.OnDeviceSmsModel
+import com.uth.smsguard.ProtectionTrace.Companion.sms
+import com.uth.smsguard.ProtectionTrace.Step
 import com.uth.smsguard.platform.notification.NotificationHelper
 import com.uth.smsguard.platform.sms.SmsIngestion
 import java.util.concurrent.TimeUnit
@@ -73,10 +75,11 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
     }
 
     fun postPendingNotifications() = synchronized(alertsLock) {
-        for (caseId in repository.pendingHighRiskCaseIds()) {
+        for (caseId in repository.pendingHighRiskCaseIds(notifications.alertsSince())) {
             if (notifications.postCommittedHighRiskSms(caseId)) {
+                sms.hit(Step.POSTED)
                 repository.markNotificationPosted(caseId)
-            }
+            } else sms.hit(Step.MUTED)
         }
     }
 
@@ -113,6 +116,10 @@ class KimServices(context: Context, private val notifications: NotificationHelpe
 
     private fun enqueue(eventKey: String) {
         val request = OneTimeWorkRequestBuilder<SmsAnalysisWorker>()
+            .apply {
+                if (android.os.Build.VERSION.SDK_INT >= 31)
+                    setExpedited(androidx.work.OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+            }
             .setInputData(Data.Builder().putString(SmsAnalysisWorker.EVENT_KEY, eventKey).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()

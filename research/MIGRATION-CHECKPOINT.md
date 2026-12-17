@@ -15,7 +15,7 @@ Source: extracted project under Downloads, no Git. Target E:\AntiScamUTH (projec
 - Next: verify all bytes, isolated inference and tests at E. Keep caches, logs and any downloads on E. Fix relocated venv launch paths separately; invoke .venv/Scripts/python.exe -m pip, not pip.exe with old absolute path. Never reset old databases or balances.
 ## Xác minh trước khi dọn C
 
-- Nguồn duy nhất để xem xét dọn: `%USERPROFILE%/Downloads/d-n-HACKATHON-UTH-2026-duy-t-n (3)/d-n-HACKATHON-UTH-2026-duy-t-n`. Không gồm thư mục cha hoặc Python/JDK cài hệ thống.
+- Nguồn duy nhất để xem xét dọn: `%USERPROFILE%\Downloads/d-n-HACKATHON-UTH-2026-duy-t-n (3)/d-n-HACKATHON-UTH-2026-duy-t-n`. Không gồm thư mục cha hoặc Python/JDK cài hệ thống.
 - Đối chiếu lại nguồn với manifest SHA-256 lúc chuyển: 59.823 file, 16.464.079.226 byte; 0 thay đổi, 0 file thêm/thiếu, 0 reparse point. Trên E, kiểm tra lại 405 artifact, SHA-256 archive LA và toàn vẹn hai SQLite. Không tìm thấy đường dẫn thư mục nguồn trong mã/cấu hình/launcher đã kiểm tra.
 - Chưa xóa hay đổi tên nguồn. Chỉ dọn sau khi người dùng xác nhận đúng thư mục; kiểm tra lại đường dẫn và có file mới/thay đổi trước khi thực hiện.
 

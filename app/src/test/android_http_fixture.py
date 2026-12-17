@@ -17,6 +17,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=ROOT / ".gradle-local/.tmp") as temp:
         subprocess.run(["javac", "-encoding", "UTF-8", "-d", temp,
                         ROOT / f"app/src/main/{package}/DemoTransport.java",
+                        ROOT / f"app/src/main/{package}/MobilePolicy.java",
                         ROOT / f"app/src/test/{package}/DemoTransportFixture.java"], check=True)
         os.environ["UTH_JUDGE_PASSWORD"] = secrets.token_hex(20)
         os.environ["UTH_OWNER_PASSWORD"] = secrets.token_hex(20)

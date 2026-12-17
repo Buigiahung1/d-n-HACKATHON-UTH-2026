@@ -81,6 +81,12 @@ class Vault:
             return [dict(row) for row in db.execute("""SELECT id,created,source,risk,codes,status,
                 expires,secret IS NOT NULL AS saved FROM cases ORDER BY rowid DESC LIMIT 100""")]
 
+    def forget(self,key):
+        with self.transaction() as (db,record,_):
+            if db.execute("DELETE FROM cases WHERE id=?",(key,)).rowcount!=1:
+                raise KeyError()
+            record("user","expire",key)
+
     def history(self,key):
         from collections import deque
         events = deque(maxlen=100)

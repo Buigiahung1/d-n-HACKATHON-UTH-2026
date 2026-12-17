@@ -2,7 +2,6 @@ package com.uth.smsguard
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,17 +9,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 
 private val ink = Color(0xFF10213E)
 private val blue = Color(0xFF2465E8)
@@ -28,7 +23,8 @@ private val paper = Color(0xFFF7F7FC)
 private val colors = lightColorScheme(
     primary = blue, onPrimary = Color.White, background = paper, onBackground = ink,
     surface = Color.White, onSurface = ink, surfaceVariant = Color.White,
-    onSurfaceVariant = Color(0xFF687389), outline = Color(0xFFD6D9E2)
+    onSurfaceVariant = Color(0xFF526889), outline = Color(0xFFD6D9E2),
+    secondaryContainer = Color(0xFFE1EFFA), onSecondaryContainer = Color(0xFF123B78)
 )
 
 @Composable
@@ -59,7 +55,7 @@ internal fun Brand() {
 
 @Composable
 internal fun PrimaryAction(label: String, onClick: () -> Unit) {
-    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(14.dp),
+    Button(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(containerColor = blue),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)) {
         Text(label, fontWeight = FontWeight.Medium)
@@ -67,78 +63,21 @@ internal fun PrimaryAction(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun Welcome(onEnter: () -> Unit) {
-    var screen by rememberSaveable { mutableStateOf("splash") }
-    var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
-    var repeat by rememberSaveable { mutableStateOf("") }
-    var error by rememberSaveable { mutableStateOf("") }
-    var registered by rememberSaveable { mutableStateOf(false) }
-    var passwordVisible by rememberSaveable { mutableStateOf(false) }
-    var repeatVisible by rememberSaveable { mutableStateOf(false) }
-    val register = screen == "register"
-    BackHandler(enabled = register) { screen = "login" }
-    if (screen == "splash") {
-        LaunchedEffect(Unit) { delay(1200); screen = "login" }
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center) {
-            Shield(82); Spacer(Modifier.height(16.dp))
-            Text("AntiScam UTH", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+internal fun Welcome(onEnter: (Boolean) -> Unit) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState())
+        .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Brand()
+        Hero("BẮT ĐẦU", "Kiểm tra trước\nkhi tin", "")
+        Panel {
+            SectionTitle("Kiểm tra trên điện thoại")
+            Text("Tin nhắn, đường dẫn và mã QR. Không cần đăng nhập.", color = UthMuted)
+            PrimaryAction("Bắt đầu kiểm tra") { onEnter(false) }
         }
-        return
-    }
-    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState())
-        .padding(horizontal = 22.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Brand(); Spacer(Modifier.height(12.dp))
-        Text(if (register) "Đăng ký" else "Đăng nhập", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        Text("Tài khoản mẫu · Chỉ dùng thông tin thử.", style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (registered && !register) Text("Đăng ký mẫu thành công. Hãy nhập lại mật khẩu để đăng nhập.",
-            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
-        FormLabel("Email")
-        OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), placeholder = { Text("Nhập địa chỉ email") },
-            singleLine = true, shape = RoundedCornerShape(12.dp), colors = formColors())
-        FormLabel("Mật khẩu")
-        OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), placeholder = { Text("••••••••") },
-            singleLine = true, visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-            trailingIcon = { VisibilityToggle(passwordVisible) { passwordVisible = !passwordVisible } },
-            shape = RoundedCornerShape(12.dp), colors = formColors())
-        if (register) {
-            FormLabel("Xác nhận mật khẩu")
-            OutlinedTextField(repeat, { repeat = it }, Modifier.fillMaxWidth(), placeholder = { Text("••••••••") },
-                singleLine = true, visualTransformation = if (repeatVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = { VisibilityToggle(repeatVisible) { repeatVisible = !repeatVisible } },
-                shape = RoundedCornerShape(12.dp), colors = formColors())
-        }
-        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        Spacer(Modifier.height(2.dp))
-        PrimaryAction(if (register) "Đăng ký" else "Đăng nhập") {
-            when {
-                !android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() -> error = "Nhập địa chỉ email hợp lệ."
-                password.isBlank() -> error = "Nhập mật khẩu."
-                register && password != repeat -> error = "Hai mật khẩu chưa khớp."
-                register -> { password = ""; repeat = ""; error = ""; registered = true; screen = "login" }
-                else -> onEnter()
-            }
-        }
-        OutlinedButton({ screen = if (register) "login" else "register" }, Modifier.fillMaxWidth().height(44.dp),
-            shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = blue)) {
-            Text(if (register) "Đã có tài khoản? Đăng nhập" else "Tạo tài khoản")
+        Panel {
+            SectionTitle("Phân tích nâng cao")
+            Text("Phát hiện Deepfake, kiểm tra hội thoại, hình ảnh và tệp qua máy chủ AI.", color = UthMuted)
+            SecondaryAction("Đăng nhập dịch vụ") { onEnter(true) }
         }
     }
 }
-
-@Composable private fun FormLabel(text: String) {
-    Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-}
-
-@Composable private fun VisibilityToggle(visible: Boolean, onClick: () -> Unit) {
-    TextButton(onClick, contentPadding = PaddingValues(horizontal = 8.dp)) {
-        Text(if (visible) "Ẩn" else "Hiện", color = Color(0xFF4A8C87), style = MaterialTheme.typography.labelSmall)
-    }
-}
-
-@Composable private fun formColors() = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = blue, unfocusedBorderColor = Color(0xFFD6D9E2),
-    focusedContainerColor = Color.White, unfocusedContainerColor = Color.White
-)

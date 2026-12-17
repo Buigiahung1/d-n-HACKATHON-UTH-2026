@@ -23,6 +23,23 @@ def call(token, method):
     return data["result"]
 
 
+def connection_status():
+    """Administrative diagnostic: no chat, identity, endpoint URL or token in output."""
+    token=os.getenv("ZALO_BOT_TOKEN")
+    if not token:
+        return "unconfigured"
+    try:
+        if not call(token,"getMe").get("id"):
+            return "unavailable"
+        url=call(token,"getWebhookInfo").get("url")
+        if isinstance(url,str):
+            return "webhook" if url else "no_webhook"
+    except Exception:
+        # A transport error may include a request URL; never expose that URL.
+        pass
+    return "unavailable"
+
+
 def probe(poll=False, ready=None, record=None):
     bot = None
     token=os.getenv("ZALO_BOT_TOKEN")

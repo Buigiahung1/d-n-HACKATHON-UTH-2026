@@ -1,0 +1,3 @@
+beforeProject { p ->
+    p.layout.buildDirectory.set(new File(p.rootDir, ".gradle-local/v11-output/" + p.name))
+}

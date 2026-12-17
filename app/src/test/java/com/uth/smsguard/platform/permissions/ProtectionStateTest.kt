@@ -9,6 +9,16 @@ class ProtectionStateTest {
     private val active = ProtectionState(true, true, true, true, true)
 
     @Test
+    fun quietModeKeepsIntakeWithoutSystemAlerts() {
+        val quiet = active.copy(inAppOnly = true)
+        assertTrue(quiet.canReceiveSms)
+        assertFalse(quiet.canPostSmsAlert)
+        assertFalse(quiet.canNotify)
+        assertTrue(quiet.copy(inAppOnly = false).canPostSmsAlert)
+        assertFalse(quiet.copy(inAppOnly = false, notificationPermissionGranted = false).canPostSmsAlert)
+    }
+
+    @Test
     fun optingOutStopsSmsAndNotificationsEvenWithPermissions() {
         val state = active.copy(autoEnabled = false)
 

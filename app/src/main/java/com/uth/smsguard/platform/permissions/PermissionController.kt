@@ -47,7 +47,13 @@ class PermissionController(
         }
     }
 
+    fun setInAppOnly(quiet: Boolean) {
+        settings.setInAppOnly(quiet)
+        refresh()
+    }
+
     fun requestNotificationPermission() {
+        setInAppOnly(false)
         val latest = settings.read()
         if (!latest.canReceiveSms) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -77,7 +83,7 @@ class PermissionController(
         activity.startActivity(intent.putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName))
     }
 
-    private fun refresh() {
+    fun refresh() {
         currentState.value = settings.read()
     }
 }

@@ -59,6 +59,8 @@ def media_reply(result):
                  result["voiceAssessment"],"không đủ dữ liệu")
     content = {"HIGH_RISK":"nguy cơ cao","REVIEW":"cần kiểm tra",
                "LOW_RISK":"chưa thấy dấu hiệu rõ"}.get(result["contentRisk"],"không đủ dữ liệu")
+    if "AUDIO_PARTIAL_SIGNAL" in result.get("evidence", []):
+        voice = "có đoạn nghi tổng hợp, chưa thể kết luận toàn bản ghi"
     return f"{summary}\nGiọng: {voice}. Nội dung: {content}. Chưa xác minh danh tính."
 
 

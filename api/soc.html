@@ -87,11 +87,29 @@ article br{display:none}article>span:last-child{display:flex;flex-wrap:wrap;alig
 article>span:last-child>b{flex-basis:100%}
 @media(max-width:850px){.panels{display:block}header strong{flex-basis:100%}header input{flex:1;min-width:150px}article{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){header>div,.row{gap:8px}header strong{font-size:17px}header select{flex:1}header input{order:3;flex-basis:100%}header button{order:4;flex:1}header input[hidden]+button{flex:0 0 auto}.modes{display:grid;grid-template-columns:1fr 1fr}#summary{grid-template-columns:1fr 1fr}#summary div{padding:9px}#filter{flex-basis:100%}article{grid-template-columns:1fr;gap:8px}.cardtitle{flex-wrap:wrap}section{margin-bottom:15px}.hero{margin-top:0}.hero p{font-size:14px}.actions button{flex:1 0 100%}}
-@media print{header,.panels,button,input,select,details,#history,#reportStatus,.hero p,#state{display:none!important}article{break-inside:avoid}}
+#provision{background:white;border:1px solid var(--line);border-radius:12px;padding:2px 16px;margin:0 0 18px}
+#provision input{flex:1 1 180px;min-width:0}
+#provision output{margin:0 0 10px;font-size:14px}
+.filters{margin:14px 0 8px}.filters select{min-width:0;flex:1 1 164px}
+#visibleCount{display:block;margin:8px 0}
+.drill{flex-basis:100%;background:#eef6f5;border-radius:8px;padding:8px;margin-top:6px}
+.drill input{min-height:0;width:17px;height:17px;vertical-align:middle;accent-color:var(--teal)}
+.drill label{display:block;margin:9px 0}.drill summary{padding:4px}
+#history:not(:empty){background:#edf6f5;padding:15px;border-radius:8px;border-left:4px solid var(--teal)}
+#history[data-error=true]{background:#ffedf0;border-color:#aa182a}
+#guide ol{padding-left:21px;font-size:15px}#guide li+li{margin-top:8px}
+@media print{header,.panels,button,input,select,details,#history,#reportStatus,.hero p,#state,#updated,.filters,.coreNote{display:none!important}article{break-inside:avoid}article>span:first-child{display:none}article{grid-template-columns:1fr 2fr 1fr}}
 </style>
 <header><div><strong><svg aria-hidden="true" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M16 2 29 7v10q0 10-13 17Q3 27 3 17V7Z"/><path d="m9 17 5 5 9-10"/></svg>AntiScam UTH <em>MINI SOC</em></strong><select id="account" aria-label="Tài khoản"><option value="judge">Giám khảo</option><option value="owner">Quản trị</option></select><input id="password" autocomplete="current-password" type="password" aria-label="Mật khẩu đăng nhập" placeholder="Mật khẩu đăng nhập"><button id="login">Đăng nhập</button></div></header>
 <main><div class="hero"><div><h1>Giám sát sự cố</h1><p>Kiểm tra dấu hiệu đáng ngờ trước khi thực hiện giao dịch.</p></div><small id="state" role="status">Đăng nhập để phân tích</small></div>
 <p class="coreNote">Bản demo gọn · Kho sự cố tạm trong phiên, không dùng dữ liệu cá nhân. Không gồm mô hình đa phương tiện, ClamAV hoặc bot trực tuyến. Quét tệp chỉ dùng YARA và phân tích tĩnh.</p>
+<details id="provision" hidden><summary>Cấp tài khoản cá nhân</summary>
+<small>Tạo tài khoản cá nhân cho ứng dụng. Chỉ dùng bí danh, không dùng số điện thoại hoặc tên thật. Không cấp quyền quản trị.</small>
+<form id="createAccount" class="row" autocomplete="off" novalidate>
+<input id="alias" type="text" maxlength="40" aria-label="Bí danh mới" placeholder="Bí danh · 3–40 ký tự" autocomplete="off" spellcheck="false" autocapitalize="none">
+<input id="newPass" type="password" maxlength="128" aria-label="Mật khẩu mới cho tài khoản cá nhân" placeholder="Mật khẩu · 12–128 ký tự" autocomplete="new-password">
+<button id="createButton" type="submit">Tạo tài khoản</button></form>
+<output id="created" aria-live="polite"></output></details>
 <div class="panels">
 <section><div class="cardtitle"><h2>Kiểm tra dữ kiện</h2><span class="caption">Xử lý cục bộ</span></div>
 <div class="modes" role="group" aria-label="Loại dữ kiện">
@@ -108,15 +126,18 @@ article>span:last-child>b{flex-basis:100%}
 <div>
 <section id="results"><div class="cardtitle"><h2>Kết quả phân tích</h2></div>
 <output id="result" aria-live="polite"></output><p id="placeholder">Chưa có kết quả. Chọn loại dữ kiện và nhấn Phân tích. Không tự mở liên kết hoặc tệp đáng ngờ.</p>
-<details><summary>Xác minh và ứng cứu</summary>
-<p>Nếu đã mở liên kết đáng ngờ, đóng trang, không nhập thêm dữ liệu và không mở tệp vừa tải. Vào ứng dụng chính thức để kiểm tra hoạt động tài khoản.</p>
-<p>Dừng giao dịch. Dùng số đã lưu từ trước để gọi lại, không dùng số trong yêu cầu. Xác nhận cả số tiền và người nhận.</p>
+<details id="guide"><summary>Xác minh và ứng cứu</summary>
+<ol><li><b>Nghi mạo danh:</b> dừng giao dịch. Gọi số đã lưu từ trước, không dùng số trong tin nhắn. Xác nhận riêng số tiền và người nhận.</li>
+<li><b>Đã chuyển tiền hoặc lộ OTP:</b> liên hệ ngân hàng qua ứng dụng chính thức hoặc số trên thẻ ngay để yêu cầu hỗ trợ khẩn cấp. Giữ biên lai ở nơi riêng tư.</li>
+<li><b>Đã mở liên kết:</b> đóng trang, không nhập thêm dữ liệu hay mở tệp tải về. Kiểm tra tài khoản bằng ứng dụng chính thức.</li>
+<li><b>Đã lộ mật khẩu:</b> đổi trên thiết bị tin cậy, đăng xuất các phiên khác và bật xác thực hai bước.</li>
+<li><b>Đã cài ứng dụng đáng ngờ:</b> ngắt mạng thiết bị đó, dùng máy khác để liên hệ ngân hàng và tìm hỗ trợ kỹ thuật.</li></ol>
 <label>Gọi lại số đã lưu · chỉ áp dụng cho lần phân tích tiếp theo
 <select id="identity"><option value="unknown">Chưa xác minh</option><option value="match">Đã gọi lại, khớp yêu cầu</option><option value="mismatch">Đã gọi lại, không khớp</option><option value="unreachable">Chưa liên hệ được</option></select></label>
-<p>Nếu đã chuyển tiền hoặc lộ OTP, liên hệ ngân hàng ngay qua kênh chính thức. Nếu lộ mật khẩu, đổi trên thiết bị tin cậy và đăng xuất các phiên khác. Nếu đã cài ứng dụng đáng ngờ, ngắt mạng thiết bị đó và tìm hỗ trợ kỹ thuật.</p></details></section>
+</details></section>
 </div></div>
 <section><div class="cardtitle"><h2>Dòng thời gian</h2><span id="updated" class="caption">Tối đa 100 sự cố gần nhất</span></div>
-<div id="summary" aria-label="Thống kê trước khi lọc"></div>
+<div id="summary" aria-label="Thống kê các sự cố khớp bộ lọc"></div>
 <details><summary>Hiệu năng phân tích cục bộ</summary>
 <small>256 yêu cầu gần nhất mỗi loại của vai trò này, kể từ lúc mở dịch vụ. Bao gồm lỗi sau khi đọc JSON, không tính mạng hay bot.</small>
 <div id="metrics" style="white-space:pre-line"></div></details>
@@ -126,7 +147,12 @@ article>span:last-child>b{flex-basis:100%}
 <p><button type="button" class="secondary" id="fetchGraph" disabled>Xem liên kết</button></p>
 <div id="graph" role="status" aria-live="polite"></div></details>
 <output id="history" aria-live="polite" style="white-space:pre-line"></output>
-<div class="row"><input type="search" id="filter" placeholder="Lọc nguồn, rủi ro, trạng thái" aria-label="Lọc sự cố">
+<div class="row filters"><input type="search" id="filter" placeholder="Nguồn, dấu hiệu, trạng thái…" aria-label="Lọc sự cố">
+<select id="riskFilter" aria-label="Mức rủi ro"><option value="">Mọi mức rủi ro</option><option value="HIGH_RISK">Nguy cơ cao</option><option value="REVIEW">Cần xem lại</option><option value="LOW_RISK">Nguy cơ thấp</option><option value="INSUFFICIENT_DATA">Chưa đủ dữ liệu</option></select>
+<select id="caseFilter" aria-label="Trạng thái xử lý"><option value="">Mọi trạng thái</option><option value="OPEN">Mới</option><option value="INVESTIGATING">Đang điều tra</option><option value="RESOLVED">Đã xử lý</option><option value="DISMISSED">Đã bỏ qua</option></select>
+<button class="secondary" id="resetFilters">Bỏ lọc</button></div>
+<small id="visibleCount" role="status"></small>
+<div class="row">
 <button id="export" disabled>Tải PDF đã ẩn danh</button> <button class="secondary" id="print" disabled>In</button></div>
 <details><summary>Kiểm tra SHA-256 của PDF trên máy</summary>
 <small>Lưu mã đối chiếu riêng ngay khi tải. SHA-256 chỉ phát hiện thay đổi khi bạn có mã tin cậy, không phải chữ ký số.</small>
@@ -138,6 +164,8 @@ article>span:last-child>b{flex-basis:100%}
 const el=id=>document.getElementById(id);
 let key='', timer, generation=0, account='', conversationId=crypto.randomUUID();
 let currentRows=[], mode='sms', refreshId=0, busy=false, exporting=false;
+const drills=new Map();
+let auditRequest=0;
 const modes=[...document.querySelectorAll('[data-mode]')];
 const policies={
  sms:['','Không gửi thông tin riêng tư. Ngữ cảnh tự hết hạn sau 5 phút không hoạt động.'],
@@ -202,6 +230,10 @@ async function api(path,data={}){
  const error=Error((message[r.status]||'Không xử lý được yêu cầu.')+' ('+r.status+')');
  error.status=r.status;throw error;
  }
+ if(path==='accounts/create'){
+  if(r.status!==201)throw Error('Chưa xác nhận tạo tài khoản.');
+  return null;
+ }
  return r.status===204?null:r.json();
 }
 let graphRequest=0;
@@ -245,39 +277,65 @@ async function refresh(){
  setState('Đã kết nối · '+(account==='owner'?'Quản trị':'Giám khảo'),'ok');
  el('updated').textContent='Tối đa 100 sự cố · '+new Date().toLocaleTimeString('vi-VN');
  const changed=JSON.stringify(currentRows)!==JSON.stringify(rows);
- if(changed)resetGraph();
+ if(changed){
+  resetGraph();
+  for(const id of drills.keys())if(!rows.some(row=>row.id===id))drills.delete(id);
+ }
  if(changed||!rows.length||!el('list').childNodes.length){
  currentRows=rows;renderRows();
  }
  }catch(e){if(round===generation&&request===refreshId){
  if(e.status===403){endLocalSession();setState('Phiên đã hết hạn. Vui lòng đăng nhập lại.','error');return}
- setState(e.message,'error');resetGraph();currentRows=[];el('summary').textContent=el('list').textContent=el('metrics').textContent='';
+ setState(e.message,'error');resetGraph();currentRows=[];auditRequest++;
+ el('summary').textContent=el('list').textContent=el('metrics').textContent=el('visibleCount').textContent=el('history').textContent='';
+ el('updated').textContent='Chưa đồng bộ';
  el('export').disabled=el('print').disabled=true;
  }}
 }
 function renderRows(){
- const rows=currentRows,round=generation;
+ const rows=currentRows.filter(r=>matchesFilter(r,...filters())),round=generation;
+ el('visibleCount').textContent='Hiển thị '+rows.length+' / '+currentRows.length+' sự cố gần nhất · Thống kê và PDF theo bộ lọc.';
  el('list').replaceChildren();
- if(!rows.length)el('list').textContent='Chưa ghi nhận sự cố nào.';
+ if(!rows.length)el('list').textContent=currentRows.length?'Không có sự cố khớp bộ lọc.':'Chưa ghi nhận sự cố nào.';
  for(const r of rows){
  const row=document.createElement('article');
  for(const value of displayFields(r)){
  const node=document.createElement('span');const text=row.children.length===3?document.createElement('b'):node;
  text.textContent=value;if(text!==node)node.append(text);if(value===r.risk)node.className=r.risk;row.append(node)}
- if(!matchesFilter(r,el('filter').value))continue;
- if(account==='owner'){
- const audit=document.createElement('button');audit.textContent='Lịch sử xử lý';
+ const demo=account==='judge';
+ let controlsPanel=row.lastChild;
+ if(demo){
+ const panel=document.createElement('details'),head=document.createElement('summary');
+ panel.className='drill';head.textContent='Diễn tập ứng cứu';panel.append(head);
+ const note=document.createElement('small');note.textContent='Các ô đánh dấu chỉ nằm trong tab này. Lịch sử và trạng thái diễn tập chỉ áp dụng trong kho Giám khảo.';panel.append(note);
+ for(const [i,step] of ['Tạm dừng yêu cầu','Gọi lại số đã lưu','Chọn hướng xử lý theo mục ứng cứu'].entries()){
+ const item=document.createElement('label'),box=document.createElement('input');box.type='checkbox';
+ box.checked=!!drills.get(r.id)?.has(i);
+ box.onchange=()=>{
+ if(generation!==round||account!=='judge')return;
+ const selected=drills.get(r.id)||new Set();
+ if(box.checked)selected.add(i);else selected.delete(i);
+ drills.set(r.id,selected);
+ };
+ item.append(box,' '+step);panel.append(item);
+ }
+ row.lastChild.append(panel);controlsPanel=panel;
+ }
+ if(account==='owner'||demo){
+ const audit=document.createElement('button');audit.textContent=demo?'Lịch sử diễn tập':'Lịch sử xử lý';
  audit.onclick=async()=>{
  if(round!==generation)return;
- const names={create:'Tạo',investigating:'Điều tra',resolve:'Đã xử lý',dismissed:'Bỏ qua',read:'Đọc bằng chứng'};
+ const request=++auditRequest;
+ el('history').textContent='Đang xác minh chuỗi kiểm toán…';el('history').dataset.error='false';
+ const names={create:'Tạo',investigating:'Điều tra',resolve:'Đã xử lý',dismissed:'Bỏ qua',read:'Đọc bằng chứng',expire:'Hết thời hạn'};
  try{
- const events=await api('history',{id:r.id});
- if(round!==generation)return;
- el('history').textContent='Chuỗi kiểm toán hợp lệ · '+r.source+' · tối đa 100 mục gần nhất\n'+
+ const events=await api(demo?'demo/history':'history',{id:r.id});
+ if(round!==generation||request!==auditRequest)return;
+ el('history').textContent=(demo?'Diễn tập · ':'')+'Chuỗi kiểm toán hợp lệ · '+displayFields(r)[0]+' · tối đa 100 mục gần nhất\n'+
  events.map(e=>new Date(e.time*1000).toLocaleString('vi-VN')+' · '+(names[e.operation]||'Khác')).join('\n');
- }catch(e){if(round===generation)el('history').textContent='Không thể xác minh lịch sử sự cố.'}
+ }catch(e){if(round===generation&&request===auditRequest){el('history').dataset.error='true';el('history').textContent='Không thể xác minh lịch sử sự cố.'}}
  };
- row.lastChild.append(document.createElement('br'),audit);
+ controlsPanel.append(document.createElement('br'),audit);
  }
  if(account==='owner'&&r.saved){
  const verify=document.createElement('button');verify.textContent='Kiểm tra bằng chứng';
@@ -293,33 +351,39 @@ function renderRows(){
  };
  row.lastChild.append(document.createElement('br'),verify);
  }
- if(account==='owner' && ['OPEN','INVESTIGATING'].includes(r.status)){
+ if((account==='owner'||demo) && ['OPEN','INVESTIGATING'].includes(r.status)){
  for(const [status,label] of [['INVESTIGATING','Điều tra'],['RESOLVED','Đã xử lý'],['DISMISSED','Bỏ qua']]){
  if(status===r.status)continue;
- const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{
+ const b=document.createElement('button');b.textContent=demo?'Diễn tập: '+label:label;b.onclick=async()=>{
  if(round!==generation)return;
  const actions=[...row.querySelectorAll('button')];for(const control of actions)control.disabled=true;
- try{await api('resolve',{id:r.id,status});if(round===generation){el('history').textContent='Đã cập nhật trạng thái: '+label;await refresh()}}
+ try{await api(demo?'demo/resolve':'resolve',{id:r.id,status});if(round===generation){auditRequest++;el('history').dataset.error='false';el('history').textContent=(demo?'Diễn tập · ':'')+'Đã cập nhật trạng thái: '+label;await refresh()}}
  catch(e){if(round===generation)el('history').textContent=e.message}
  finally{for(const control of actions)control.disabled=false}
- };row.lastChild.append(document.createElement('br'),b)}}
+ };controlsPanel.append(document.createElement('br'),b)}}
  el('list').append(row)}
- if(rows.length&&!el('list').childElementCount)el('list').textContent='Không có sự cố khớp bộ lọc.';
  el('print').disabled=!el('list').childElementCount;
  el('export').disabled=exporting||el('print').disabled;
  el('summary').replaceChildren(...summarize(rows));
 }
 function summarize(rows){
- return [['Gần nhất',rows.length],['Nguy cơ cao',rows.filter(r=>r.risk==='HIGH_RISK').length],
+ return [['Đang hiển thị',rows.length],['Nguy cơ cao',rows.filter(r=>r.risk==='HIGH_RISK').length],
  ['Cần xem lại',rows.filter(r=>r.risk==='REVIEW').length],['Chưa đóng',rows.filter(r=>['OPEN','INVESTIGATING'].includes(r.status)).length]]
  .map(([label,n])=>{const item=document.createElement('div'),value=document.createElement('b');value.textContent=n;item.append(label,value);return item});
 }
-el('filter').oninput=()=>{if(key)renderRows()};
+function filters(){return [el('filter').value,el('caseFilter').value,el('riskFilter').value]}
+function updateFilters(){auditRequest++;el('history').textContent='';if(key)renderRows()}
+el('filter').oninput=el('caseFilter').onchange=el('riskFilter').onchange=updateFilters;
+el('resetFilters').onclick=()=>{el('filter').value=el('riskFilter').value=el('caseFilter').value='';updateFilters()};
 function displayFields(r){
- return [new Date(r.created*1000).toLocaleString('vi-VN')+' · '+r.source,r.risk,r.codes||'Không có dấu hiệu',r.status+(r.saved?' · Đã lưu':'')];
+ const [,source,risk,status]=reportFields(r);
+ const signals=String(r.codes||'').split(',').filter(Boolean).map(code=>Object.hasOwn(reasons,code)?reasons[code]:'Dấu hiệu khác');
+ return [new Date(r.created*1000).toLocaleString('vi-VN')+' · '+source,risk,[...new Set(signals)].join(' · ')||'Chưa ghi nhận dấu hiệu',status+(r.saved?' · Đã lưu':'')];
 }
-function matchesFilter(row,filter){
- return displayFields(row).join(' ').toLowerCase().includes(filter.trim().toLowerCase());
+function matchesFilter(row,filter,status='',risk=''){
+ const codes=String(row.codes||'').split(',').filter(code=>Object.hasOwn(reasons,code));
+ return (!status||row.status===status)&&(!risk||row.risk===risk)&&
+  [...displayFields(row),...codes].join(' ').toLowerCase().includes(filter.trim().toLowerCase());
 }
 function reportFields(r){
  const allow=(value,choices)=>choices.includes(value)?value:'UNKNOWN';
@@ -373,13 +437,17 @@ function reportPdf(rows){
 // End offline report
 el('print').onclick=()=>window.print();
 el('export').onclick=async()=>{
- const round=generation,filter=el('filter').value;
+ const round=generation,filter=filters(),snapshot=currentRows.filter(row=>matchesFilter(row,...filter));
  exporting=el('export').disabled=true;
  el('reportStatus').textContent='Đang tạo báo cáo…';
  try{
  const rows=await api('events');
  if(round!==generation)return;
- const bytes=reportPdf(rows.filter(r=>matchesFilter(r,filter)));
+ const updated=rows.filter(r=>matchesFilter(r,...filter));
+ if(JSON.stringify(snapshot)!==JSON.stringify(updated)||JSON.stringify(filter)!==JSON.stringify(filters())){
+   refresh();throw Error('Danh sách đã thay đổi. Kiểm tra lại bộ lọc và tải lại báo cáo.');
+ }
+ const bytes=reportPdf(updated);
  const digest=await localHash(bytes);
  if(round!==generation)return;
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
@@ -414,8 +482,41 @@ el('file').onchange=()=>{
  el('remove').hidden=false;showResult('');
  }catch(e){resetFile();showResult(e.message,'error')}
 };
+function resetProvision(){
+ el('provision').hidden=true;el('provision').open=false;
+ el('alias').value=el('newPass').value=el('created').textContent='';
+ el('createButton').disabled=el('alias').disabled=el('newPass').disabled=false;
+}
+el('createAccount').onsubmit=async e=>{
+ e.preventDefault();
+ if(account!=='owner'||!key||el('createButton').disabled)return;
+ const round=generation,username=el('alias').value.trim(),password=el('newPass').value;
+ el('newPass').value='';
+ if(!/^[a-z0-9_-]{3,40}$/.test(username)||['owner','admin','judge','viewer'].includes(username)){
+  el('created').textContent='Bí danh cần 3–40 ký tự a–z, 0–9, _ hoặc -, không trùng tên vai trò.';el('alias').focus();return;
+ }
+ if([...password].length<12||[...password].length>128){
+  el('created').textContent='Mật khẩu cần 12–128 ký tự.';el('newPass').focus();return;
+ }
+ el('created').textContent='Đang tạo tài khoản…';
+ el('createButton').disabled=el('alias').disabled=el('newPass').disabled=true;
+ try{
+  await api('accounts/create',{username,password});
+  if(round!==generation)return;
+  el('alias').value='';el('created').textContent='Đã tạo tài khoản cá nhân. Đăng nhập trên ứng dụng Android.';
+ }catch(error){
+  if(round!==generation)return;
+  if(error.status===403){endLocalSession();setState('Phiên đã hết hạn hoặc không có quyền.','error');return}
+  el('created').textContent=({400:'Bí danh hoặc mật khẩu không hợp lệ.',409:'Bí danh đã được sử dụng.',429:'Quá nhiều yêu cầu. Vui lòng thử lại sau.'})[error.status]||error.message;
+ }finally{
+  if(round===generation)el('createButton').disabled=el('alias').disabled=el('newPass').disabled=false;
+ }
+};
 function endLocalSession(){
  generation++;currentRows=[];exporting=false;
+ auditRequest++;drills.clear();resetProvision();
+ el('caseFilter').value=el('riskFilter').value=el('visibleCount').textContent='';
+ for(const details of document.querySelectorAll('details'))details.open=false;
  el('export').disabled=true;el('expected').value=el('pdfFile').value=el('reportStatus').textContent='';
  el('history').textContent=el('metrics').textContent=el('summary').textContent='';
  el('updated').textContent='Tối đa 100 sự cố gần nhất';
@@ -437,6 +538,7 @@ el('login').onclick=async()=>{
  const login=await api('login',{account:selected,password});
  if(round!==generation)return;
  key=login.session;account=login.account;conversationId=crypto.randomUUID();
+ el('provision').hidden=account!=='owner';
  resetGraph();
  el('account').value=account;el('password').hidden=true;
  el('login').textContent='Đăng xuất';el('retain').hidden=account!=='owner'||mode!=='sms';
@@ -452,6 +554,9 @@ el('login').onclick=async()=>{
   SENSITIVE_PERMISSIONS:'Có quyền nhạy cảm; xem xét theo chức năng ứng dụng',
   SCAN_INCOMPLETE:'Chưa quét đầy đủ',CLAMAV_MATCH:'Khớp chữ ký ClamAV',YARA_MATCH:'Khớp quy tắc YARA',
   VIDEO_SIGNAL:'Có tín hiệu thay mặt',VIDEO_DISAGREEMENT:'Kết quả thay đổi giữa các khung hình',
+  AUDIO_TEMPORAL_CONFLICT:'Các đoạn âm thanh cho kết quả trái chiều',
+  AUDIO_PARTIAL_SIGNAL:'Có đoạn nghi tổng hợp, chưa thể kết luận toàn bản ghi',
+  VIDEO_UNAVAILABLE:'Không nạp được mô hình video',VIDEO_INVALID_OUTPUT:'Không đọc được kết quả video',
   VIDEO_QUALITY:'Không đủ khung hình đạt chất lượng',
   CONTACT_CHANGE:'Đổi số liên lạc',AVOID_VERIFY:'Né cuộc gọi xác minh',NEW_PAYEE:'Người nhận tiền mới',
   SECRECY:'Yêu cầu giữ bí mật',TRANSFER:'Đề cập chuyển tiền',URGENCY:'Thúc giục hành động',
@@ -467,7 +572,7 @@ el('login').onclick=async()=>{
  };
 function explainResult(r,source){
  const lines=[r.risk+' · '+(r.action||'Chưa đủ dữ kiện. Kiểm tra qua kênh độc lập.')];
- if(r.evidence?.length)lines.push('Dấu hiệu: '+r.evidence.map(code=>reasons[code]||code).join('; '));
+ if(r.evidence?.length)lines.push('Dấu hiệu: '+r.evidence.map(code=>Object.hasOwn(reasons,code)?reasons[code]:'Dấu hiệu khác').join('; '));
  if(source==='file'){
   const info=r.file||{},engines=info.engines||{};
   const labels=new Map([['match','khớp dấu hiệu'],['no_match','không khớp'],['incomplete','quét chưa đủ'],
@@ -484,6 +589,11 @@ function explainResult(r,source){
  }
  if(source==='video'){
   const info=r.video||{};
+  const tips={NO_FACE:'không thấy mặt, thử quay chính diện',MULTIPLE:'nhiều mặt, chỉ giữ một người',
+    LIGHT:'ánh sáng chưa phù hợp',BLUR:'mờ, thử giữ máy ổn định'};
+  for(const [reason,tip] of Object.entries(tips)){
+   if(info.rejected?.[reason])lines.push(info.rejected[reason]+' khung hình '+tip+'.');
+  }
   lines.push('Khung hình đã phân tích / lấy mẫu: '+(info.framesAnalyzed??'—')+' / '+(info.framesSampled??'—'),
    'Mô hình: '+(info.model||'chưa có')+' · '+(info.assessment||'chưa đủ dữ liệu'),
    'Chưa xác minh danh tính. Gọi lại số đã lưu để kiểm tra.');
@@ -492,6 +602,13 @@ function explainResult(r,source){
   lines.push('Không đọc được QR hoặc chữ. Hãy thử ảnh rõ hơn.');
  if(r.audio){
   const voice={INSUFFICIENT_DATA:'chưa đủ dữ liệu',SPOOF_SIGNAL:'có dấu hiệu tổng hợp',NO_SPOOF_SIGNAL:'chưa thấy dấu hiệu tổng hợp'};
+  if(Array.isArray(r.audio.windows)){
+   lines.push('Kiểm tra âm học theo đoạn, đoạn cuối có thể chồng lấn.');
+   for(const w of r.audio.windows){
+    lines.push((w.startMs/1000).toFixed(2)+'–'+(w.endMs/1000).toFixed(2)+' giây · '+
+     (voice[w.assessment]||'chưa đánh giá')+(w.reasons?.length?' · '+w.reasons.map(k=>reasons[k]||k).join(', '):''));
+   }
+  }
   lines.push('Giọng: '+(voice[r.voiceAssessment]||'chưa đánh giá')+' · Nội dung: '+r.contentRisk,
    r.audio.model+' · '+(r.audio.quality==='nominal'?'chất lượng đạt mức kiểm tra':'chất lượng hạn chế')+' · Chưa xác minh danh tính');
  }

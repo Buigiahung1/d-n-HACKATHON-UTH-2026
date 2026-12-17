@@ -23,22 +23,28 @@ def session():
     return ort.InferenceSession(data, options, providers=["CPUExecutionProvider"])
 
 
-def crop(image, detector):
+def crop(image, detector, rejected=None):
+    def reject(reason):
+        if rejected is not None:
+            rejected[reason] = rejected.get(reason, 0)+1
+        return None
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     faces = detector.detectMultiScale(gray, 1.15, 5, minSize=(64,64))
     if len(faces) != 1:
-        return None
+        return reject("MULTIPLE" if len(faces) else "NO_FACE")
     x,y,w,h = faces[0]
     face = gray[y:y+h,x:x+w]
-    if not 30 <= face.mean() <= 225 or cv2.Laplacian(face,cv2.CV_64F).var() < 25:
-        return None
+    if not 30 <= face.mean() <= 225:
+        return reject("LIGHT")
+    if cv2.Laplacian(face,cv2.CV_64F).var() < 25:
+        return reject("BLUR")
     dx,dy = round(.18*w),round(.18*h)
     region = image[max(0,y-dy):y+h+dy,max(0,x-dx):x+w+dx]
     resized = cv2.resize(region, (224,224), interpolation=cv2.INTER_AREA)
     return cv2.cvtColor(resized, cv2.COLOR_BGR2RGB)
 
 
-def sample(raw):
+def sample(raw, rejected=None):
     if not 0 < len(raw) <= 24*2**20 or raw[4:8] != b"ftyp":
         raise ValueError("Expected MP4")
     detector = cv2.CascadeClassifier(cv2.data.haarcascades+"haarcascade_frontalface_default.xml")
@@ -59,7 +65,12 @@ def sample(raw):
             if count > stream.frames or frame.width*frame.height > 1920*1080 or frame.is_corrupt:
                 raise ValueError("Invalid frames")
             if count-1 in selected:
-                face = crop(frame.to_ndarray(format="bgr24"), detector)
+                image = frame.to_ndarray(format="bgr24")
+                # PyAV exposes the display rotation in counterclockwise degrees.
+                rotation = getattr(frame, "rotation", 0) or 0
+                if rotation % 90 == 0 and rotation % 360:
+                    image = np.ascontiguousarray(np.rot90(image, int(rotation//90)))
+                face = crop(image, detector, rejected)
                 if face is not None:
                     faces.append(face)
         if count != stream.frames:
@@ -67,20 +78,44 @@ def sample(raw):
     return len(selected), faces
 
 
+def temporal_check(faces):
+    """Exact freeze flag, not proof of a live person or an identity."""
+    if len(faces) < 3:
+        return "INSUFFICIENT"
+    if all(np.array_equal(faces[0], face) for face in faces[1:]):
+        return "STATIC"
+    return "UNVERIFIED"
+
+
 def analyze(raw):
     try:
-        sampled, faces = sample(raw)
+        rejected = {}
+        sampled, faces = sample(raw, rejected)
     except av.error.FFmpegError as error:
         raise ValueError("Invalid video") from error
-    info = dict(framesSampled=sampled, framesAnalyzed=0, usableFaces=len(faces),
+    info = dict(rejected=rejected, framesSampled=sampled, framesAnalyzed=0, usableFaces=len(faces),
+                liveness=temporal_check(faces),
                 model="DeepfakeGuard V2 by Samson Siby", assessment="Thiếu khung hình rõ, chỉ có một mặt.")
     result = dict(risk="INSUFFICIENT_DATA", evidence=["VIDEO_QUALITY"], video=info,
                   action="Xác minh qua kênh độc lập. Không dùng điểm video để kết luận danh tính.")
     if len(faces) < max(3,(sampled+1)//2):
         return result
-    scores = 1-session().run(["output_0"], {"input":np.stack(faces).astype(np.float32)})[0].ravel()
-    if len(scores)!=len(faces) or not np.all((scores>=0)&(scores<=1)):
-        raise RuntimeError("Invalid ONNX output")
+    batch = np.stack(faces).astype(np.float32)
+    try:
+        # ONNX Runtime exposes several native exception types, including on session creation.
+        outputs = session().run(["output_0"], {"input":batch})
+    except Exception:
+        info["assessment"] = "Mô hình video chưa sẵn sàng. Chưa thể đánh giá."
+        result["evidence"] = ["VIDEO_UNAVAILABLE"]
+        return result
+    output = outputs[0] if isinstance(outputs,(list,tuple)) and len(outputs)==1 else None
+    if (not isinstance(output,np.ndarray) or output.shape!=(len(faces),1)
+            or output.dtype.kind!="f" or not np.isfinite(output).all()
+            or not np.all((output>=0)&(output<=1))):
+        info["assessment"] = "Đầu ra mô hình không hợp lệ."
+        result["evidence"] = ["VIDEO_INVALID_OUTPUT"]
+        return result
+    scores = 1-output[:,0]
     info.update(framesAnalyzed=len(scores), medianSpoof=float(np.median(scores)),
                 meanAdjacentChange=float(np.abs(np.diff(scores)).mean()))
     if scores.min() < .5 <= scores.max():
@@ -89,6 +124,9 @@ def analyze(raw):
     elif info["medianSpoof"] >= .5:
         info["assessment"] = "Có dấu hiệu thay mặt, cần kiểm tra lại."
         result.update(risk="REVIEW", evidence=["VIDEO_SIGNAL"])
+    elif info["liveness"] == "STATIC":
+        info["assessment"] = "Các ảnh khuôn mặt mẫu giống hệt nhau. Không đủ dữ kiện về chuyển động."
+        result["evidence"] = ["VIDEO_STATIC"]
     else:
         info["assessment"] = "Chưa thấy tín hiệu thay mặt nhất quán; chưa xác thực video."
         result["evidence"] = []

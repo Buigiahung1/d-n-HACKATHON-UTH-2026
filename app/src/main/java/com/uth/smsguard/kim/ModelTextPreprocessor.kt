@@ -23,7 +23,7 @@ class ModelTextPreprocessor : TextPreprocessor {
     }
 
     override fun mask(normalizedText: String): String {
-        var text = normalize(normalizedText)
+        var text = LinkInspector.maskLinks(normalize(normalizedText))
         text = email.replace(text, "[EMAIL]")
         text = sensitiveUrl.replace(text) { "${it.groupValues[1]}[URL_PARAM]" }
         text = account.replace(text) { "${it.groupValues[1]}[BANK_ACC]" }

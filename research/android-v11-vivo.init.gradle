@@ -1,0 +1,16 @@
+// Diagnostic install alongside V11. Retain the same permissions and loopback-only
+// network configuration as the USB build. No app data or signing key migration.
+beforeProject { p ->
+    p.layout.buildDirectory.set(new File(p.rootDir, ".gradle-local/v11-vivo/" + p.name))
+    if (p.path == ":app") {
+        p.pluginManager.withPlugin("com.android.application") {
+            p.androidComponents.finalizeDsl { android ->
+                def usb = android.buildTypes.getByName("debug")
+                usb.applicationIdSuffix = ".vivotest"
+                usb.versionNameSuffix = "-vivo-test"
+                usb.debuggable = false
+                usb.signingConfig = android.signingConfigs.getByName("debug")
+            }
+        }
+    }
+}

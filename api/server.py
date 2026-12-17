@@ -104,10 +104,14 @@ def legacy(body, history=(), prediction=None):
     return {"risk": risk, "evidence": sorted(set(evidence)), "action": action, "isSpam": spam}
 
 
+_LINK_TOKEN = re.compile(r"(?:https?://|www\.)[^\s,;]*|\b[a-z0-9-]+\.[a-z]{2,}\b(?:[./?#][^\s,;]*)?")
+
+
 def normalize_intent(body):
-    # Preserve the distinction between "gặp" (meet) and "gấp" (urgent)
-    # before accent removal. Do not change the v1 classifier's input.
-    return normalize(re.sub(r"\bgặp\b"," ",unicodedata.normalize("NFC",body),flags=re.I))
+    # Dates and meetings are not pressure. Preserve v1's original classifier input.
+    text = re.sub(r"\b(?:gặp|ngày)\b"," ",unicodedata.normalize("NFC",body),flags=re.I)
+    # Host/path tokens must not become instructions or cross-turn evidence.
+    return _LINK_TOKEN.sub(" ; ", normalize(text))
 
 
 def assess(body, history=(), prediction=None):
@@ -116,7 +120,9 @@ def assess(body, history=(), prediction=None):
     flags = set(result["evidence"])
     for key in ("TRANSFER", "OTP_REQUEST", "URGENCY", "CONTACT_CHANGE"):
         flags.discard(key)
-    changed = any(re.search(r"\b(doi so|so moi|mat dien thoai)\b", normalize(h)) for h in history)
+    changed = any(re.search(r"\b(doi so|so moi|mat dien thoai)\b", part)
+                  and not re.search(r"\b(?:khong|ko|chua) (?:he )?(?:doi so|co so moi|mat dien thoai)\b",part)
+                  for h in history for part in re.split(r"[,;.!?\n]|\bnhung\b",normalize_intent(h)))
     for part in re.split(r"[,;.!?\n]|\b(?:nhung|thay vao do|hay)\b", msg):
         if re.search(r"\b(khong|ko|dung|canh bao|tuyet doi khong)\b.{0,22}\b(gui|doc|chia se|chuyen|cung cap|ck)\b", part):
             flags.add("WARNING")
@@ -137,15 +143,15 @@ def assess(body, history=(), prediction=None):
         risk = "HIGH_RISK"
     elif result["risk"] == "INSUFFICIENT_DATA" or "MODEL_ERROR" in flags:
         risk = "INSUFFICIENT_DATA"
-    elif result["isSpam"] or ("LINK_UNVERIFIED" in flags and (
-            re.fullmatch(r"\s*(?:https?://|www\.)\S+\s*", msg) or
-            re.search(r"\b(dang nhap|xac minh|nhap ma|khoa tai khoan)\b", msg))):
+    elif result["isSpam"] or "LINK_UNVERIFIED" in flags:
         risk = "REVIEW"
     elif not re.search("[a-z]{2}", msg):
         risk = "INSUFFICIENT_DATA"
     else:
         risk = "LOW_RISK"
     action = "Không chia sẻ OTP hoặc mở liên kết lạ."
+    if "SPAM_SIGNAL" in flags and flags <= {"SPAM_SIGNAL","RECEIPT","WARNING"}:
+        action = "Có dấu hiệu tin rác, chưa đủ bằng chứng kết luận lừa đảo. Kiểm tra nguồn gửi."
     if "TRANSFER" in flags or risk == "HIGH_RISK":
         action += " Dừng giao dịch, gọi số đã lưu từ trước. Nếu đã chuyển, liên hệ ngân hàng ngay."
     return dict(result, risk=risk, evidence=sorted(flags), action=action)

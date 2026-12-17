@@ -29,7 +29,7 @@ def context_signals(body):
             continue
         if re.search(r"\b(?:da|vua) (?:nop|dong|cai|chia se)\b",clause):
             continue
-        if re.search(r"\b(?:canh bao|khong nen|khong doi so|(?:da|vua) (?:chuyen|ck)|thanh cong|hoan tat)\b", clause):
+        if re.search(r"\b(?:canh bao|khong nen|(?:khong|ko|chua) (?:he )?(?:doi so|co so moi|mat dien thoai)|(?:da|vua) (?:chuyen|ck)|thanh cong|hoan tat)\b", clause):
             continue
         if re.search(r"\b(?:dung|khong|ko)\b.{0,22}\b(?:chuyen|ck|gui tien)\b", clause):
             continue

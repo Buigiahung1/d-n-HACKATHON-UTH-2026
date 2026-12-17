@@ -13,14 +13,21 @@ import org.json.JSONArray
 import uth.antiscam.core.model.Source
 
 class ModelParityInstrumentation : Instrumentation() {
+    private var scenarios = false
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
+        scenarios = arguments?.getString("ux7") == "scenarios"
         start()
     }
 
     override fun onStart() {
         val result = Bundle()
         try {
+            if (scenarios) {
+                benchmarkScenarios(this, result)
+                finish(Activity.RESULT_OK, result)
+                return
+            }
             val fixtures = context.assets.open("android_fixtures.json").bufferedReader(Charsets.UTF_8).use {
                 JSONArray(it.readText())
             }
@@ -38,6 +45,7 @@ class ModelParityInstrumentation : Instrumentation() {
             result.putLong("java_heap_delta_bytes", heapDelta)
             result.putInt("kim_storage_scenarios_passed", verifyKimStorage(targetContext))
             result.putBoolean("inbox_migration_passed", verifyInboxMigration(targetContext))
+            result.putInt("preview_checks_passed", com.uth.smsguard.platform.inbox.verifyPreviews(targetContext))
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {
             result.putString("error", error.message ?: error.javaClass.simpleName)

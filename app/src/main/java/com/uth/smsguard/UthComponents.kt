@@ -17,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.clip
 import uth.antiscam.core.model.Risk
 
 internal val UthBlue = Color(0xFF1554E8)
@@ -67,7 +68,7 @@ internal fun Hint(text: String, positive: Boolean = false) {
 
 @Composable
 internal fun Hero(eyebrow: String,title: String,subtitle: String,action: String? = null,onClick: () -> Unit = {}) {
-    Box(Modifier.fillMaxWidth().background(
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(
         Brush.linearGradient(listOf(Color(0xFF0A1930),Color(0xFF163D7A),Color(0xFF128597))),
         RoundedCornerShape(20.dp))) {
         Canvas(Modifier.align(Alignment.CenterEnd).size(150.dp)) {

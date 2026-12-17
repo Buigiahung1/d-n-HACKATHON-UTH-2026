@@ -60,6 +60,14 @@ async function main(){
  if(core)for(const fragment of ['Anh đổi số','Chuyển tiền cho anh'])assert(!pdf.includes(Buffer.from(fragment)));
  if(capture)for(const fragment of ['hư mic','5 triệu','bạn anh'])assert(!pdf.includes(Buffer.from(fragment)));
  console.log('PASS real Chrome PDF download, redaction and SHA-256',pdf.length,hash);
+ if(process.argv.includes('--v11')){
+  await evaluate('('+v11.toString()+')()');
+  for(const width of [320,375,768,1280]){
+   await call('Emulation.setDeviceMetricsOverride',{width,height:980,deviceScaleFactor:1,mobile:false},sessionId);
+   assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),'overflow '+width);
+  }
+  console.log('PASS V11 isolated drill, session reset, filters, owner provision/duplicate, vault hash and history, mobile widths');
+ }
  if(capture){
   const ready=await evaluate("document.getElementById('result').dataset.level==='HIGH_RISK' && !document.getElementById('password').value && !document.getElementById('body').value");
   assert(ready,'Expected real high risk and empty inputs');
@@ -74,6 +82,38 @@ async function main(){
   assert(await evaluate("!document.getElementById('graph').textContent && document.getElementById('fetchGraph').disabled"),'graph on logout');
   console.log('PASS real Core: hidden media, multi-turn high risk, graph, logout cleanup');
  }
+}
+async function v11(){
+ const el=id=>document.getElementById(id);
+ async function wait(fn,msg){
+   for(let i=0;i<120;i++){if(fn())return;await new Promise(r=>setTimeout(r,40))}
+   throw Error(msg);
+ }
+ const check=(x,msg)=>{if(!x)throw Error(msg)};
+ const action=name=>[...el('list').querySelectorAll('button')].find(b=>b.textContent===name);
+ check(el('provision').hidden&&!action('Lịch sử xử lý')&&!action('Kiểm tra bằng chứng'),'judge RBAC');
+ const panel=document.querySelector('.drill');panel.open=true;panel.querySelector('input').click();
+ action('Lịch sử diễn tập').click();await wait(()=>el('history').textContent.includes('Tạo'),'judge history');
+ action('Diễn tập: Điều tra').click();await wait(()=>el('list').textContent.includes('INVESTIGATING'),'judge status');
+ el('caseFilter').value='INVESTIGATING';el('caseFilter').dispatchEvent(new Event('change'));
+ check(el('summary').querySelector('b').textContent==='1'&&el('list').querySelectorAll('article').length===1,'filtered count');
+ check(document.querySelector('.drill input').checked,'drill checklist');
+ el('riskFilter').value='INSUFFICIENT_DATA';el('riskFilter').dispatchEvent(new Event('change'));
+ check(el('export').disabled&&el('summary').querySelector('b').textContent==='0','empty export');
+ el('resetFilters').click();el('login').click();await wait(()=>!el('login').disabled,'logout');
+ check(!el('history').textContent&&!el('expected').value&&!el('list').children.length,'logout cleanup');
+ el('account').value='owner';el('password').value='fixture-owner-ephemeral';el('login').click();
+ await wait(()=>!el('provision').hidden&&el('visibleCount').textContent.includes('0 / 0'),'owner isolation');
+ el('provision').open=true;
+ for(const [name,phrase] of [['judge','Bí danh cần'],['fixture_user','Đã tạo'],['fixture_user','đã được sử dụng']]){
+   el('alias').value=name;el('newPass').value='generated-test-user-only';el('createButton').click();
+   await wait(()=>el('created').textContent.includes(phrase),'account: '+phrase);check(!el('newPass').value,'secret cleanup');
+ }
+ el('body').value='TEST-ONLY-REDACT';el('save').checked=true;el('submit').click();
+ await wait(()=>action('Kiểm tra bằng chứng'),'saved fixture');
+ action('Kiểm tra bằng chứng').click();await wait(()=>el('reportStatus').textContent.includes('khớp SHA-256'),'vault hash');
+ action('Lịch sử xử lý').click();await wait(()=>el('history').textContent.includes('Đọc bằng chứng'),'read audit');
+ check(!el('list').textContent.includes('TEST-ONLY-REDACT')&&!action('Lịch sử diễn tập'),'no raw text or demo buttons');
 }
 async function exercise(capture,core){
  const el=id=>document.getElementById(id);

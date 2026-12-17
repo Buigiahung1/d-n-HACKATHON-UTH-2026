@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uth.smsguard.platform.notification.NotificationCaseRoute
+import com.uth.smsguard.platform.inbox.ZaloProtection
 import com.uth.smsguard.platform.permissions.PermissionController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,20 +20,20 @@ class MainActivity : ComponentActivity() {
     private val pendingCaseId = MutableStateFlow<String?>(null)
     private val sharedDraft = MutableStateFlow<String?>(null)
     private val media = MutableStateFlow<SharedMedia?>(null)
+    private val showZalo = MutableStateFlow(false)
 
     private fun receiveShare(source: Intent) {
         if (source.action != Intent.ACTION_SEND) return
         media.value = null
         sharedDraft.value = null
         if (source.type != "text/plain") {
-            if (BuildConfig.BUILD_TYPE != "debug") return
             val mime = source.type.orEmpty()
             val uri = runCatching { IntentCompat.getParcelableExtra(source, Intent.EXTRA_STREAM, Uri::class.java) }.getOrNull()
             val granted = source.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0
             source.clipData = null
             source.removeExtra(Intent.EXTRA_STREAM)
             source.removeExtra(Intent.EXTRA_TEXT)
-            if (uri != null && !uri.authority.isNullOrBlank() && ShareMedia.allowed(uri.scheme, mime, granted) &&
+            if (uri != null && !uri.authority.isNullOrBlank() && (ShareMedia.allowed(uri.scheme, mime, granted) || (granted && uri.scheme == "content" && mime in setOf("video/mp4","application/vnd.android.package-archive"))) &&
                 checkUriPermission(uri, android.os.Process.myPid(), android.os.Process.myUid(),
                     Intent.FLAG_GRANT_READ_URI_PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 media.value = SharedMedia(uri, mime)
@@ -48,6 +49,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        showZalo.value = savedInstanceState == null && intent.action == ZaloProtection.OPEN_ALERT
         receiveShare(intent)
         val app = application as SmsGuardApplication
         permissionController = PermissionController(this, app.protectionSettings)
@@ -56,35 +58,45 @@ class MainActivity : ComponentActivity() {
         } else NotificationCaseRoute.read(intent, packageName)
         setContent {
             UthTheme {
-                // Keep the prototype session in memory so every fresh launch shows
-                // the account entry point instead of silently skipping it.
-                var authenticated by remember { mutableStateOf(false) }
+                // Navigation is not authorization: advanced access requires a backend session.
+                var startAdvanced by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Boolean?>(null) }
                 var openedFromNotification by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
                 val alert by notificationCaseId.collectAsStateWithLifecycle()
                 val shared by sharedDraft.collectAsStateWithLifecycle()
                 val incoming by media.collectAsStateWithLifecycle()
-                if (authenticated) {
-                    incoming?.let { item ->
-                        key(item) { MediaConfirmation(item) { media.compareAndSet(item, null) } }
-                    }
-                    UthApp(app, permissionController, alert, sharedText = shared,
+                val openZalo by showZalo.collectAsStateWithLifecycle()
+                LaunchedEffect(openZalo, alert, shared, incoming) {
+                    if (startAdvanced == null && (openZalo || alert != null || shared != null || incoming != null))
+                        startAdvanced = false
+                }
+                if (startAdvanced != null) {
+                    UthApp(app, permissionController, alert, startAdvanced = startAdvanced == true,
+                        openZaloAlert = openZalo, consumeZaloAlert = { showZalo.value = false },
+                        sharedText = shared, sharedMedia = incoming, consumeMedia = { media.value = null },
                         consumeShare = { sharedDraft.value = null }, consumeNotification = {
                         openedFromNotification = true
                         consumeNotificationCase(it)
                     }, onLogout = {
                         media.value = null
-                        authenticated = false
+                        sharedDraft.value = null
+                        startAdvanced = null
                     })
                 } else Welcome {
-                    authenticated = true
+                    startAdvanced = it
                 }
             }
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        (application as SmsGuardApplication).zaloProtection.recover()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.action == ZaloProtection.OPEN_ALERT) showZalo.value = true
         receiveShare(intent)
         NotificationCaseRoute.read(intent, packageName)?.let { pendingCaseId.value = it }
     }

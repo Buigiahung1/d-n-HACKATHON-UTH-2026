@@ -18,11 +18,23 @@ assert.throws(()=>ctx.filePlan('media',{name:'private.avi',size:100}));
 assert.throws(()=>ctx.filePlan('video',undefined));
 assert.equal((html.match(/id="submit"/g)||[]).length,1);
 console.log('PASS: upload modes, size boundaries, invalid types, empty selection');
+vm.runInNewContext(src.slice(src.indexOf('function displayFields('),src.indexOf('async function localHash('))+
+ src.slice(src.indexOf(' const reasons={'),src.indexOf('function explainResult(')),ctx);
+const incident={created:1700000000,source:'sms',status:'OPEN',risk:'HIGH_RISK',codes:'TRANSFER,private@example.test,PRIVATE,constructor'};
+assert(!ctx.displayFields(incident).join('|').includes('PRIVATE'));
+assert(ctx.displayFields(incident).join('|').includes('Chuyển')||ctx.displayFields(incident).join('|').includes('chuyển'));
+assert(!ctx.displayFields({...incident,source:'PRIVATE',risk:'PRIVATE',status:'PRIVATE'}).join('|').includes('PRIVATE'));
+assert.equal(ctx.matchesFilter(incident,'chuyển', 'OPEN','HIGH_RISK'),true);
+assert.equal(ctx.matchesFilter(incident,'transfer','OPEN','REVIEW'),false);
+assert.equal(ctx.matchesFilter(incident,'','DISMISSED','HIGH_RISK'),false);
+assert.equal(ctx.matchesFilter(incident,'private','',''),false);
+assert.equal(ctx.matchesFilter(incident,'transfer','',''),true);
+console.log('PASS: V11 redacted event fields, risk/status AND search and signal labels');
 
 async function exercise(){
  const frame=document.querySelector('iframe'),w=frame.contentWindow,d=w.document;
  const el=id=>d.getElementById(id),lines=document.querySelector('pre');
- let rows=[],role='',last,submitCount=0,clearCount=0,downloads=0,prints=0,fail=false;
+ let rows=[],role='',last,submitCount=0,clearCount=0,downloads=0,prints=0,fail=false,created=0;
  const check=(v,msg)=>{if(!v)throw Error(msg);lines.textContent+='PASS '+msg+'\n'};
  const wait=async fn=>{for(let i=0;i<120;i++){if(fn())return;await new Promise(r=>setTimeout(r,25))}throw Error('Timeout '+String(fn))};
  const click=id=>el(id).click();
@@ -38,6 +50,11 @@ async function exercise(){
    const answer=(obj,status=200)=>new w.Response(obj===null?null:JSON.stringify(obj),{status});
    if(path==='login'){if(data.password!=='fixture-only')return answer({},403);role=data.account;return answer({account:role,session:'fixture'})}
    if(path==='logout'){role='';return answer(null,204)}
+   if(path==='create'){
+     if(role!=='owner'||Object.keys(data).sort().join(',')!=='password,username')throw Error('Wrong account scope');
+     return answer(null,++created===1?201:409);
+   }
+   if(['history','resolve'].includes(path)&&url.includes('/demo/')!==(role==='judge'))return answer({},403);
    if(path==='metrics')return answer({sms:{n:1,errors:0,p50Ms:5,p95Ms:5}});
    if(path==='graph')return answer({incidents:3,totalLinks:1,links:[{left:'SECRECY',right:'TRANSFER',support:2}]});
    if(path==='events')return answer(rows);
@@ -63,6 +80,13 @@ async function exercise(){
    await analyze();check(!submitCount,'empty SMS blocked');
    el('body').value='fixture';await analyze();await wait(()=>el('list').querySelector('article'));
    check(last.path==='sms'&&!last.data.retain&&!button('Điều tra'),'Judge SMS and RBAC');
+   check(el('provision').hidden&&!button('Kiểm tra bằng chứng'),'Judge has no provision or evidence');
+   button('Lịch sử diễn tập').click();await wait(()=>el('history').textContent.includes('Diễn tập'));
+   button('Diễn tập: Điều tra').click();await wait(()=>el('list').textContent.includes('INVESTIGATING'));
+   check(true,'isolated Judge drill and history');
+   el('riskFilter').value='HIGH_RISK';el('riskFilter').dispatchEvent(new w.Event('change'));
+   check(!el('list').querySelector('article')&&el('summary').querySelector('b').textContent==='0'&&el('export').disabled,'filtered empty dashboard');
+   click('resetFilters');
    el('patterns').open=true;click('fetchGraph');await wait(()=>!!el('graph').querySelector('li'));
    check(el('graph').textContent.includes('giữ bí mật')&&el('graph').textContent.includes('2 sự cố'),'aggregate graph');
    click('clear');await wait(()=>clearCount===1&&!el('submit').disabled);
@@ -86,6 +110,13 @@ async function exercise(){
    click('login');await wait(()=>!el('login').disabled);check(!el('list').children.length&&!el('reportStatus').textContent,'logout clears');
    check(!el('graph').textContent&&!el('patterns').open&&el('fetchGraph').disabled,'graph clears');
    rows=[];await login('owner');el('body').value='demo';el('save').checked=true;await analyze();await wait(()=>button('Lịch sử xử lý'));
+   check(!el('provision').hidden&&!button('Lịch sử diễn tập'),'Owner permissions');
+   el('provision').open=true;el('alias').value='judge';el('newPass').value='fixture-passphrase';click('createButton');
+   check(!created&&!el('newPass').value,'reserved alias blocked');
+   for(const phrase of ['Đã tạo','đã được sử dụng']){
+     el('alias').value='fixture_user';el('newPass').value='fixture-passphrase';click('createButton');
+     await wait(()=>el('created').textContent.includes(phrase));check(!el('newPass').value,'account '+phrase);
+   }
    button('Lịch sử xử lý').click();await wait(()=>el('history').textContent.includes('Tạo'));check(true,'audit history');
    button('Kiểm tra bằng chứng').click();await wait(()=>el('reportStatus').textContent.includes('khớp SHA-256'));check(true,'evidence hash');
    for(const width of [320,375,768,1280]){
@@ -98,6 +129,7 @@ async function exercise(){
    el('body').value='demo';await analyze();await wait(()=>button('Bỏ qua'));button('Bỏ qua').click();await wait(()=>el('list').textContent.includes('DISMISSED'));check(true,'DISMISSED');
    fail=true;el('body').value='retry';await analyze();check(el('body').value==='retry'&&el('result').textContent.includes('429'),'429 retry preserved');
    click('login');await wait(()=>!el('login').disabled);
+   check(!el('alias').value&&!el('created').textContent&&el('provision').hidden,'logout clears account form');
    document.title='PASS SOC';lines.textContent+='ALL PASSED';
  }catch(error){document.title='FAIL SOC';lines.textContent+='FAIL '+error.message}
 }

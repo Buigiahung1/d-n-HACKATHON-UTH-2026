@@ -29,7 +29,7 @@ Nếu database được xóa và chưa có tài khoản quản trị, ứng dụ
 
 ```env
 CONTROL_PLANE_ADMIN_USERNAME=admin
-CONTROL_PLANE_ADMIN_PASSWORD=
+CONTROL_PLANE_ADMIN_PASSWORD=mat-khau-manh-cua-ban
 ```
 
 Các biến bootstrap chỉ được dùng khi database chưa có người dùng.
@@ -288,7 +288,7 @@ cloudflared tunnel route dns bot-control-plane bot.example.com
 
 ```yaml
 tunnel: <TUNNEL_ID>
-credentials-file: %USERPROFILE%/.cloudflared\<TUNNEL_ID>.json
+credentials-file: C:\Users\<you>\.cloudflared\<TUNNEL_ID>.json
 
 ingress:
   - hostname: bot.example.com

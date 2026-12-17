@@ -31,10 +31,21 @@ class ProtectionSettings(context: Context) {
         preferences.edit().putBoolean(APP_NOTICE_SYNC, enabled).apply()
     }
 
+    fun setInAppOnly(quiet: Boolean) {
+        if (preferences.getBoolean(IN_APP_ONLY, false) == quiet) return
+        val edit = preferences.edit().putBoolean(IN_APP_ONLY, quiet)
+        // Do not send a burst of old alerts after the user turns notifications back on.
+        if (!quiet) edit.putLong(ALERTS_SINCE, System.currentTimeMillis())
+        edit.apply()
+    }
+
+    fun alertsSince(): Long = preferences.getLong(ALERTS_SINCE, 0L)
+
     fun read(): ProtectionState {
         val channel = notifications.getNotificationChannel(NotificationHelper.CHANNEL_ID)
         return ProtectionState(
             autoEnabled = preferences.getBoolean(AUTO_ENABLED, false),
+            inAppOnly = preferences.getBoolean(IN_APP_ONLY, false),
             smsGranted = hasPermission(Manifest.permission.RECEIVE_SMS),
             notificationPermissionGranted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                 hasPermission(Manifest.permission.POST_NOTIFICATIONS),
@@ -48,6 +59,8 @@ class ProtectionSettings(context: Context) {
         app.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     private companion object {
+        const val IN_APP_ONLY = "alerts_in_app_only"
+        const val ALERTS_SINCE = "alerts_since"
         const val AUTO_ENABLED = "auto_enabled"
         const val SMS_HISTORY_SYNC = "all_incoming_sms_history_sync"
         const val APP_NOTICE_SYNC = "app_notice_sync"

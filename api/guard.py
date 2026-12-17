@@ -111,7 +111,7 @@ def permissions(raw):
     return sorted(found)
 
 
-def scan(raw, extension):
+def scan(raw, extension, *, use_clam=True):
     if not 0 < len(raw) <= 12*2**20:
         raise ValueError("Invalid size")
     codes, perms = [], []
@@ -143,7 +143,7 @@ def scan(raw, extension):
             hits, yara_status = [], "error"
     except ImportError:
         hits, yara_status = [], "unavailable"
-    engines = {"YARA":yara_status, "ClamAV":clam(raw)}
+    engines = {"YARA":yara_status, "ClamAV":clam(raw) if use_clam else "unavailable"}
     if hits:
         codes.append("YARA_MATCH")
     if engines["ClamAV"] == "match":

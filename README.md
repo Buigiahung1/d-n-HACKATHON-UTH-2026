@@ -1,125 +1,135 @@
-# AntiScam UTH 3.0 — Kiểm chứng trước giao dịch
+# AntiScam UTH 3.0 · Android UX7
 
-**Checkpoint V8 · Nhóm PhanTom UTH · Bản nghiên cứu và trình diễn**
+**PhanTom UTH · IT Got Talent · Bảng A, Nhóm 1 — An ninh mạng**
 
-AntiScam UTH giúp người dùng dừng lại trước một yêu cầu chuyển tiền, cung cấp OTP hoặc cài ứng dụng đáng ngờ. Hệ thống phân tích nội dung, đối chiếu các lượt trò chuyện và giải thích **vì sao cần xác minh**. Ví dụ, một tin báo “anh đổi số” chưa đủ để kết luận. Nếu ngay sau đó có yêu cầu chuyển tiền gấp vào tài khoản khác, ứng dụng có thể khuyến nghị gọi lại số cũ trước khi giao dịch.
+AntiScam UTH giúp người dùng kiểm tra tin nhắn, đường dẫn và yêu cầu chuyển tiền đáng ngờ trước khi hành động. Ứng dụng chính là **Android native viết bằng Kotlin và Jetpack Compose**. Ví dụ, một lời hẹn gặp không cần bật cảnh báo. Nếu có người xin OTP hoặc thúc chuyển tiền sang tài khoản mới và yêu cầu không gọi lại, ứng dụng có thể khuyến nghị dừng giao dịch và xác minh qua số đã lưu.
 
-**Có thể chạy từ nhánh này:** phân tích SMS cục bộ, ngữ cảnh nhiều lượt, Mini SOC, kho bằng chứng tạm, xuất PDF, đồ thị dấu hiệu và kiểm tra tệp bằng YARA. **Chưa sẵn sàng triển khai thực địa:** chất lượng AI ngoài miền, độ trễ trên máy đích, Zalo trực tiếp và thiết bị thật chưa được xác nhận đầy đủ.
+**[Tải APK UX7 cho Android](https://github.com/Buigiahung1/d-n-HACKATHON-UTH-2026/raw/refs/heads/hung/antiscam-uth-ux7/downloads/AntiScamUTH-UX7.apk)** · [Xem tệp APK](downloads/AntiScamUTH-UX7.apk) · [20 chức năng](FEATURE_MATRIX.md) · [Kết quả UX7](research/vivo-ux/UX7.md) · [Hướng dẫn cho lập trình viên](#build-android)
 
-[Chạy Core](#chay-core) · [Tiến độ từng phần](#tien-do) · [Kết quả kiểm thử](#kiem-thu) · [Việc cần làm](#viec-can-lam) · [Bàn giao cho ChatGPT](CHATGPT_HANDOFF.md)
+> Đây là bản thử nghiệm, không phải bản phát hành trên Google Play. Không sử dụng kết quả để kết tội cá nhân, xác minh danh tính hoặc quyết định chuyển tiền. Không nhập OTP thật, mật khẩu ngân hàng, thông tin thẻ hay dữ liệu riêng tư vào bản trình diễn.
 
-## 1. Dữ liệu đi qua hệ thống như thế nào?
+## 1. Cài đặt trên điện thoại
 
-```mermaid
-flowchart TD
-    A[Android: SMS offline] --> B{Chủ động gửi để phân tích?}
-    B -->|Không| C[Hiển thị khuyến nghị trên máy]
-    B -->|Có| D[Backend cục bộ]
-    W[Web / Mini SOC] --> D
-    Z[ZaloBot khi đã cấu hình] --> D
-    D --> E[Nội dung và ngữ cảnh hội thoại]
-    D --> F[Phân tích tệp hoặc đa phương tiện nếu khả dụng]
-    E --> G[Tổng hợp rủi ro và lý do]
-    F --> G
-    G --> H[Khuyến nghị xác minh]
-    G --> I[Kho sự cố theo quyền]
-    I --> J[Đồ thị dấu hiệu]
-    I --> K[Bản tóm tắt PDF]
+**Yêu cầu:** Android 8.0 trở lên. Không cần cài Python, Android Studio hay đăng nhập để dùng kiểm tra cơ bản trên máy.
+
+1. Trên điện thoại, mở liên kết **Tải APK UX7** ở trên. Nếu GitHub mở trang xem tệp, chọn **Download raw file**. Nếu kho riêng tư, cần tài khoản GitHub đã được cấp quyền.
+2. Vào **Tệp → Tải xuống** và mở `AntiScamUTH-UX7.apk`. Chỉ cài khi tin cậy nguồn. Nếu Android hỏi, cho phép đúng ứng dụng đang mở APK cài đặt từ nguồn này, sau đó thu hồi quyền. Không tắt Play Protect hoặc vượt chính sách quản lý thiết bị.
+3. Chọn **Cài đặt** hoặc **Cập nhật** → **Mở** → **Bắt đầu kiểm tra**. Nếu chỉ cần kiểm tra thủ công, dán nội dung đã xóa thông tin riêng tư vào **Kiểm tra nhanh**.
+4. Muốn lọc SMS tự động: chạm **Bật bảo vệ SMS** → đồng ý quyền nhận SMS → cho phép thông báo. Kiểm tra nút **Thử thông báo SMS**. Đây là thử kênh hiển thị, không gửi SMS.
+5. Muốn lọc Zalo: chọn **Bảo vệ Zalo** → **Bật lọc Zalo trên máy** → cấp quyền truy cập thông báo cho AntiScam UTH trong Android. Trở lại ứng dụng, kiểm tra trạng thái. Cần Zalo cài từ Google Play và thông báo có phần xem trước.
+6. Tắt tính năng nào không dùng. Quyền truy cập thông báo là quyền rộng của Android; cân nhắc trước khi cấp. Bộ lọc Zalo xử lý phần chữ của thông báo mới, không đăng nhập vào tài khoản Zalo và không quét lịch sử trò chuyện.
+
+**Đối chiếu bản tải:** SHA-256 của APK thử đã cài trên Vivo V2116:
+
+```text
+3486AB02682FD364555355539CF1590ADBB641A3DF6A5AD098930E2A7DCB4ABD
 ```
 
-- **Phát hiện không đồng nghĩa với kết tội.** Tin rác không tự động là lừa đảo. Điểm giọng nói không xác minh danh tính. Khi thiếu bằng chứng, hệ thống phải nói rõ là chưa đủ dữ liệu.
-- **Phân quyền ở backend.** Admin và Judge luôn miễn phí, kể cả khi tắt chế độ thi. Judge không có quyền Admin; hai tài khoản không dùng chung kho. Không yêu cầu nhập API key hoặc token sử dụng trong ứng dụng. Giữ xác thực và giới hạn tốc độ.
-- **AI cục bộ.** Demo Core không cần dịch vụ AI trả phí. Bot trực tiếp là tích hợp riêng; bí mật chỉ đặt tại backend. Không đưa dữ liệu cá nhân vào Git, ảnh chụp, PDF mẫu hoặc báo cáo.
+Trên Windows, mở PowerShell trong thư mục chứa APK và chạy `Get-FileHash .\AntiScamUTH-UX7.apk -Algorithm SHA256`. Không cài nếu hash không khớp. APK tự build có thể có chữ ký và hash khác.
 
-<a id="chay-core"></a>
-## 2. Chạy nhanh từ GitHub trên Windows
+## 2. Dùng và kiểm tra nhanh
 
-Dùng **Python 3.11 x64**, Git và PowerShell. Không cần GPU, Android SDK, model âm thanh/video, dữ liệu huấn luyện hoặc tài khoản Zalo. Chọn một thư mục **mới** trên ổ E; không chép đè workspace đã có.
+| Tab | Người dùng có thể làm gì? |
+|---|---|
+| Kiểm tra | Kiểm tra SMS, URL, QR, hỏi trợ lý cục bộ. Khi có máy chủ: hội thoại, OCR, giọng nói, video, tệp và APK. |
+| Cảnh báo | Xem cảnh báo SMS, tình trạng bộ lọc Zalo, bản tin phòng tránh và cách ứng cứu. |
+| Lịch sử | Xem hồ sơ cục bộ; mở Mini SOC theo quyền để theo dõi tình trạng, bằng chứng và xuất PDF. |
+| Cài đặt | Quản lý quyền riêng tư, cách nhận thông báo, tài khoản, kết nối và tình trạng máy chủ. |
+
+**Thử không cần gửi tin thật:** nhập riêng “Mai gặp ở thư viện nhé” và “Gửi giúp mình mã OTP ngay” ở Kiểm tra nhanh. So sánh kết quả và lời khuyên. Trong **Hỏi trợ lý trên máy**, thử lần lượt “Anh đổi số rồi” và “Chuyển khoản gấp”. Chọn bắt đầu lại khi chuyển sang người nhắn khác. Trợ lý dùng mô hình SMS và luật, không phải chatbot đa năng.
+
+**Thử đường nhận thật:** chỉ dùng hai thiết bị có sự đồng ý, rời màn hình chat Zalo trên máy nhận, gửi câu thử vô hại từ máy khác. Không gửi mã thật. Tin thông thường có thể chỉ làm tăng bộ đếm. Chỉ mức nguy cơ cao mới yêu cầu Android phát cảnh báo. Tin quảng cáo không mặc nhiên là lừa đảo.
+
+| Hiện tượng | Việc cần kiểm tra |
+|---|---|
+| Không cài được hoặc Android báo xung đột | Kiểm tra phiên bản Android, nguồn tải, chữ ký và dung lượng. Không gỡ bản cũ nếu chưa bảo toàn dữ liệu. |
+| SMS không có cảnh báo | Kiểm tra thẻ bảo vệ, quyền nhận SMS, quyền thông báo, kênh SMS và chế độ chỉ xem trong app. |
+| Lọc Zalo đã bật nhưng bộ đếm không tăng | Kiểm tra truy cập thông báo, bản cài Google Play, đúng hồ sơ Android, cài đặt xem trước và cuộc trò chuyện có bị tắt thông báo không. |
+| Có hồ sơ nhưng không nghe tiếng | Kiểm tra Không làm phiền, âm lượng, kênh cảnh báo, giới hạn chạy nền và pin của hãng. |
+| Báo ZaloBot chưa sẵn sàng | Bot riêng chưa cấu hình. Không cần bot để lọc Zalo cá nhân. |
+| Không đăng nhập được | Kiểm tra máy chủ và USB trước. Chọn đúng vai trò. Mã bản thi không dùng được với máy chủ thường hoặc Core. |
+
+Xem [cách đọc từng bộ đếm](research/vivo-ux/UX7.md). Không có mạng, SMS và phân tích văn bản cục bộ vẫn có thể hoạt động. Zalo cần mạng để nhận tin mới; bản tin cần mạng để làm mới.
+
+## 3. Kiến trúc và giới hạn
+
+```text
+SMS Android / thông báo Zalo → lọc đầu vào → luật + mô hình cục bộ khi cần
+                             → tổng hợp nguy cơ → cảnh báo / hồ sơ SMS
+Người dùng chủ động chọn phân tích nâng cao → API xác thực → AI local
+                             → Risk Fusion → Mini SOC → bằng chứng / PDF
+ZaloBot riêng → backend được cấu hình → xử lý tin gửi cho bot
+```
+
+- **Trên máy:** [Android](app/src/main), [logic dùng chung](kim-preview/src/main/kotlin), model SMS nhỏ đóng gói trong APK. WorkManager xử lý SMS nền. Listener Zalo chỉ ghép tín hiệu khi có khóa hội thoại phù hợp. Bộ đếm tạm không lưu nội dung hay tên người gửi. Hồ sơ SMS là luồng riêng, có che thông tin; không coi việc che là ẩn danh tuyệt đối.
+- **Máy chủ:** [API Python](api), xác thực phiên và phân quyền, kho SQLite tách theo vai trò, xử lý ngữ cảnh, QR/OCR, âm thanh, video và tệp. [Tích hợp Zalo và Go](zalo-integration) nằm riêng. Web chỉ hỗ trợ quản trị/kiểm thử.
+- **Quyền:** người dùng cá nhân dùng tài khoản do quản trị cấp. Giám khảo có kho trình diễn riêng, không có quyền quản trị. Admin/Judge không kiểm tra hay trừ số dư và không phải nhập API key trong app. Giới hạn chống lạm dụng và thời hạn đăng nhập vẫn có hiệu lực.
+- **AI:** luồng mặc định chạy local. Điểm audio/video không xác nhận người thật. Kiểm tra khung hình lặp không thay thế liveness chủ động. YARA/ClamAV không phát hiện dấu hiệu cũng không chứng minh tệp an toàn.
+
+<a id="build-android"></a>
+## 4. Build Android từ mã nguồn
+
+Windows, Git, JDK 17, Android SDK Platform 35, Build Tools 35.0.0 và Platform Tools. Có thể mở thư mục gốc bằng Android Studio. Dùng Gradle Wrapper của dự án; lần đầu cần mạng để tải dependency chưa có. Ví dụ PowerShell, thay đường dẫn SDK cho đúng máy:
 
 ```powershell
-Set-Location E:\
-git clone -c core.autocrlf=false --single-branch --branch hung/antiscam-uth-v8 https://github.com/Buigiahung1/d-n-HACKATHON-UTH-2026.git AntiScamUTH-V8
-Set-Location .\AntiScamUTH-V8
-$env:PIP_CACHE_DIR = "$PWD\research\audio-cache\pip"
-$env:TEMP = "$PWD\research\audio-cache\tmp"
-$env:TMP = $env:TEMP
-New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
+git clone --single-branch --branch hung/antiscam-uth-ux7 https://github.com/Buigiahung1/d-n-HACKATHON-UTH-2026.git AntiScamUTH
+Set-Location AntiScamUTH
+$env:ANDROID_HOME = 'E:\AndroidSDK'
+$env:GRADLE_USER_HOME = "$PWD\.gradle-local"
+.\gradlew.bat -I research/android-v11-vivo.init.gradle :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+```
+
+Kết quả ở `.gradle-local/v11-vivo/app/outputs/apk/debug/app-debug.apk`. [Cấu hình Vivo](research/android-v11-vivo.init.gradle) sử dụng mã ứng dụng `com.uth.smsguard.uth2026.vivotest`. Không có khóa ký riêng trong Git. Nếu tự build bằng khóa khác, nên thử trên máy ảo sạch.
+
+Cài qua USB nếu đã bật gỡ lỗi USB và xác nhận máy tính tin cậy trên điện thoại:
+
+```powershell
+$adb = "$env:ANDROID_HOME\platform-tools\adb.exe"
+& $adb devices
+& $adb -d install -r ".\downloads\AntiScamUTH-UX7.apk"
+```
+
+Để cài bản vừa tự build, thay đường dẫn cuối bằng đường dẫn kết quả Gradle. Sau thử nghiệm, tắt gỡ lỗi USB khi không còn cần thiết.
+
+## 5. Máy chủ: chọn đúng chế độ
+
+### Core — kiểm thử tối giản trên máy tính
+
+Dùng Python 3.11 trên Windows. Các lệnh chạy từ thư mục gốc. Đây là phương án kiểm tra nhẹ, **không phải FULL**.
+
+```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r requirements-core.txt
 .\.venv\Scripts\python.exe -B -m research.portable --check
 .\.venv\Scripts\python.exe -B -m research.portable
 ```
 
-Lần đầu cần nguồn wheel tương thích để cài [7 thư viện Core](requirements-core.txt). Nếu máy đã có môi trường đúng, không cần cài lại. Sau khi tự kiểm báo PASS:
+Đặt hai mật khẩu khác nhau, mỗi mật khẩu từ 12 ký tự. Mở địa chỉ loopback do chương trình in ra trên PC. Không công khai cổng. Dừng bằng Ctrl+C. Đây không phải máy chủ dùng PIN thi.
 
-1. Trong terminal, đặt **hai mật khẩu khác nhau**, mỗi mật khẩu từ 12 ký tự. Đây là mật khẩu phiên demo, không phải API key.
-2. Mở **http://127.0.0.1:8091/** trên cùng máy, đăng nhập Giám khảo. Không mở cổng ra Internet.
-3. Nhập lần lượt trong **cùng một hội thoại**: “Anh đổi số” → “Chuyển tiền cho anh” → “Chuyển tiền cho anh”. Đây là tình huống minh họa, không phải dữ liệu nghiên cứu.
-4. Đọc cảnh báo và lý do, chọn **Xem liên kết**, xuất PDF đã ẩn danh. Có thể kiểm tra tệp bằng `Get-FileHash -Algorithm SHA256`. Đăng xuất rồi vào vai Quản trị để đối chiếu kho riêng.
-5. Dừng bằng **Ctrl+C**. Kho Core là tạm thời và được dọn khi thoát bình thường. PDF đã tải nằm ngoài kho; không dùng dữ liệu riêng tư để thử.
+### FULL — Android kết nối máy tính có đủ tài nguyên
 
-**Nếu gặp lỗi:** cổng 8091 bận thì kiểm tra phiên đang chạy; lỗi import thì kiểm tra đúng trình thông dịch trong `.venv`. Core chủ động ẩn phần đa phương tiện. Không coi “quét chưa đủ” là “tệp an toàn”.
+**Clone Git chưa đủ để chạy FULL.** Nhánh này không chứa dataset, môi trường Python, SDK, trọng số lớn, ClamAV, cơ sở dữ liệu chữ ký hay kho cá nhân. Không dùng mô hình tải không rõ nguồn gốc. Tham khảo [danh mục V8 làm mốc](MODEL_MANIFEST.json), [kiểm tra module hiện hành](api/capabilities.py) và [trình chạy FULL](research/android_full.py).
 
-### Chế độ đầy đủ và Android
+1. Dùng môi trường Python 3.11 x64 riêng. Kiểm tra [danh sách phụ thuộc Windows](research/requirements-win311.lock), cài bằng `.\.venv\Scripts\python.exe -m pip install -r research/requirements-win311.lock`. Các thư viện native và model phải được chuẩn bị riêng.
+2. Khôi phục từ nguồn được phép: Whisper vào `research/audio-cache/whisper/`, DeepfakeGuard V2 vào `research/audio-cache/video-guard-v2/deepfakeguard_v2.onnx`, OCR vào `research/audio-cache/vie.traineddata`. Đặt ClamAV và thư viện theo [clam_client.py](api/clam_client.py), chữ ký trong `research/audio-cache/clam-db/`. Đối chiếu checksum trước khi dùng.
+3. Chạy `.\.venv\Scripts\python.exe -B -m research.android_full --check`. Nếu thiếu module, xử lý đúng lỗi báo ra hoặc tiếp tục dùng chế độ cục bộ; không đổi tên Core thành FULL.
+4. **Bản thi riêng trên Vivo V2116:** launcher cần ADB tại `tools/android-sdk/platform-tools/adb.exe`. Mở [START_UX6_COMPETITION.bat](START_UX6_COMPETITION.bat) trên PC, giữ cửa sổ mở và cắm cáp. Tên launcher vẫn là UX6 nhưng dùng được với APK UX7. Chọn **Kết nối lại Vivo** nếu cắm lại. Phiên máy chủ tạm 60 phút, phiên đăng nhập tối đa 30 phút. Trong app chọn **Đăng nhập dịch vụ** → **Giám khảo** hoặc **Quản trị**, bí danh `phantom`, xem mã chung trên cửa sổ PC. Mã chung cho phép chọn cả hai vai trò: chỉ dùng dữ liệu thử trong môi trường cách ly.
+5. **Thiết bị khác hoặc cần mật khẩu riêng:** chạy `.\.venv\Scripts\python.exe -B -m research.android_full`, đặt mật khẩu riêng và giữ tiến trình chạy. Từ cửa sổ PowerShell thứ hai, dùng `& "$env:ANDROID_HOME\platform-tools\adb.exe" -d reverse tcp:8091 tcp:8091` cho một điện thoại USB. Kiểm tra trạng thái trong app. Không đưa bản demo lên Internet.
 
-| Mục tiêu | Điều kiện và cách chạy |
-|---|---|
-| Backend đầy đủ | Đọc [vận hành](research/OPERATIONS.md) và [manifest](MODEL_MANIFEST.json). Khôi phục đúng tài nguyên hợp lệ, kiểm SHA-256, rồi chạy `.\START_ALL.bat --check` trước `.\START_ALL.bat`. Không dùng bước này thay cho Core khi thiếu model. |
-| Môi trường nghiên cứu | [Khóa Python Windows](research/requirements-win311.lock) và [script thiết lập](research/setup-v2.ps1). Script có thể tải tài nguyên còn thiếu, không chạy nếu chỉ muốn đọc source. Không tải lại dữ liệu đã có. |
-| Build Android | JDK 17, SDK 35, đặt `ANDROID_HOME` hoặc tạo `local.properties` riêng. Đặt `GRADLE_USER_HOME` trên E rồi chạy `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDemo`. APK nằm trong `app/build/outputs/apk/`. Android tối thiểu API 26. [Cấu hình](app/build.gradle.kts) vẫn có versionName 2.0; V8 là mốc nghiên cứu, không phải mã phiên bản APK. |
-| Cài thử Android | [Trình cài ADB](research/android_install.py) kiểm SHA của đúng APK Debug đã duyệt. Nhánh source **không kèm APK**. Bản tự build cần được kiểm tra và ký riêng; không bỏ qua chốt kiểm tra hash. Demo ưu tiên SMS offline; Debug hỗ trợ kiểm tra USB. |
-| Bot và webhook | [Zalo v2](api/zalo_v2.py), [Go](zalo-integration/AntiScamUTH-Zalo/go/) và [worker](zalo-integration/AntiScamUTH-Zalo/workers/) là các thành phần riêng. Xem [go.mod](zalo-integration/AntiScamUTH-Zalo/go/go.mod) và [cấu hình mẫu](.env.example). Không đưa bí mật vào frontend. Không thử gửi tới người thật nếu chưa được phép. |
+**ZaloBot tùy chọn:** [tạo bot chính thức](https://docs.zaloplatforms.com/docs/BOT/create_bot), cấu hình credential trên PC, không nhập vào APK, README hoặc commit. Chỉ ghép bot thử riêng không có webhook đang dùng. Không cấu hình bot thì bỏ qua bước này. Gói dịch vụ và hạn mức do Zalo quy định.
 
-<a id="tien-do"></a>
-## 3. Đã có gì và còn thiếu gì?
+## 6. Kết quả và việc còn thiếu
 
-| Phụ trách | Phần đã có | Phần chưa nghiệm thu |
+| Hạng mục | Bằng chứng | Điều chưa xác minh |
 |---|---|---|
-| **Hưng · AI** | [SMS và huấn luyện](model/), [ngữ cảnh](api/campaign.py), tổng hợp rủi ro, [cổng chất lượng](api/quality.py), [Audio V6/V7](research/SELECTIVE-V8.md). Có cơ chế từ chối khi tín hiệu kém hoặc thành phần mô hình lỗi. | Báo nhầm cao ngoài miền. Chưa có minh chứng để thay model mặc định. Cần tách người nói, nguồn, codec và kiểu giả trước lần đánh giá mới. |
-| **Tân · Android** | [Ứng dụng Kotlin/Compose](app/src/), SMS offline, luồng chia sẻ chủ động và Family Protection. Hai biến thể APK đã cài và mở trên giả lập API 35. | Chưa thử SIM, SMS đến, quyền trên thiết bị thật hoặc toàn bộ luồng gia đình. Còn 4 cảnh báo phụ thuộc Gradle. Chưa có bản ký production. |
-| **Hào · Trải nghiệm** | [Mini SOC và xuất PDF](api/soc.html), [kho bằng chứng](api/vault.py), [đồ thị](api/intelligence.py), [khảo sát A/B](research/survey.md), poster và slide V7. | Chưa có đo lường với sinh viên. PDF và hash không thay thế xác nhận nguồn gốc pháp lý. Cần đồng bộ slide với kết quả V8 trước khi trình bày. |
-| **Kim · Backend** | [API và RBAC](api/secure.py), [bot local](api/test_local_flow.py), hàng đợi webhook, [video ONNX](api/video.py), [kiểm tra tệp](api/guard.py), [chấm mù](research/blind_workbooks.py). | Chưa xác nhận bot thật, SLA với DPAPI, chất lượng video hoặc 200 hội thoại thật. ClamAV và cơ sở chữ ký không nằm trong Git. |
+| Android | UX7: 60/60 unit test, lint 0 lỗi, 4 cảnh báo phụ thuộc. APK đã cài trên Vivo V2116. | Tin đến thực tế khi khóa máy, tiết kiệm pin và sau khi hệ điều hành thu hồi tiến trình. |
+| SMS nền | [Máy ảo API 35](research/vivo-ux/ux7-trace.png), không có mạng, tắt màn hình: 3 tin → 1 cảnh báo đúng tình huống. | Một lượt 348 ms không phải P95 hoặc số đo Vivo. |
+| Phân loại | [200 tình huống tự soạn](app/src/androidTest/assets/ux7-scenarios.txt), chạy cùng bộ trên từng kênh. Mỗi kênh nhận ra 51/70 ca scam, 40/60 quảng cáo. | Bỏ sót 19 ca scam và 20 quảng cáo mỗi kênh. Không phải kiểm định độc lập hay 400 tin thật. |
+| SOC và tệp | [Bằng chứng UX6](research/vivo-ux/UX6.md): luồng Judge, PDF/SHA-256, thử EICAR vô hại qua YARA và ClamAV. | Không suy rộng kết quả EICAR sang malware thực tế. |
+| Đa phương tiện và kênh ngoài | Có luồng Android và công cụ đánh giá. | Cần dữ liệu độc lập, kiểm định ngoài miền, liveness chủ động và thử ZaloBot thật. |
 
-**Giới hạn của đồ thị:** chỉ tổng hợp cặp dấu hiệu lặp trong các bản ghi hợp lệ theo vai trò. Nhiều bản ghi có thể thuộc một hội thoại. Số liên kết không phải số nạn nhân, số vụ độc lập hay căn cứ kết luận một cá nhân lừa đảo.
+Xem [báo cáo UX7](research/vivo-ux/UX7.md), [số đo JSON](research/vivo-ux/ux7-results.json) và [ma trận 20 chức năng](FEATURE_MATRIX.md). Tài liệu có nhãn V8–V11 hoặc UX6 là mốc lịch sử. [README V8](README-V8.md) được giữ để đối chiếu.
 
-<a id="kiem-thu"></a>
-## 4. Kết quả đã ghi nhận tại V8
+### Đóng góp và bảo mật
 
-Đây là **kết quả tại checkpoint**, không phải trạng thái CI tự động của từng commit. Xem [báo cáo nghiệm thu](OVERNIGHT_REPORT.md) và [phân tích V8](research/PRODUCT-V8.md). Một số liên kết tới log, APK hoặc cache trong báo cáo lịch sử chỉ có trên máy gốc.
-
-| Hạng mục | Kết quả | Cách hiểu |
-|---|---|---|
-| Python | 50/50 API + 43/43 research | 93 test, không cộng trùng 6 smoke test. |
-| Android | 23/23 unit; lint 0 lỗi, 4 cảnh báo | Đã chạy giả lập, chưa thay thế kiểm thử điện thoại thật. |
-| Go | 7/7 hồi quy đích với khóa tạm | Không phải chạy lại toàn bộ 29 package với DPAPI ở V8. |
-| Audio sạch | AUC V6 **94,41%** → V7 **96,21%** | 935 đoạn, 39 ID giữ riêng, **cùng miền** VoiceSpoof-VN; CI 95% chênh lệch +0,79 đến +4,64 điểm phần trăm. |
-| Audio nhiễu 20 dB | AUC 77,09% → 81,57%; FPR V7 **33,58%** | Cổng chất lượng đơn lẻ giữ 89,95% nhưng tỷ lệ sai tăng từ 31,23% lên 32,34%. |
-| Ngoài miền SWAN-DF | AUC V7 33,33% trên 9 track khác nhau | Chỉ 3 cặp minh họa, báo nhầm cả 6 âm thật. Không dùng làm ước lượng quần thể. |
-| Video ONNX | Phát hiện 2/12 video giả | Từ chối 6/6 video thật. AUC và FPR **không xác định**, không phải 0. |
-| Ngữ cảnh theo lượt | Cảnh báo cao tại hoặc trước yêu cầu: 1/6 → 6/6 | [Kịch bản kỹ thuật](research/social-v8.json), không phải hội thoại thực. Cả 6 đối chứng từng ở mức cần xem xét. |
-| Webhook hai worker | P95 70,18 → 53,40 ms; 0 lỗi/300, đủ 300 job | [Thử nghiệm WAL](research/webhook-followup.md) dùng khóa tạm, không phải SLA production. Thông lượng 59,88 → 58,03 yêu cầu/s; chưa đổi mặc định. |
-
-![Độ bao phủ và lỗi của các chính sách từ chối trên tập audio giữ riêng](research/selective-v8.png)
-
-**Quyết định hiện tại:** giữ model tốt nhất và cấu hình phục vụ cũ. Không chọn ngưỡng từ tập test; không dùng lại các mẫu đã chẩn đoán hoặc SWAN-DF như bộ kiểm định chưa từng xem. Không công bố hiệu quả khảo sát khi chưa có người tham gia.
-
-<a id="viec-can-lam"></a>
-## 5. Lộ trình cập nhật tiếp theo
-
-| Ưu tiên | Việc cần làm | Tiêu chí đóng việc |
-|---|---|---|
-| P0 · AI | Khóa trước dữ liệu mới có quyền sử dụng, huấn luyện/hiệu chỉnh trên phần phát triển riêng. | Không trùng nhóm giữa các phần; báo AUC, EER, FPR/FNR, F1, calibration, độ bao phủ theo lớp, rủi ro sau từ chối và CI theo cụm. Có phương án quay lui trước khi đổi mặc định. |
-| P0 · Webhook | Đo xen kẽ WAL 1.000/2.000 trang với DPAPI trên máy đích và khi có tải nền. | P95 <80 ms ở từng lượt bình thường, 0 lỗi, đủ job, kiểm rollback; không giảm FULL hoặc ACK trước commit. |
-| P0 · Thiết bị và Zalo | Thử điện thoại/SIM, chia sẻ gia đình, thu hồi phiên và bot riêng đã được phép. | Xác nhận USB health, đúng quyền từng vai trò, đồng thuận chia sẻ, nhận/gửi đúng đích, không ghi secret. |
-| P0 · Nghiên cứu người dùng | Tổ chức [A/B](research/survey.md) và [đánh giá mù](research/blind_workbooks.py) riêng biệt. | A/B: 100 sinh viên, 50/50, 20 câu/người; đo quyết định sai và thời gian. Chấm mù: 200 ca thật, 2 nhãn độc lập/ca, khóa dự đoán và nhãn trước phân xử, Cohen’s κ trước phân xử. |
-| P1 · Video và tệp | Đánh giá trên nguồn có nhãn hợp lệ, xác nhận trạng thái YARA/ClamAV. | Có mẫu đủ điều kiện ở cả hai lớp, báo tỷ lệ từ chối. Chỉ dùng EICAR và fixture vô hại để kiểm thử scanner. |
-| Bàn giao | Diễn tập trên PC thứ hai và cập nhật báo cáo, poster, slide. | Cài mới, chạy Core, xuất và đối chiếu PDF thành công; mọi số liệu dẫn về đúng phép thử. |
-
-## 6. Cách tiếp quản và đóng góp
-
-- Bắt đầu từ [việc tiếp theo](NEXT_TASK.md), [tiến độ](PROGRESS.md), [hạn chế](KNOWN_ISSUES.md), [quy tắc nhóm](AGENTS.md). Đọc mục mới nhất trước; không lặp việc đã đạt nếu không có hồi quy.
-- Trạng thái theo người: [Hưng](research/hung-status.md) · [Tân](research/tan-status.md) · [Hào](research/hao-status.md) · [Kim](research/kim-status.md). Xem thêm [kế hoạch tổng](MASTER_PLAN.md), [hợp đồng API](API_CONTRACT.md), [hướng dẫn demo](DEMO_GUIDE.md) và [README SMS Guard lịch sử](README-SMS-GUARD.md).
-- Tạo nhánh con từ mốc này cho từng thay đổi. Giữ API v1, kiểm thử đúng phần tác động, ghi rõ môi trường, kết quả và việc còn thiếu. Không hạ assertion, không tự merge, không chỉnh model hoặc số liệu để làm đẹp báo cáo.
-- Khi hoàn tất một việc, ghi **trạng thái → tiêu chí chấp nhận → minh chứng → hạn chế → bước kế tiếp**. Dùng `PENDING`, `IN_PROGRESS`, `DONE`, `BLOCKED` hoặc `FAILED`. Chỉ ghi DONE khi có kết quả kiểm chứng.
-- [MODEL_MANIFEST.json](MODEL_MANIFEST.json) liệt kê đường dẫn, kích thước, SHA-256 và cờ có/không có trong bộ nguồn. Nhánh không kèm dataset, trọng số lớn, APK, SDK, cache, cơ sở dữ liệu cá nhân, khóa ký hoặc thông tin đăng nhập. Các tệp mẫu không phải bí mật đang hoạt động.
-- [Bảng SHA-256](SOURCE_SHA256SUMS.txt) ghi nhận các tệp tại mốc bàn giao Git V8, không tự băm chính nó. Dùng bản checkout không tự đổi xuống dòng khi so sánh. Với các lần phát triển sau, đối chiếu theo commit và lập bảng mới khi phát hành mốc mới.
+Tạo nhánh riêng, mô tả tình huống tái hiện bằng dữ liệu vô hại, ghi phiên bản Android và kết quả test. Không đưa tin nhắn thật, token, khóa ký, tệp môi trường, ảnh có dữ liệu cá nhân hoặc kho bằng chứng lên GitHub. Khi sửa bộ phân loại, báo cáo riêng spam và scam; không chọn ngưỡng từ tập kiểm thử. Khi công bố mô hình hoặc dữ liệu, kiểm tra quyền phân phối của từng nguồn.

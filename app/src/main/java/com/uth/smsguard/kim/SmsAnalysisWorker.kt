@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.uth.smsguard.SmsGuardApplication
+import com.uth.smsguard.ProtectionTrace.Companion.sms
+import com.uth.smsguard.ProtectionTrace.Step
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import uth.antiscam.core.model.CaseFile
@@ -24,6 +26,8 @@ class SmsAnalysisWorker(context: Context, params: WorkerParameters) : Worker(con
                 services.analyzer.analyze(evidenceId, job.payloadMasked, Source.SMS)
             }
             require(analysis.summary.isNotBlank() && analysis.engineVersion.isNotBlank())
+            sms.hit(if (analysis.engineVersion.startsWith("group_cv_v1:")) Step.MODEL else Step.RULES)
+            sms.hit(Step.FUSED)
             require(analysis.verificationSteps.isNotEmpty())
             require(analysis.signals.all {
                 it.evidenceId == evidenceId && it.excerptMasked.isNotBlank() &&
@@ -41,10 +45,12 @@ class SmsAnalysisWorker(context: Context, params: WorkerParameters) : Worker(con
             if (services.repository.commitSmsCase(eventKey, job.claimToken, caseFile) &&
                 analysis.risk == Risk.HIGH
             ) {
+                sms.hit(Step.HIGH)
                 services.postPendingNotifications()
             }
             return Result.success()
         } catch (_: Exception) {
+            sms.hit(Step.ERROR)
             return try {
                 if (services.jobs.fail(job, permanent = false)) Result.retry() else Result.failure()
             } catch (_: Exception) {

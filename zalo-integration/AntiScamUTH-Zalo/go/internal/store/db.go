@@ -35,11 +35,20 @@ type DB struct {
 
 // Open creates the database file, applies the schema and migrations.
 func Open(path string) (*DB, error) {
+	// This setting is connection-local. Preserve SQLite's default when absent
+	// and apply the opt-in to every physical connection via the DSN.
+	checkpoint := ""
+	if pages, configured := os.LookupEnv("UTH_WAL_CHECKPOINT_PAGES"); configured {
+		if pages != "1000" && pages != "2000" {
+			return nil, errors.New("UTH_WAL_CHECKPOINT_PAGES must be 1000 or 2000")
+		}
+		checkpoint = "&_pragma=wal_autocheckpoint(" + pages + ")"
+	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}
 	dsn := "file:" + filepath.ToSlash(path) +
-		"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)" +
+		"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)" + checkpoint +
 		// Acquire the writer reservation before transactional reads. Deferred
 		// read-to-write upgrades can fail with BUSY_SNAPSHOT despite busy_timeout.
 		"&_pragma=foreign_keys(1)&_pragma=synchronous(FULL)&_txlock=immediate"

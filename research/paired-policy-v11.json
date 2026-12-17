@@ -1,0 +1,175 @@
+{
+  "scope": "Known VN cm.dev clips. LFCC pair, no transcript. Not a blind test.",
+  "manifest": "d473dcb6de8007efe64f3b0bb2bd5ede7bbe378ef7069fedef9b54468c693e03",
+  "script": "1e7e895651d75a4c8076c4686ad3d914ffbe173440e463b406235d7755f09a8f",
+  "voice": "ca616850182c938424e10bf22f4a469a666c3bb441368709304356a8e6d7aa88",
+  "all": {
+    "speakers": 39,
+    "windows": {
+      "1": 756,
+      "2": 176,
+      "3": 3
+    },
+    "reasons": {
+      "SHORT_AUDIO": 87,
+      "MODEL_DISAGREEMENT": 145,
+      "LOW_DYNAMIC_RANGE": 11,
+      "AUDIO_TEMPORAL_CONFLICT": 1
+    },
+    "acoustic_ms_p50_p95_p99": [
+      7.54429999506101,
+      22.059300007822454,
+      42.79296000633616
+    ],
+    "first": {
+      "n": 935,
+      "tp": 85,
+      "tn": 557,
+      "fp": 72,
+      "fn": 7,
+      "abstain_real": 178,
+      "abstain_fake": 36,
+      "coverage": 0.7711229946524064,
+      "coverage_fake": 0.71875,
+      "coverage_real": 0.7794299876084263,
+      "selective_error": 0.10957004160887657,
+      "positive_capture": 0.6640625,
+      "fpr_decided": 0.11446740858505565,
+      "recall_decided": 0.9239130434782609,
+      "review_rate_real": 0.08921933085501858
+    },
+    "consensus": {
+      "n": 935,
+      "tp": 83,
+      "tn": 542,
+      "fp": 70,
+      "fn": 5,
+      "abstain_real": 195,
+      "abstain_fake": 40,
+      "coverage": 0.7486631016042781,
+      "coverage_fake": 0.6875,
+      "coverage_real": 0.758364312267658,
+      "selective_error": 0.10714285714285714,
+      "positive_capture": 0.6484375,
+      "fpr_decided": 0.11437908496732026,
+      "recall_decided": 0.9431818181818182,
+      "review_rate_real": 0.08674101610904585,
+      "delta_ci95_positive_capture": [
+        -0.044444444444444446,
+        0.0
+      ],
+      "delta_ci95_review_real": [
+        -0.011701127819548872,
+        0.0
+      ]
+    },
+    "review": {
+      "n": 935,
+      "tp": 86,
+      "tn": 542,
+      "fp": 74,
+      "fn": 5,
+      "abstain_real": 191,
+      "abstain_fake": 37,
+      "coverage": 0.7561497326203208,
+      "coverage_fake": 0.7109375,
+      "coverage_real": 0.7633209417596035,
+      "selective_error": 0.11173974540311174,
+      "positive_capture": 0.671875,
+      "fpr_decided": 0.12012987012987013,
+      "recall_decided": 0.945054945054945,
+      "review_rate_real": 0.09169764560099132,
+      "delta_ci95_positive_capture": [
+        0.0,
+        0.03296703296703297
+      ],
+      "delta_ci95_review_real": [
+        0.0,
+        0.0129352695377202
+      ]
+    }
+  },
+  "multi": {
+    "speakers": 20,
+    "windows": {
+      "2": 176,
+      "3": 3
+    },
+    "reasons": {
+      "MODEL_DISAGREEMENT": 61,
+      "AUDIO_TEMPORAL_CONFLICT": 1
+    },
+    "acoustic_ms_p50_p95_p99": [
+      17.852900011348538,
+      43.41335000790423,
+      51.7321220037411
+    ],
+    "first": {
+      "n": 179,
+      "tp": 29,
+      "tn": 82,
+      "fp": 25,
+      "fn": 2,
+      "abstain_real": 36,
+      "abstain_fake": 5,
+      "coverage": 0.770949720670391,
+      "coverage_fake": 0.8611111111111112,
+      "coverage_real": 0.7482517482517482,
+      "selective_error": 0.1956521739130435,
+      "positive_capture": 0.8055555555555556,
+      "fpr_decided": 0.2336448598130841,
+      "recall_decided": 0.9354838709677419,
+      "review_rate_real": 0.17482517482517482
+    },
+    "consensus": {
+      "n": 179,
+      "tp": 27,
+      "tn": 67,
+      "fp": 23,
+      "fn": 0,
+      "abstain_real": 53,
+      "abstain_fake": 9,
+      "coverage": 0.6536312849162011,
+      "coverage_fake": 0.75,
+      "coverage_real": 0.6293706293706294,
+      "selective_error": 0.19658119658119658,
+      "positive_capture": 0.75,
+      "fpr_decided": 0.25555555555555554,
+      "recall_decided": 1.0,
+      "review_rate_real": 0.16083916083916083,
+      "delta_ci95_positive_capture": [
+        -0.15384615384615385,
+        0.0
+      ],
+      "delta_ci95_review_real": [
+        -0.046875,
+        0.0
+      ]
+    },
+    "review": {
+      "n": 179,
+      "tp": 30,
+      "tn": 67,
+      "fp": 27,
+      "fn": 0,
+      "abstain_real": 49,
+      "abstain_fake": 6,
+      "coverage": 0.6927374301675978,
+      "coverage_fake": 0.8333333333333334,
+      "coverage_real": 0.6573426573426573,
+      "selective_error": 0.21774193548387097,
+      "positive_capture": 0.8333333333333334,
+      "fpr_decided": 0.2872340425531915,
+      "recall_decided": 1.0,
+      "review_rate_real": 0.1888111888111888,
+      "delta_ci95_positive_capture": [
+        0.0,
+        0.125
+      ],
+      "delta_ci95_review_real": [
+        0.0,
+        0.047619047619047616
+      ]
+    }
+  }
+}

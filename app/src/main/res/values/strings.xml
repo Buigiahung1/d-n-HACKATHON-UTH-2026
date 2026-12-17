@@ -1,5 +1,7 @@
 <resources>
-    <string name="official_notification_listener">AntiScam UTH · Thông báo VNeID và VssID</string>
+    <string name="official_notification_listener">AntiScam UTH · Thông báo Zalo, VNeID và VssID</string>
+    <string name="zalo_alert_channel">Cảnh báo Zalo nguy cơ cao</string>
+    <string name="zalo_alert_title">Tin Zalo có dấu hiệu nguy cơ cao</string>
     <string name="sms_alert_channel">Cảnh báo SMS nguy cơ cao</string>
     <string name="sms_alert_title">Phát hiện SMS nguy cơ cao</string>
     <string name="sms_alert_body">Mở AntiScam UTH để xem hồ sơ và các bước xác minh.</string>

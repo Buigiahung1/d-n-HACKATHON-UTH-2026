@@ -18,6 +18,8 @@ class NotificationHelper(
     private val app = context.applicationContext
     private val manager = checkNotNull(app.getSystemService(NotificationManager::class.java))
 
+    internal fun alertsSince() = settings.alertsSince()
+
     internal fun ensureChannel() {
         manager.createNotificationChannel(
             NotificationChannel(
@@ -55,6 +57,18 @@ class NotificationHelper(
             // Android permissions can change between the check and the post.
             false
         }
+    }
+
+    fun testDelivery(): Boolean {
+        if (!settings.read().canPostSmsAlert) return false
+        val test = Notification.Builder(app, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_sms_alert)
+            .setContentTitle("Thử cảnh báo SMS · Không phải tin thật")
+            .setContentText("Kênh cảnh báo SMS hiển thị được trên máy này.")
+            .setTimeoutAfter(15000L)
+            .setAutoCancel(true)
+            .build()
+        return try { manager.notify(23, test); true } catch (_: SecurityException) { false }
     }
 
     fun cancel(caseId: String) {

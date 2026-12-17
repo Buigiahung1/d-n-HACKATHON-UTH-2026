@@ -1,0 +1,112 @@
+﻿{
+    "apk":  "AntiScamUTH-UX6.apk",
+    "sha256":  "031ABC4CB01BA571BFD401340EB8AECFD4BE27A67958CD2A28B41F56B3418DE6",
+    "installedMatches":  true,
+    "vivo":  "V2116",
+    "gradle":  "BUILD SUCCESSFUL in 2m 18s",
+    "lint":  "0 errors, 4 warnings",
+    "python":  [
+                   "Ran 80 tests in 67.061s",
+                   "OK"
+               ],
+    "android":  [
+                    {
+                        "suite":  "com.uth.smsguard.AlertBoardV11Test",
+                        "tests":  "2",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    },
+                    {
+                        "suite":  "com.uth.smsguard.kim.LinkInspectorTest",
+                        "tests":  "8",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    },
+                    {
+                        "suite":  "com.uth.smsguard.MobilePolicyTest",
+                        "tests":  "3",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    },
+                    {
+                        "suite":  "com.uth.smsguard.PdfCheckV11Test",
+                        "tests":  "1",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    },
+                    {
+                        "suite":  "com.uth.smsguard.platform.inbox.OfficialSourcesTest",
+                        "tests":  "5",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    },
+                    {
+                        "suite":  "com.uth.smsguard.platform.inbox.Ux6PolicyTest",
+                        "tests":  "3",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    },
+                    {
+                        "suite":  "com.uth.smsguard.platform.inbox.ZaloNoticePolicyTest",
+                        "tests":  "9",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    },
+                    {
+                        "suite":  "com.uth.smsguard.platform.permissions.ProtectionStateTest",
+                        "tests":  "4",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    },
+                    {
+                        "suite":  "com.uth.smsguard.platform.sms.GsmConcatHeaderTest",
+                        "tests":  "5",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    },
+                    {
+                        "suite":  "com.uth.smsguard.platform.sms.SmsAssemblerTest",
+                        "tests":  "5",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    },
+                    {
+                        "suite":  "com.uth.smsguard.ScamNewsTest",
+                        "tests":  "2",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    },
+                    {
+                        "suite":  "com.uth.smsguard.ShareMediaTest",
+                        "tests":  "3",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    },
+                    {
+                        "suite":  "com.uth.smsguard.TrustedNumberTest",
+                        "tests":  "2",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    },
+                    {
+                        "suite":  "com.uth.smsguard.UserGuidanceTest",
+                        "tests":  "6",
+                        "errors":  "0",
+                        "failed":  "0",
+                        "skipped":  "0"
+                    }
+                ]
+}

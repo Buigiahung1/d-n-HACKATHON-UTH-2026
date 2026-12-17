@@ -193,15 +193,28 @@ def create_server(study,port=18195):
                 return self.reply(404,{})
             return self.reply(200,(ROOT/"survey.html").read_bytes())
 
+        def reject(self,status):
+            # Flush the error before draining a short, unused request body. On
+            # Windows an unread POST can otherwise turn a 403/404 into a reset.
+            self.close_connection=True
+            self.reply(status,{})
+            length=self.headers.get("Content-Length","")
+            if (not self.headers.get("Transfer-Encoding") and length.isascii()
+                    and length.isdecimal() and len(length)<=3 and 0<int(length)<=160):
+                try:
+                    self.rfile.read(int(length))
+                except OSError:
+                    pass
+
         def do_POST(self):
             if self.headers.get("Host")!=self.server.host or self.headers.get("Origin")!="http://"+self.server.host:
-                return self.reply(403,{})
+                return self.reject(403)
             if self.path not in ("/begin","/answer","/finish","/withdraw","/resume"):
-                return self.reply(404,{})
+                return self.reject(404)
             try:
                 size=int(self.headers.get("Content-Length","0"))
                 if self.headers.get_content_type()!="application/json" or not 0<size<=160 or self.headers.get("Transfer-Encoding"):
-                    return self.reply(400,{})
+                    return self.reject(400)
                 data=json.loads(self.rfile.read(size))
                 if not isinstance(data,dict):
                     return self.reply(400,{})

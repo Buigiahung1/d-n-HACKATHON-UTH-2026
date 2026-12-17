@@ -7,7 +7,7 @@ direct execution or artifact evidence was collected.
 ## Workspace and integrity
 
 - **PASS (location):** current working directory is
-  `%USERPROFILE%/Downloads\d-n-HACKATHON-UTH-2026-duy-t-n (3)\d-n-HACKATHON-UTH-2026-duy-t-n`.
+  `%USERPROFILE%\Downloads\d-n-HACKATHON-UTH-2026-duy-t-n (3)\d-n-HACKATHON-UTH-2026-duy-t-n`.
 - **BLOCKED (Git provenance):** `git status --short` returned “not a git
   repository”. No branch/diff/history or V1 immutability check can be made.
 - **NOT VERIFIED (Python environments):** no Python command path was returned

@@ -23,7 +23,8 @@ def run():
                         help="Fresh fixture only. Compare 4 MiB and 8 MiB WAL checkpoint triggers.")
     args = parser.parse_args()
     env = dict(os.environ, TEMP=str(CACHE), TMP=str(CACHE), GOCACHE=str(CACHE/"gocache"),
-               GOPATH=str(CACHE/"gopath"), GOPROXY="off", GOTOOLCHAIN="local", UTH_LOCAL_LOAD="1")
+               GOPATH=str(CACHE/"gopath"), GOPROXY="off", GOTOOLCHAIN="local", UTH_LOCAL_LOAD="1",
+               UTH_WAL_CHECKPOINT_PAGES=str(args.checkpoint_pages))
     with tempfile.TemporaryDirectory(dir=CACHE) as folder:
         overlay = {}
         if args.fixture_crypto:
@@ -65,11 +66,7 @@ func Unprotect(v string) (string,error) {
             overlay[str(source)] = str(dest)
 
         print(f"Requested WAL checkpoint pages {args.checkpoint_pages}", flush=True)
-        db_changes = [("type DB struct {","type DB struct {\n Observe func(string,time.Duration)")]
-        if args.checkpoint_pages != 1000:
-            db_changes.append(("&_pragma=journal_mode(WAL)",
-                f"&_pragma=journal_mode(WAL)&_pragma=wal_autocheckpoint({args.checkpoint_pages})"))
-        instrument("store/db.go", db_changes)
+        instrument("store/db.go", [("type DB struct {","type DB struct {\n Observe func(string,time.Duration)")])
         instrument("store/inbound_batch.go",[
             ("db.inboundQueue <- op", "queued := time.Now()\n db.inboundQueue <- op"),
             ("for !op.finished {", 'if db.Observe!=nil { db.Observe("wait_writer",time.Since(queued)) }\n for !op.finished {'),
@@ -144,7 +141,7 @@ func Unprotect(v string) (string,error) {
         config.write_text(json.dumps({"Replace":overlay}))
         if args.verify:
             subprocess.run([CACHE/"go/bin/go.exe","test","-overlay",config,"-count=1","-v","-p=1",
-                            "-run","^Test(InboundBatch.*|ConcurrentInboundAttemptsAreCounted|MessengerAppWebhookRejectsBadSignature|MediaRecoveryRollbackRetryAndDuplicate|WebhookMediaPathP95Under100ms)$",
+                            "-run","^Test(WALCheckpoint.*|InboundBatch.*|ConcurrentInboundAttemptsAreCounted|MessengerAppWebhookRejectsBadSignature|MediaRecoveryRollbackRetryAndDuplicate|WebhookMediaPathP95Under100ms)$",
                             "./internal/store","./internal/webhooks"],cwd=GO,env=env,check=True)
         subprocess.run([CACHE/"go/bin/go.exe","test","-overlay",config,f"-count={args.count}","-v",
                         "-run","^TestSustainedMediaLoad$" if args.sustained else "^TestLocalMediaLoad$",

@@ -6,6 +6,8 @@ import android.content.Intent
 import android.provider.Telephony
 import android.util.Log
 import com.uth.smsguard.SmsGuardApplication
+import com.uth.smsguard.ProtectionTrace.Companion.sms
+import com.uth.smsguard.ProtectionTrace.Step
 import com.uth.smsguard.platform.inbox.OfficialSources
 
 class SmsReceiver : BroadcastReceiver() {
@@ -13,13 +15,18 @@ class SmsReceiver : BroadcastReceiver() {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         val app = context.applicationContext as SmsGuardApplication
         if (!app.protectionSettings.canReceiveSms()) return
+        sms.hit(Step.RECEIVED)
 
         val pending = goAsync()
         try {
             app.smsExecutor.execute {
                 try {
-                    for (event in decode(intent)) {
+                    val events = decode(intent)
+                    if (events.isEmpty()) sms.hit(Step.HIDDEN)
+                    for (event in events) {
+                        sms.hit(Step.EXTRACTED)
                         app.smsIngestion?.recordJob(event)
+                        sms.hit(Step.QUEUED)
                         val source = OfficialSources.forSms(event.sender, event.body)
                         if (source != null) {
                             app.officialInbox.recordSms(
@@ -32,12 +39,14 @@ class SmsReceiver : BroadcastReceiver() {
                     }
                 } catch (_: Exception) {
                     Log.w(TAG, "sms_ingestion_failed")
+                    sms.hit(Step.ERROR)
                 } finally {
                     pending.finish()
                 }
             }
         } catch (_: java.util.concurrent.RejectedExecutionException) {
             Log.w(TAG, "sms_ingestion_rejected")
+            sms.hit(Step.ERROR)
             pending.finish()
         }
     }

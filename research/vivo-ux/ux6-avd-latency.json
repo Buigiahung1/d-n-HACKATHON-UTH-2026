@@ -1,0 +1,21 @@
+{
+    "android_api":  35,
+    "fixture":  "OTP request",
+    "unit":  "ms",
+    "n":  10,
+    "planned":  10,
+    "observed":  [
+                     878,
+                     434,
+                     521,
+                     377,
+                     612,
+                     473,
+                     436,
+                     552,
+                     450,
+                     506
+                 ],
+    "p50_nearest_rank":  473,
+    "p95_nearest_rank":  878
+}

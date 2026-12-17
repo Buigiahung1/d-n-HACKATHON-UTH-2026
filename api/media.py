@@ -20,14 +20,29 @@ def analyze_image(raw):
             text = engine.GetUTF8Text().strip()
     except (ImportError,RuntimeError):
         text = ""
-    # Bound OCR without letting a long image push the QR payload out of view.
-    content = (qr[:4096]+"\n"+text)[:16000]
-    result = assess(content)
-    add_context_evidence(result,content)
-    if qr:
-        result["evidence"].append("QR_CONTENT")
-    if text:
-        result["evidence"].append("OCR_TEXT")
+    return combine_image(qr,text)
+
+
+def combine_image(qr,text):
+    # Never form an instruction (or an OTP token) across independent channels.
+    qr = qr[:4096]
+    text = text[:16000-len(qr)]
+    parts = []
+    for content,source in ((qr,"QR_CONTENT"),(text,"OCR_TEXT")):
+        if content:
+            part = assess(content)
+            add_context_evidence(part,content)
+            part["evidence"].append(source)
+            parts.append(part)
+    if not parts:
+        return assess("")
+    priority = {"LOW_RISK":0,"INSUFFICIENT_DATA":1,"REVIEW":2,"HIGH_RISK":3}
+    result = max(parts,key=lambda part:priority[part["risk"]]).copy()
+    result["evidence"] = sorted({code for part in parts for code in part["evidence"]})
+    if any(part["isSpam"] for part in parts):
+        result["isSpam"] = True
+    elif any(part["isSpam"] is None for part in parts):
+        result["isSpam"] = None
     if result["risk"]=="LOW_RISK":
         result["risk"] = "REVIEW" if qr else "INSUFFICIENT_DATA"
     return result

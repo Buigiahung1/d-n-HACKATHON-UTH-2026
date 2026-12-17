@@ -12,10 +12,13 @@ import android.view.SurfaceView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -35,7 +38,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.content.ContextCompat
-import com.uth.smsguard.kim.JobState
 import com.uth.smsguard.platform.permissions.PermissionController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -49,11 +51,14 @@ import java.util.Locale
 
 private const val SHARE_TEXT = "Cẩn thận với yêu cầu xác thực qua tin nhắn. Đừng gửi mã OTP hay mở liên kết lạ. Hãy tự mở ứng dụng ngân hàng hoặc gọi số in trên thẻ để xác minh."
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
     notificationId: String?, consumeNotification: (String) -> Unit,
     onLogout: () -> Unit,
+    startAdvanced: Boolean = false,
+    openZaloAlert: Boolean = false, consumeZaloAlert: () -> Unit = {},
+    sharedMedia: SharedMedia? = null, consumeMedia: () -> Unit = {},
     sharedText: String? = null,
     consumeShare: () -> Unit = {},
     feed: RiskFeedViewModel = viewModel()) {
@@ -61,19 +66,23 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val services = app.kimServices
+    val serviceSession = rememberMobileSession()
+    var advancedPage by rememberSaveable { mutableStateOf("check") }
+    var advancedChannel by rememberSaveable { mutableStateOf("sms") }
     val protection by permissions.state.collectAsStateWithLifecycle()
     val inbox by feed.inbox.collectAsStateWithLifecycle()
     val history by feed.history.collectAsStateWithLifecycle()
     val jobs by feed.jobs.collectAsStateWithLifecycle()
     val feedError by feed.error.collectAsStateWithLifecycle()
-    var route by rememberSaveable { mutableStateOf("check") }
+    var route by rememberSaveable { mutableStateOf(if (startAdvanced) "advanced" else "check") }
     var root by rememberSaveable { mutableStateOf("check") }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    var draft by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf(sharedText.orEmpty()) }
+    var revealQuickCheck by remember { mutableStateOf(false) }
     LaunchedEffect(sharedText) {
         if (sharedText != null) {
             draft = sharedText
-            route = "check"
+            route = if (startAdvanced) "advanced" else "check"
             root = "check"
             consumeShare()
         }
@@ -101,7 +110,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                     null
                 }
             }
-            if (route != "case") return@launch
+            if (route != "case" && route != "advanced") return@launch
             if (number == null) {
                 error = "Không đọc được số thông thường. Hãy tự chọn số trong danh bạ."
                 return@launch
@@ -177,9 +186,21 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
         }
         error = null
     }
+    fun advanced(page: String = "check", channel: String = "sms") {
+        advancedPage=page
+        advancedChannel=channel
+        go("advanced")
+    }
     fun openCase(id: String) { selectedId=id; feed.markSeen(id); go("case") }
     fun openHistory() { root="history"; go("history") }
-    fun resetInput() { appendId=null; appendRevision=null; draft=""; root="check"; go("check") }
+    fun openQuickCheck(text: String = draft) {
+        appendId = null
+        appendRevision = null
+        draft = text
+        revealQuickCheck = true
+        root = "check"
+        go("check")
+    }
     fun analyze() {
         if(draft.isBlank() || running) return
         val payload = draft
@@ -214,15 +235,28 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
     LaunchedEffect(notificationId) {
         notificationId?.let { openCase(it); consumeNotification(it) }
     }
+    LaunchedEffect(sharedMedia) {
+        if (sharedMedia != null) { root="check"; advanced() }
+    }
+    LaunchedEffect(openZaloAlert) {
+        if (openZaloAlert) {
+            root = "alerts"
+            advanced("zalo")
+            consumeZaloAlert()
+        }
+    }
     val roots=listOf("check","alerts","history","settings")
     fun back() {
-        if(route=="share" || route=="append") go("case")
+        if(route=="advanced") consumeMedia()
+        if(route=="share" && root=="alerts" && selectedId==null) go("alerts")
+        else if(route=="share" || route=="append") go("case")
         else if(route=="case") go(root)
         else go(root)
     }
     BackHandler(enabled=route !in roots) { if(!running) back() }
-    val titles=mapOf("case" to "Kết quả phân tích","share" to "Xem trước cảnh báo",
+    val titles=mapOf("advanced" to taskTitle(advancedPage, advancedChannel),"case" to "Kết quả phân tích","share" to "Xem trước cảnh báo",
         "protect" to "Bảo vệ SMS","permission" to "Quyền truy cập","notify" to "Thông báo",
+        "assistant" to "Trợ lý chống lừa đảo",
         "samples" to "Chọn mẫu kiểm tra","qr" to "Kiểm tra ảnh QR","append" to "Bổ sung dữ kiện",
         "help" to "Cách sử dụng","privacy" to "Quyền riêng tư","appearance" to "Giao diện",
         "news" to "Bản tin phòng tránh","about" to "AntiScam UTH")
@@ -248,8 +282,9 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
             }
         }) { padding ->
         key(route) {
+            val scroll=rememberScrollState()
             Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
-                .imePadding().verticalScroll(rememberScrollState()).padding(horizontal=20.dp,vertical=12.dp),
+                .imePadding().verticalScroll(scroll).padding(horizontal=20.dp,vertical=12.dp),
                 verticalArrangement=Arrangement.spacedBy(16.dp)) {
                 error?.let { Hint(it) }
                 feedError?.let { Hint(it) }
@@ -260,23 +295,42 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                             Brand()
                             IconButton(onClick={go("about")}) { Glyph(R.drawable.uth_info) }
                         }
-                        Hero(if(protection.canReceiveSms) "BẢO VỆ SMS ĐANG BẬT" else "BẢO VỆ SMS ĐANG TẮT",
-                            if(protection.canReceiveSms) "Tự động kiểm tra" else "Kiểm tra thủ công","",
-                            if(protection.canReceiveSms) "Quản lý bảo vệ  ›" else "Bật bảo vệ SMS  ›") { go("protect") }
-                        SectionTitle("Kiểm tra nhanh")
-                        Panel {
-                            OutlinedTextField(draft,{draft=it},Modifier.fillMaxWidth(),minLines=3,
-                                placeholder={Text("Nhập tin nhắn, đường dẫn hoặc số điện thoại cần kiểm tra…")},
-                                enabled=!running,colors=OutlinedTextFieldDefaults.colors(
-                                    unfocusedBorderColor=Color.Transparent,focusedBorderColor=Color.Transparent))
-                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
-                                TextButton(onClick={draft=clipboard.getText()?.text.orEmpty()},enabled=!running) { Text("Dán nội dung") }
-                                if(draft.isBlank()) TextButton(onClick={go("qr")}) { Glyph(R.drawable.uth_qr,UthBlue); Text(" Ảnh QR") }
-                                else TextButton(onClick={draft=""},enabled=!running) { Text("Xóa nội dung") }
+                        SmsSummary(protection.canReceiveSms, protection.canNotify) { go("protect") }
+                        ZaloEntry { advanced("zalo") }
+                        DeliveryStatus()
+                        MenuRow("Hỏi trợ lý trên máy", "Phân tích từng tin, không cần mạng", R.drawable.uth_message) { go("assistant") }
+                        DeepfakeTools { advanced(channel=it) }
+                        val quickCheck = remember { BringIntoViewRequester() }
+                        LaunchedEffect(revealQuickCheck) {
+                            if (revealQuickCheck) {
+                                withFrameNanos { }
+                                quickCheck.bringIntoView()
+                                revealQuickCheck = false
                             }
                         }
-                        if(draft.isBlank()) PrimaryAction("Chọn mẫu kiểm tra") { go("samples") }
-                        else PrimaryAction(if(running) "Đang phân tích…" else "Phân tích ngay") { analyze() }
+                        Column(Modifier.fillMaxWidth().bringIntoViewRequester(quickCheck),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            SectionTitle("Kiểm tra nhanh")
+                            Panel {
+                                var pasteFailed by remember(draft) { mutableStateOf(false) }
+                                OutlinedTextField(draft,{draft=it},Modifier.fillMaxWidth(),minLines=3,
+                                    placeholder={Text("Nhập tin nhắn, đường dẫn hoặc số điện thoại cần kiểm tra…")},
+                                    enabled=!running,colors=OutlinedTextFieldDefaults.colors(
+                                        unfocusedBorderColor=Color.Transparent,focusedBorderColor=Color.Transparent))
+                                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                                    TextButton(onClick={
+                                        val text = clipboard.getText()?.text
+                                        pasteFailed = text.isNullOrBlank()
+                                        if (!text.isNullOrBlank()) draft = text
+                                    },enabled=!running) { Text("Dán nội dung") }
+                                    if(draft.isBlank()) TextButton(onClick={go("qr")}) { Glyph(R.drawable.uth_qr,UthBlue); Text(" Ảnh QR") }
+                                    else TextButton(onClick={draft=""},enabled=!running) { Text("Xóa nội dung") }
+                                }
+                                if (pasteFailed) Text("Chưa có văn bản để dán. Hãy sao chép tin nhắn trước.", color=UthMuted)
+                            }
+                            if(draft.isBlank()) PrimaryAction("Chọn mẫu kiểm tra") { go("samples") }
+                            else PrimaryAction(if(running) "Đang phân tích…" else "Phân tích ngay") { analyze() }
+                        }
                         val advice = remember(draft) { OfflineAdvice.review(draft) }
                         if (advice.isNotEmpty()) Panel {
                             SectionTitle("Lưu ý ngoại tuyến")
@@ -286,11 +340,11 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                                 catch (_: android.content.ActivityNotFoundException) { error = "Hãy gọi số cũ trên máy khác." }
                             }
                         }
-                        if (BuildConfig.BUILD_TYPE == "debug") LocalAnalysis(draft)
                         Row(Modifier.align(Alignment.CenterHorizontally),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                             Glyph(R.drawable.uth_shield,Color(0xFF087561),16)
-                            Text("Nội dung được xử lý trên thiết bị",fontSize=12.sp,color=UthMuted)
+                            Text("Kiểm tra nhanh xử lý trên thiết bị",fontSize=12.sp,color=UthMuted)
                         }
+                        OtherTools { if (it == "zalo") advanced("zalo") else advanced(channel=it) }
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,
                             verticalAlignment=Alignment.CenterVertically) {
                             SectionTitle("Cảnh báo gần đây")
@@ -301,33 +355,27 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                             CaseTile(entry.risk,entry.summary,entry.updatedAtMillis,!entry.seen) { openCase(entry.caseId) }
                         }
                     }
-                    "alerts" -> {
-                        PageTitle("Cảnh báo","Xem những SMS có dấu hiệu đáng ngờ.")
-                        if(inbox.isEmpty()) Hint("Chưa có cảnh báo được lưu.")
-                        if(inbox.any{!it.seen}) SectionTitle("CẦN XEM TRƯỚC")
-                        inbox.filter{!it.seen}.forEach { CaseTile(it.risk,it.summary,it.updatedAtMillis,true) {openCase(it.caseId)} }
-                        if(inbox.any{it.seen}) SectionTitle("TRƯỚC ĐÓ")
-                        inbox.filter{it.seen}.forEach { CaseTile(it.risk,it.summary,it.updatedAtMillis,false) {openCase(it.caseId)} }
-                        Hint("Khi tắt thông báo Android, bạn vẫn có thể xem cảnh báo đã lưu tại đây.")
-                        jobs.filter{it.state!=JobState.DONE}.forEach { job ->
-                            Panel {
-                                Text("Xử lý SMS · "+when(job.state) {
-                                    JobState.FAILED -> "Cần thử lại"
-                                    JobState.RUNNING -> "Đang phân tích"
-                                    else -> "Đang chờ"
-                                })
-                                if(job.state==JobState.FAILED) TextButton(onClick={feed.retryFailedJob(job.eventKey)}) {Text("Thử lại")}
-                            }
-                        }
-                        MenuRow("Bản tin phòng tránh","Xem nguồn chính thức",R.drawable.uth_link) {go("news")}
-                    }
+                    "alerts" -> AlertsTabV11(inbox, jobs, { openCase(it) }, { feed.retryFailedJob(it) },
+                        { go("news") }, { openHistory() }, { go("notify") }, { selectedId=null;go("share") },
+                        onZalo = { advanced("zalo") })
                     "history" -> {
-                        PageTitle("Lịch sử","Hồ sơ đã kiểm tra trên thiết bị này.")
+                        PageTitle("Lịch sử","Tách riêng hồ sơ trên máy và hồ sơ theo tài khoản.")
+                        MenuRow("Mini SOC · Kho bằng chứng","Dòng thời gian, trạng thái, liên kết, SHA-256 và PDF",R.drawable.uth_clock) { advanced("cases") }
+                        SectionTitle("Trên thiết bị")
                         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                             FilterChip(!highOnly,{highOnly=false},label={Text("Tất cả")})
                             FilterChip(highOnly,{highOnly=true},label={Text("Nguy cơ cao")})
                         }
                         val visible=if(highOnly) history.filter{it.risk==Risk.HIGH} else history
+                        if(visible.isNotEmpty()) LocalPdf(visible.take(100).map { row ->
+                            org.json.JSONObject().put("source","Offline").put("created",row.updatedAtMillis/1000)
+                                .put("status","").put("risk",when(row.risk){
+                                    Risk.HIGH -> "HIGH_RISK"
+                                    Risk.CAUTION -> "REVIEW"
+                                    Risk.NO_SIGNAL -> "LOW_RISK"
+                                    else -> "INSUFFICIENT_DATA"
+                                })
+                        })
                         if(visible.isEmpty()) Hint("Chưa có hồ sơ trong danh sách này.")
                         visible.forEach { CaseTile(it.risk,it.summary,it.updatedAtMillis,false) {openCase(it.caseId)} }
                         MenuRow("Hộp thư đồng bộ","SMS cũ và thông báo ứng dụng",R.drawable.uth_message) {
@@ -335,22 +383,31 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         }
                         if(history.isNotEmpty()) TextButton(onClick={deleteTarget="all"}) { Text("Xóa dữ liệu kiểm tra",color=MaterialTheme.colorScheme.error) }
                     }
+                    "advanced" -> key(serviceSession.generation) {
+                        AdvancedAnalysis(serviceSession, advancedPage, advancedChannel, draft, sharedMedia, consumeMedia,
+                            { page, channel -> advancedPage=page; advancedChannel=channel },
+                            { openQuickCheck() },
+                            { scope.launch { scroll.scrollTo(0) } }, { draft="" }) {
+                        try {
+                            contactPicker.launch(Intent(Intent.ACTION_PICK).apply { type=ContactsContract.CommonDataKinds.Phone.CONTENT_TYPE })
+                        } catch (_:android.content.ActivityNotFoundException) { error="Hãy mở danh bạ để gọi lại." }
+                        }
+                    }
                     "settings" -> {
                         PageTitle("Cài đặt","Bạn quyết định nội dung được kiểm tra.")
+                        SettingsV11(serviceSession, {advanced("account")}, {go("privacy")}, {advanced("health")}, {advanced("zalo")})
                         SectionTitle("BẢO VỆ SMS")
                         MenuRow("Bảo vệ tự động",if(protection.canReceiveSms) "Đang bật · Quản lý quyền" else "Đang tắt · Nhấn để thiết lập",R.drawable.uth_shield) {go("protect")}
-                        Hint("Bạn vẫn có thể dán và kiểm tra nội dung khi không cấp quyền SMS.",true)
+                        MenuRow("Cách nhận cảnh báo", smsNotice(protection.canReceiveSms, protection.canNotify), R.drawable.uth_bell) { go("notify") }
                         MenuRow("Hộp thư đồng bộ","Đọc lịch sử SMS và quản lý nguồn",R.drawable.uth_message) {
                             context.startActivity(Intent(context,OfficialInboxActivity::class.java))
                         }
+                        MenuRow("Hồ sơ phân tích và Mini SOC","Lịch sử, bằng chứng, báo cáo PDF theo tài khoản",R.drawable.uth_clock) {advanced("cases")}
                         SectionTitle("TÌM HIỂU THÊM")
-                        MenuRow("Cách kiểm tra","Tin nhắn, liên kết và ảnh QR",R.drawable.uth_info) {go("help")}
-                        MenuRow("Bản tin phòng tránh","Nguồn chính thức",R.drawable.uth_link) {go("news")}
+                        MenuRow("Cách kiểm tra","SMS, Zalo, Deepfake và kiểm tra tệp",R.drawable.uth_info) {go("help")}
+                        MenuRow("Bản tin phòng tránh","Tin mới và bài đã lưu",R.drawable.uth_link) {go("news")}
                         MenuRow("Giới thiệu AntiScam UTH","PhanTom UTH",R.drawable.uth_home) {go("about")}
-                        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-                            OutlinedButton({go("appearance")},Modifier.weight(1f)) {Text("Giao diện")}
-                            OutlinedButton({go("privacy")},Modifier.weight(1f)) {Text("Quyền riêng tư")}
-                        }
+                        OutlinedButton({go("appearance")},Modifier.fillMaxWidth()) {Text("Giao diện")}
                         Spacer(Modifier.height(6.dp))
                         SecondaryAction("Đăng xuất") { onLogout() }
                     }
@@ -363,7 +420,11 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                                 Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
                                     RiskBadge(current.risk)
                                     Text(current.summary,color=current.risk.tint(),style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
-                                    current.evidence.lastOrNull()?.let { Text(it.contentMasked,color=UthMuted) }
+                                    current.evidence.lastOrNull()?.let {
+                                        val preview = it.contentMasked.replace("⟦Liên kết: ", "Liên kết: ").replace("⟧", "")
+                                        if (!it.contentMasked.startsWith("⟦Liên kết: ") || !it.contentMasked.endsWith("⟧"))
+                                            Text(preview,color=UthMuted)
+                                    }
                                 }
                             }
                             SectionTitle("Vì sao có kết quả này?")
@@ -372,12 +433,18 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                                 if(signals.isEmpty()) Text("Kết quả chỉ dựa trên nội dung đã cung cấp.",color=UthMuted)
                                 signals.forEachIndexed { index,signal ->
                                     if(index>0) HorizontalDivider(color=UthLine)
-                                    Text(signal.excerptMasked,fontWeight=FontWeight.SemiBold)
+                                    Text(if (signal.kind.startsWith("link_")) signal.excerptMasked.replaceFirstChar { it.uppercase() }
+                                        else signal.excerptMasked, fontWeight=FontWeight.SemiBold)
                                     Text(signal.reason,color=UthMuted)
                                 }
                             }
                             SectionTitle("Bạn nên làm gì?")
                             current.verificationSteps.forEach { Text(it,color=UthMuted) }
+                            key(current.caseId, current.revision, serviceSession.generation) {
+                                VerificationReview(serviceSession, current.evidence.flatMap { item ->
+                                    item.analysis.signals.map { it.kind }
+                                })
+                            }
                             if(current.evidence.size>1) Panel {
                                 SectionTitle("Dữ kiện trong hồ sơ")
                                 current.evidence.forEach { Text(it.contentMasked); RiskBadge(it.analysis.risk) }
@@ -428,12 +495,26 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                                 },"Chia sẻ cảnh báo"))
                             } catch(_: android.content.ActivityNotFoundException) {error="Chưa có ứng dụng hỗ trợ chia sẻ."}
                         }
-                        SecondaryAction("Hủy") {go("case")}
+                        SecondaryAction("Hủy") {back()}
                     }
+                    "assistant" -> ProtectionAssistant(services)
                     "protect" -> {
+                        DeliveryStatus()
                         Hero(if(protection.canReceiveSms) "ĐÃ BẬT KIỂM TRA SMS" else "KIỂM TRA TỰ ĐỘNG",
-                            if(protection.canReceiveSms) {if(protection.canNotify) "Đang bảo vệ" else "Bảo vệ hạn chế"} else "Nhận SMS mới",
-                            if(protection.canReceiveSms && !protection.canNotify) "Cảnh báo được lưu trong ứng dụng." else "Có thể tắt bất cứ lúc nào.")
+                            if(protection.canReceiveSms) {if(protection.canNotify) "Đang bảo vệ" else "Chỉ xem trong ứng dụng"} else "Nhận SMS mới",
+                            smsNotice(protection.canReceiveSms, protection.canNotify))
+                        if (!protection.autoEnabled || !protection.smsGranted) {
+                            PrimaryAction(if (!protection.autoEnabled) "Bật bảo vệ SMS" else "Cấp quyền nhận SMS") {
+                                permissions.setAutoEnabled(true)
+                                if (!protection.smsGranted) permissions.requestSmsPermission()
+                            }
+                        } else if (!protection.canNotify) {
+                            PrimaryAction(if (protection.inAppOnly) "Tắt yên lặng và bật thông báo" else "Bật thông báo") {
+                                permissions.requestNotificationPermission()
+                            }
+                        } else SmsTestButton(app)
+                        SmsJobSummary(jobs)
+                        if (protection.canReceiveSms) ProtectionTrace.sms.Status("SMS")
                         SectionTitle("Khi bạn bật bảo vệ")
                         MenuRow("Nhận tin mới qua Android","Cần quyền nhận SMS trên thiết bị.",R.drawable.uth_message) {go("permission")}
                         MenuRow("Phân tích trên điện thoại","Dữ liệu nhạy cảm được che trước khi lưu.",R.drawable.uth_shield) {go("privacy")}
@@ -441,10 +522,9 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         if(protection.autoEnabled) {
                             Hint("Quyền SMS: "+(if(protection.smsGranted) "Đã cho phép" else "Chưa cấp")+
                                 "\nThông báo: "+(if(protection.canNotify) "Đã cho phép" else "Đang hạn chế"))
-                            if(!protection.smsGranted) PrimaryAction("Cấp quyền nhận SMS") {go("permission")}
-                            if(protection.smsGranted && !protection.canNotify) PrimaryAction("Bật thông báo") {go("notify")}
                             SecondaryAction("Tắt bảo vệ SMS") {permissions.setAutoEnabled(false)}
-                        } else PrimaryAction("Tiếp tục cấp quyền") {go("permission")}
+                            if(!protection.smsGranted) TextButton(onClick=permissions::openAppSettings) { Text("Mở quyền Android nếu đã từ chối") }
+                        }
                         SecondaryAction("Quay lại") {go(root)}
                     }
                     "permission" -> {
@@ -462,13 +542,28 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         Hint("Đồng bộ tin cũ được bật riêng trong Hộp thư đồng bộ.")
                     }
                     "notify" -> {
-                        PageTitle("Nhận thông báo khi có SMS nguy cơ cao?","Bạn vẫn xem được cảnh báo đã lưu trong ứng dụng.")
-                        PrimaryAction("Cho phép thông báo") {
-                            if(protection.canReceiveSms) permissions.requestNotificationPermission()
-                            else {route="permission";error="Cần bật bảo vệ và cấp quyền SMS trước."}
+                        PageTitle("Nhận cảnh báo theo cách nào?", "Tin nhắn bình thường không tạo thông báo. SMS cần xem lại nằm ở tab Cảnh báo.")
+                        DeliveryStatus()
+                        Hint(smsNotice(protection.canReceiveSms, protection.canNotify), protection.canPostSmsAlert)
+                        Panel {
+                            SectionTitle("Chỉ xem trong ứng dụng")
+                            Text("Không hiện thông báo bên ngoài, kể cả với SMS nguy cơ cao. Bạn cần tự mở tab Cảnh báo.", color=UthMuted)
+                            if (protection.inAppOnly) {
+                                Hint("Đang dùng chế độ yên lặng", true)
+                                SecondaryAction("Tắt chế độ yên lặng") { permissions.setInAppOnly(false) }
+                            }
+                            else SecondaryAction("Bật chế độ yên lặng") {
+                                permissions.setInAppOnly(true)
+                            }
                         }
-                        Hint(if(protection.canNotify) "Đã cho phép thông báo." else "Thông báo đang tắt hoặc bị hạn chế.",protection.canNotify)
-                        SecondaryAction("Chỉ xem trong ứng dụng") {go("protect")}
+                        Panel {
+                            SectionTitle("Báo khi có nguy cơ cao")
+                            Text("Tin nhắn từ số quen vẫn được kiểm tra. Ứng dụng có thể cảnh báo nhầm.", color=UthMuted)
+                            if (!protection.canPostSmsAlert) PrimaryAction(if(protection.canReceiveSms) "Bật thông báo" else "Thiết lập bảo vệ SMS") {
+                                if(protection.canReceiveSms) permissions.requestNotificationPermission()
+                                else go("permission")
+                            }
+                        }
                         TextButton(onClick=permissions::openNotificationSettings) {Text("Cài đặt thông báo Android")}
                     }
                     "samples" -> {
@@ -477,7 +572,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                             "Liên kết lạ" to "Xác thực ngay để tránh khóa tài khoản tại https://xac-minh.example/kiem-tra",
                             "Số điện thoại" to "09xx xxx xxx",
                             "Tin nhắn thông thường" to "Chiều nay nhóm mình học ở thư viện lúc 3 giờ nhé.").forEach { (title,value) ->
-                            MenuRow(title,value,R.drawable.uth_message) {draft=value;appendId=null;appendRevision=null;go("check");root="check"}
+                            MenuRow(title,value,R.drawable.uth_message) {openQuickCheck(value)}
                         }
                         MenuRow("Ảnh QR chuyển khoản","Đối chiếu khoản đặt cọc · Mẫu",R.drawable.uth_qr) {go("qr")}
                         SecondaryAction("Hủy") {go("check")}
@@ -542,16 +637,22 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                     }
                     "help" -> {
                         PageTitle("Bạn muốn kiểm tra gì?","Chọn cách phù hợp với nội dung bạn nhận được.")
-                        MenuRow("Tin nhắn hoặc đường dẫn","Sao chép nội dung rồi chọn Dán nội dung.",R.drawable.uth_message) {resetInput()}
-                        MenuRow("Số điện thoại","Bổ sung nội dung trao đổi để có thêm dữ kiện.",R.drawable.uth_info) {resetInput()}
-                        MenuRow("QR chuyển khoản","Xem luồng đối chiếu bằng mẫu.",R.drawable.uth_qr) {go("qr")}
+                        MenuRow("Tin nhắn hoặc đường dẫn","Sao chép nội dung rồi chọn Dán nội dung.",R.drawable.uth_message) {openQuickCheck()}
+                        MenuRow("Số điện thoại","Bổ sung nội dung trao đổi để có thêm dữ kiện.",R.drawable.uth_info) {openQuickCheck()}
+                        MenuRow("Quét mã QR","Dùng camera hoặc chọn ảnh có sẵn.",R.drawable.uth_qr) {go("qr")}
+                        DeepfakeTools { advanced(channel=it) }
+                        Hint("Chọn Giám khảo nếu đang dùng phiên thử. App chỉ kiểm tra tệp hoặc đoạn ghi âm bạn chọn, không nghe lén cuộc gọi.")
+                        OtherTools { if(it=="zalo") advanced("zalo") else advanced(channel=it) }
                         Hint("Hãy kiểm tra qua kênh chính thức trước khi hành động.",true)
                         PrimaryAction("Thử với tin nhắn mẫu") {go("samples")}
                     }
                     "privacy" -> {
                         PageTitle("Bạn quyết định chia sẻ gì","Kiểm tra thủ công chỉ xử lý nội dung bạn nhập.")
                         Hero("KIỂM TRA THỦ CÔNG","Chọn nội dung","Dữ liệu được phân tích trên thiết bị.")
+                        Hint("Phân tích nâng cao chỉ gửi dữ liệu tới máy chủ khi bạn xác nhận. Mã cảnh báo được giữ tối đa 24 giờ trong danh sách sự cố.")
                         MenuRow("Quyền nhận SMS","Áp dụng cho SMS mới khi bật bảo vệ.",R.drawable.uth_message) {go("permission")}
+                        MenuRow("Bảo vệ Zalo","Chỉ lọc phần xem trước của thông báo mới nếu bạn bật.",R.drawable.uth_message) {advanced("zalo")}
+                        Hint("Bộ lọc tự động chạy trên máy. Nếu bạn chọn hỏi Gemini, ứng dụng chỉ gửi loại dấu hiệu đã liệt kê, không gửi nội dung, tên miền hay người nhắn.")
                         Hint("Hộp thư đồng bộ đọc SMS cũ sau khi bạn cấp quyền đọc SMS. Dữ kiện trong hồ sơ được che thông tin nhạy cảm.")
                         Hint("Bạn có thể xóa các hồ sơ đã lưu trong mục Lịch sử.",true)
                         SecondaryAction("Xem cách kiểm tra") {go("help")}
@@ -571,8 +672,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         SecondaryAction("Về cài đặt") {go("settings");root="settings"}
                     }
                     "news" -> {
-                        Hero("NGUỒN CHÍNH THỨC","Thủ đoạn cần lưu ý","Tra cứu bản tin từ cơ quan chức năng.")
-                        Hint("Ứng dụng mở trang nguồn bằng trình duyệt. Ngày và nội dung cập nhật nằm trên trang nguồn.")
+                        PublicNews(compact = false)
                         MenuRow("Bộ Công an","Mở cổng thông tin chính thức",R.drawable.uth_link) {
                             try {
                                 context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://bocongan.gov.vn")))
@@ -585,7 +685,7 @@ internal fun UthApp(app: SmsGuardApplication, permissions: PermissionController,
                         Hero("PHANTOM UTH","AntiScam UTH","Kiểm tra trước khi tin.")
                         PageTitle("Kiểm tra trước khi tin.","Dán nội dung để xem dấu hiệu đáng ngờ và cách xác minh.")
                         Hint("Dùng ngay không cần tài khoản. Cấp quyền SMS khi bạn muốn kiểm tra tự động.",true)
-                        PrimaryAction("Bắt đầu kiểm tra") {resetInput()}
+                        PrimaryAction("Bắt đầu kiểm tra") {openQuickCheck("")}
                         SecondaryAction("Xem cách sử dụng") {go("help")}
                     }
                 }
@@ -650,12 +750,12 @@ private fun EmbeddedCameraPreview(modifier: Modifier, bind: ((() -> Unit)?) -> U
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(text,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)
 }
 
 @Composable
-private fun PageTitle(title: String, subtitle: String) {
+internal fun PageTitle(title: String, subtitle: String) {
     Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
         Text(title,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold)
         Text(subtitle,color=UthMuted,style=MaterialTheme.typography.bodyMedium)
@@ -663,7 +763,7 @@ private fun PageTitle(title: String, subtitle: String) {
 }
 
 @Composable
-private fun CaseTile(risk: Risk,summary: String,time: Long,unseen: Boolean,onClick: () -> Unit) {
+internal fun CaseTile(risk: Risk,summary: String,time: Long,unseen: Boolean,onClick: () -> Unit) {
     Surface(onClick=onClick,modifier=Modifier.fillMaxWidth(),color=Color.White,shape=RoundedCornerShape(18.dp),
         border=androidx.compose.foundation.BorderStroke(1.dp,UthLine)) {
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {

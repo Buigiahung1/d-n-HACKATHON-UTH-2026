@@ -8,14 +8,20 @@ android {
     namespace = "com.uth.smsguard"
     compileSdk = 35
 
+    val apiOrigin = providers.gradleProperty("UTH_API_ORIGIN").orElse("").get()
+    require(apiOrigin.isEmpty() || Regex("https://[A-Za-z0-9.-]+(:[0-9]{1,5})?").matches(apiOrigin))
+    val botPage = providers.gradleProperty("UTH_ZALO_PAGE").orElse("").get()
+    require(botPage.isEmpty() || Regex("https://zalo[.]me/[a-zA-Z0-9_-]+").matches(botPage))
     defaultConfig {
+        buildConfigField("String", "API_ORIGIN", "\"$apiOrigin\"")
+        buildConfigField("String", "ZALO_PAGE", "\"$botPage\"")
         // Separate install id so this debug APK can coexist with older builds
         // signed by a different key on the test device.
         applicationId = "com.uth.smsguard.uth2026"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = 11
+        versionName = "3.0.11"
         testInstrumentationRunner = "com.uth.smsguard.analysis.ModelParityInstrumentation"
     }
 

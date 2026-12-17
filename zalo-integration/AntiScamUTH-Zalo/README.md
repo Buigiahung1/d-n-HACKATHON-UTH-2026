@@ -29,7 +29,7 @@ If the database is reset and no administrator exists, the app shows the first-ru
 
 ```env
 CONTROL_PLANE_ADMIN_USERNAME=admin
-CONTROL_PLANE_ADMIN_PASSWORD=
+CONTROL_PLANE_ADMIN_PASSWORD=your-strong-password
 ```
 
 The bootstrap values are only used while the database has no users.
@@ -288,7 +288,7 @@ cloudflared tunnel route dns bot-control-plane bot.example.com
 
 ```yaml
 tunnel: <TUNNEL_ID>
-credentials-file: %USERPROFILE%/.cloudflared\<TUNNEL_ID>.json
+credentials-file: C:\Users\<you>\.cloudflared\<TUNNEL_ID>.json
 
 ingress:
   - hostname: bot.example.com

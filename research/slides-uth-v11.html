@@ -1,0 +1,31 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AntiScam UTH • Thuyết trình</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08363e;color:#effbf7;font:clamp(19px,2.4vw,42px)/1.45 system-ui}
+section{padding:6vw 9vw;min-height:100svh;display:flex;flex-direction:column;justify-content:center;scroll-snap-align:start;border-top:1px solid #82b7aa}
+html{scroll-snap-type:y proximity;counter-reset:page}section:before{counter-increment:page;content:"ANTISCAM UTH   /   V11                                      " counter(page,decimal-leading-zero) "   :   12";white-space:pre-wrap;letter-spacing:.1em;font:600 .64em monospace;color:#b5f6dc}
+h1,h2{font-size:clamp(32px,5vw,92px);line-height:1.1;letter-spacing:-.035em;margin:.55em 0}p{max-width:46em;margin:.4em 0}b,a{color:#b5f6dc}
+img{max-height:75vh;max-width:100%;object-fit:contain;margin-top:1em}small{font-size:.65em;color:#b5f6dc}
+@page{size:320mm 180mm;margin:0}@media print{body{font-size:21pt;print-color-adjust:exact}section{min-height:0;height:179mm;padding:16mm 24mm;break-after:page}section:last-child{break-after:auto}img{height:135mm}h1,h2{font-size:40pt}a{display:none}}
+</style>
+<section><h1>Giọng quen chưa đủ<br>để chuyển tiền.</h1><p>AntiScam UTH · Nhận diện dấu hiệu mạo danh trước giao dịch.</p><small>Hưng / Tân / Hào / Kim · Dùng phím ↑ ↓ để chuyển trang</small></section>
+<section><h2>Mỗi câu chỉ kể một phần.</h2><p>“Anh mới đổi số.” → “Máy anh hư mic.” → “Anh cần chuyển gấp.” → “Chuyển vào tài khoản bạn anh nhé.”</p><p><b>Tình huống minh họa</b> · Không phải dữ liệu thực.</p></section>
+<section><h2>Ba câu hỏi độc lập</h2><p>Giọng có dấu hiệu tổng hợp không?</p><p>Nội dung đang yêu cầu hành động gì?</p><p><b>Người gửi đã được xác minh qua kênh khác chưa?</b></p></section>
+<section><h2>Từ thiết bị đến ứng cứu</h2><p>Android: kiểm tra cơ bản trên máy. Khi người dùng đồng ý, gửi dữ liệu cần thiết đến dịch vụ nâng cao.</p><p>Web Mini SOC → API phân quyền → tín hiệu theo kênh → sự cố trong kho riêng.</p></section>
+<section><h2>Không cần giữ cả hội thoại.</h2><p>Bộ nhớ ngữ cảnh chỉ giữ mã dấu hiệu của <b>6 lượt</b> gần nhất. Phiên tách biệt, hết hạn sau 5 phút không hoạt động hoặc xóa thủ công.</p></section>
+<section><h2>Spam không đồng nghĩa với lừa đảo.</h2><p>447 mẫu nhãn hỗn hợp. F1 từ 0,9478 lên 0,9512 với phương án có trọng số.</p><p><b>McNemar p = 1</b> · Chưa có bằng chứng về cải thiện đáng tin cậy.</p></section>
+<section><h2>Đổi nguồn, kết quả đổi mạnh.</h2><p>LFCC v1 trên VN dev: AUC 0,8731. Trên LA dev: 0,3595.</p><p>Đồ thị kế tiếp so sánh V6 và V7 trên tập nội bộ. Không dùng kết quả đó để khẳng định hiệu quả trên nguồn mới.</p></section>
+<section><img src="domain-evidence-v7.png" alt="So sánh V6 và V7 trên tập nội bộ VN và LA: ROC-AUC, độ nhạy và tỷ lệ báo giả"></section>
+<section><h2>V11 · Thêm một cảnh báo đúng</h2><p>So với cửa sổ đầu, xét từng đoạn phát hiện 86 thay vì 85 trên 128 mẫu giả. Số cảnh báo nhầm tăng từ 72 lên 74 trên 807 mẫu thật.</p><p>935 đoạn VN dev đã xem, 39 ID. Khoảng tin cậy 95% chứa 0. Chưa đủ bằng chứng cải thiện.</p></section>
+<section><h2>Demo · Bốn tin nhắn</h2><p>Giám khảo gửi từng câu, xem lý do và lọc mức rủi ro. Mở Diễn tập ứng cứu, chuyển trạng thái và xem lịch sử trong kho riêng.</p><p>Đăng xuất. Quản trị tạo sự cố khác, đối chiếu bằng chứng và tải PDF đã ẩn danh.</p></section>
+<section><h2>V11 · Đo đúng phạm vi</h2><p>P50 / P95 / P99 phần âm học: 7,54 / 22,06 / 42,79 ms. Không gồm giải mã, chép lời, HTTP hoặc webhook.</p><p>Quy tắc xem xét theo đoạn: bao phủ 75,61%; lỗi trong phần có kết luận 11,17%. Không tính từ chối là đúng.</p></section>
+<section><h2>Dừng giao dịch.<br>Gọi lại số đã lưu.</h2><p>Chưa có kiểm định trên nguồn âm thanh mới. Chưa thể suy từ kịch bản mô phỏng sang hiệu quả thực địa.</p><small>HUNG-V11.md · paired-policy-v11.json · domain-evidence-v7.png</small><a href="poster-uth-v11.html">Poster nghiên cứu</a></section>
+<script>
+const panels=[...document.querySelectorAll('section')];
+addEventListener('keydown',e=>{
+ if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)||e.altKey||e.ctrlKey||e.metaKey)return;
+ e.preventDefault();
+ const index=panels.findIndex(p=>p.getBoundingClientRect().bottom>innerHeight/2);
+ panels[index+(['ArrowUp','ArrowLeft'].includes(e.key)?-1:1)]?.scrollIntoView();
+});
+</script></html>

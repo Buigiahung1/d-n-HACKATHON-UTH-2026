@@ -196,12 +196,12 @@ class SqliteCaseRepository(
         return committed
     }
 
-    fun pendingHighRiskCaseIds(): List<String> = synchronized(lock) {
+    fun pendingHighRiskCaseIds(since: Long = 0L): List<String> = synchronized(lock) {
         val ids = mutableListOf<String>()
         helper.readableDatabase.rawQuery(
             """SELECT i.case_id FROM inbox_items i JOIN case_files c ON c.case_id=i.case_id
                WHERE i.severity='high' AND i.system_state='pending' AND c.updated_at>=?""",
-            arrayOf(caseCutoff().toString()),
+            arrayOf(maxOf(caseCutoff(), since).toString()),
         ).use { rows -> while (rows.moveToNext()) ids += rows.getString(0) }
         ids
     }

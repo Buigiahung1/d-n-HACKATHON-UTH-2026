@@ -46,6 +46,10 @@ internal fun verifyKimStorage(context: Context): Int {
             "The same claim committed twice"
         }
         check(repository.pendingHighRiskCaseIds() == listOf(caseId))
+        check(repository.pendingHighRiskCaseIds(timestamp + 1).isEmpty()) {
+            "An SMS from the quiet interval would be posted after resuming alerts"
+        }
+        check(repository.pendingHighRiskCaseIds(timestamp) == listOf(caseId))
         check(repository.markInboxSeen(caseId))
         check(!repository.markInboxSeen(caseId))
 

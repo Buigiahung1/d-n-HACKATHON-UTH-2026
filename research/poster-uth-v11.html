@@ -1,0 +1,33 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AntiScam UTH • Poster nghiên cứu</title>
+<style>
+*{box-sizing:border-box}body{background:#edf5f2;color:#08363e;margin:auto;max-width:1050px;padding:4%;font:18px/1.45 system-ui}
+header,footer{display:flex;justify-content:space-between;flex-wrap:wrap;border-top:3px solid;padding-top:1em;font-weight:700}
+h1{font-size:clamp(32px,6vw,72px);line-height:1.08;letter-spacing:-.045em;margin:.5em 0}
+h2{font-size:1.24em;margin:.2em 0}b,a{color:#00695e}main{display:grid;grid-template-columns:1fr 1fr;gap:2em;margin:2em 0}
+section{border-top:1px solid #719590;padding-top:1em}aside{background:#08363e;color:white;padding:1.2em;font-weight:600}
+meter{display:block;width:100%;height:2em;accent-color:#00695e}small{display:block;margin-top:1em}
+@media(max-width:650px){main{display:block}section{margin-bottom:2em}}
+@page{size:A3 portrait;margin:18mm}@media print{body{padding:0;font-size:15pt;print-color-adjust:exact}h1{font-size:44pt}a{display:none}}
+</style>
+<header>ANTISCAM UTH / 3.0 · V11 <span>IT GOT TALENT · BẢNG A / 01</span></header>
+<h1>Giọng quen chưa đủ<br>để chuyển tiền.</h1>
+<p>Liệu có thể nhận ra một yêu cầu chuyển tiền đáng ngờ khi các dấu hiệu nằm ở nhiều tin nhắn, còn âm thanh đến từ nguồn chưa biết?</p>
+<aside>Android hoặc Web → API cục bộ → Cảnh báo → Kho phân quyền → Ứng cứu</aside>
+<main>
+<section><h2>01 / Dấu hiệu qua nhiều lượt</h2>
+Đổi số → từ chối gọi → cần tiền gấp → nhờ chuyển sang tài khoản khác.
+<p>Thử nghiệm bốn câu giả lập trên giao diện trả về <b>HIGH_RISK</b>. Hệ thống giữ mã dấu hiệu tối đa sáu lượt, hết hạn sau năm phút không hoạt động.</p>
+<small>Đây là kiểm thử chức năng, chưa phải đánh giá mù trên hội thoại thực.</small></section>
+<section><h2>02 / Phát hiện trên 128 mẫu giả</h2>
+<label>Cửa sổ đầu · <b>85/128</b><meter min="0" max="1" value="0.6640625"></meter></label>
+<label>Xem xét theo đoạn · <b>86/128</b><meter min="0" max="1" value="0.671875"></meter></label>
+<small>V11 · 935 đoạn VN dev đã xem, 39 ID. Số mẫu thật bị cảnh báo tăng từ 72 lên 74 trên 807. Không đủ bằng chứng cải thiện.</small></section>
+<section><h2>03 / Cảnh báo không phải kết luận</h2>Rủi ro nội dung, dấu hiệu giọng tổng hợp và danh tính là ba vấn đề khác nhau.
+<p>Với quy tắc xem xét theo đoạn, 75,61% mẫu có kết luận. Lỗi trên phần có kết luận là 11,17%. Đây không phải kiểm thử độc lập.</p></section>
+<section><h2>04 / Hành động</h2><b>Tạm dừng. Gọi lại số đã lưu.</b> Xác nhận người nhận và số tiền qua kênh độc lập trước giao dịch.
+<p>Giám khảo diễn tập trong kho riêng. Quản trị kiểm tra lịch sử xử lý, đối chiếu SHA-256 và xuất PDF chỉ chứa siêu dữ liệu.</p></section>
+</main>
+<footer>Hưng · Tân · Hào · Kim <a href="slides-uth-v11.html">Xem 12 slide →</a></footer>
+<small>Nguồn: AntiScam UTH · paired-policy-v11.json · HUNG-V11.md · 17/12/2026</small>
+</html>
