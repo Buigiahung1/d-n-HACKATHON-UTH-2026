@@ -1,0 +1,21 @@
+## 2026-12-16 | E: bản làm việc chính — chưa đủ điều kiện xóa C
+
+- COPY VERIFIED trước khi sửa launcher: 59.823 file / 16.464.079.226 byte, 7.235 thư mục; SHA-256 hai phía khớp toàn bộ. Giữ nguyên C. Chỉ dùng E cho cache, dữ liệu, log và checkpoint mới. Bằng chứng: E:/AntiScamUTH-migration/verification.json, sha256.jsonl, post-migration.json, relocated-launchers.json.
+- E: hai SQLite quick_check OK; pip check OK; API 18/18 và model 6/6. Inference thật: SMS HIGH_RISK, audio VN REVIEW, có điểm LFCC và Matched; Whisper local, CUDA. Go 28/29 package có test đạt; TestWebhookMediaPathP95Under100ms báo 127,1602 ms / 20 request, yêu cầu <100 ms; chạy riêng trượt 3/3. Xem go-final.log và webhook-latency.log. Android chưa build (SDK), Zalo live chưa có token.
+- ASVspoof 2019 LA đã tiếp tục từ byte 762314752 trên E, đủ 7640952520 byte, MD5 khớp Zenodo 30c98f11d8b2bc21f2c257bfd78bb5c5. SHA-256 208a7e4e3913f8c75ae1afd19bf32a5b29ae68435e9e30e23e5e98b6a155e4ec. Không tải lại. External LA dev 1200 mẫu / 20 speaker: AUC clean LFCC 0,3595, Matched 0,3418. Nhãn và phương pháp khớp protocol; không đảo điểm, không tune, không thay baseline. Xem EXTERNAL-ASV.md và ROBUSTNESS.md trong research.
+- Tiếp theo: profile đường ghi webhook, giữ độ bền SQLite và ngưỡng kiểm thử, chạy lại Go; nghiên cứu lệch miền bằng train/dev VN, không dùng LA dev chọn model. Chưa train mới sau yêu cầu migration. Các ghi chú tạm dừng phía dưới là lịch sử.
+
+# 2026-12-16 · migration requested before further training
+
+Source: extracted project under Downloads, no Git. Target E:\AntiScamUTH (project root). Keep original intact. Parent .vscode/settings.json belongs to workspace wrapper; preserve separately as well. No training pending. ASVspoof Zenodo LA download interrupted after 762314752 bytes in research/audio-cache/ASV2019-LA.part. No complete ASV results. Do not run parallel or duplicate downloads. Resume only on E after verification via research/fetch-asv.py. External protocol frozen in external-lock.json. No final test accessed.
+
+- Audio: preserved original LFCC and wav11 weights, robust1.sqlite, robust-split.json, robust-scores.npz, wav-robust1 checkpoint, matched-lfcc.json. New internal dev only: Boost 20k AUC .95152, EER .12667, recall at 20dB .66667. Matched candidate AUC .9489, EER .1333, recall .6867 (same historical noise seed .7167). New Wav schedule + augmentation AUC .7751, EER .3067. No promotion. Only 4 spoof speakers in dev. See robust-results.json, matched-results.json, wav-robust.json, robustness.png. New probes use per-utterance noise so v1 20dB recall .22 is not the historical .1867. No source lineage guarantee.
+- SMS: sms-paired.json confirms identical ML/context decisions on 447 validation rows; weighted vs ML 2 wins, 1 loss, McNemar p=1; no threshold change.
+- Competition: root .env local mode, admin always exempt, judge allowlist COMPETITION_JUDGE_IDS in Go, separate UTH_JUDGE for SOC, ZALO_COMPETITION_IDS for official adapter. No credentials in checkpoint. Zalo getMe BLOCKED missing token. Go focused tests passed, Messenger DPAPI fixture passed outside sandbox. Python core previously 16/16; final changes to quality, timeout, billing and Android require migration regression run. SDK missing; Android not built. Use research/android-sdk.ps1 only after reviewing Android SDK terms.
+- Next: verify all bytes, isolated inference and tests at E. Keep caches, logs and any downloads on E. Fix relocated venv launch paths separately; invoke .venv/Scripts/python.exe -m pip, not pip.exe with old absolute path. Never reset old databases or balances.
+## Xác minh trước khi dọn C
+
+- Nguồn duy nhất để xem xét dọn: `%USERPROFILE%/Downloads/d-n-HACKATHON-UTH-2026-duy-t-n (3)/d-n-HACKATHON-UTH-2026-duy-t-n`. Không gồm thư mục cha hoặc Python/JDK cài hệ thống.
+- Đối chiếu lại nguồn với manifest SHA-256 lúc chuyển: 59.823 file, 16.464.079.226 byte; 0 thay đổi, 0 file thêm/thiếu, 0 reparse point. Trên E, kiểm tra lại 405 artifact, SHA-256 archive LA và toàn vẹn hai SQLite. Không tìm thấy đường dẫn thư mục nguồn trong mã/cấu hình/launcher đã kiểm tra.
+- Chưa xóa hay đổi tên nguồn. Chỉ dọn sau khi người dùng xác nhận đúng thư mục; kiểm tra lại đường dẫn và có file mới/thay đổi trước khi thực hiện.
+

@@ -1,0 +1,116 @@
+{
+  "scope": "Frozen VN LFCC; VN dev and previously seen LA diagnostic only; quality gating is descriptive, not a deployment decision.",
+  "VN": {
+    "clean": {
+      "n": 600,
+      "auc": 0.8731,
+      "paired_speakers": 4,
+      "macro_within_speaker_auc": 0.9381452204432388,
+      "error_all": 0.21333333333333335,
+      "coverage": 0.8883333333333333,
+      "error_kept": 0.21575984990619138,
+      "class_coverage": [
+        0.93,
+        0.8466666666666667
+      ]
+    },
+    "snr20": {
+      "n": 600,
+      "auc": 0.774011111111111,
+      "paired_speakers": 4,
+      "macro_within_speaker_auc": 0.562427746402594,
+      "error_all": 0.41333333333333333,
+      "coverage": 0.8833333333333333,
+      "error_kept": 0.4358490566037736,
+      "class_coverage": [
+        0.93,
+        0.8366666666666667
+      ]
+    },
+    "ulaw": {
+      "n": 600,
+      "auc": 0.8324333333333334,
+      "paired_speakers": 4,
+      "macro_within_speaker_auc": 0.8823398694778268,
+      "error_all": 0.25666666666666665,
+      "coverage": 0.8866666666666667,
+      "error_kept": 0.2706766917293233,
+      "class_coverage": [
+        0.93,
+        0.8433333333333334
+      ]
+    },
+    "short": {
+      "n": 600,
+      "auc": 0.8039555555555555,
+      "paired_speakers": 4,
+      "macro_within_speaker_auc": 0.8386194333698144,
+      "error_all": 0.25166666666666665,
+      "coverage": 0.0,
+      "error_kept": null,
+      "class_coverage": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "LA": {
+    "clean": {
+      "n": 1200,
+      "auc": 0.35954375,
+      "paired_speakers": 10,
+      "macro_within_speaker_auc": 0.348,
+      "error_all": 0.5508333333333333,
+      "coverage": 0.9775,
+      "error_kept": 0.5481670929241261,
+      "class_coverage": [
+        0.99375,
+        0.945
+      ]
+    },
+    "snr20": {
+      "n": 1200,
+      "auc": 0.49055624999999997,
+      "paired_speakers": 10,
+      "macro_within_speaker_auc": 0.514,
+      "error_all": 0.3333333333333333,
+      "coverage": 0.9766666666666667,
+      "error_kept": 0.3216723549488055,
+      "class_coverage": [
+        0.9925,
+        0.945
+      ]
+    },
+    "ulaw": {
+      "n": 1200,
+      "auc": 0.37325,
+      "paired_speakers": 10,
+      "macro_within_speaker_auc": 0.379375,
+      "error_all": 0.6083333333333333,
+      "coverage": 0.9775,
+      "error_kept": 0.6078431372549019,
+      "class_coverage": [
+        0.99375,
+        0.945
+      ]
+    },
+    "short": {
+      "n": 1200,
+      "auc": 0.37178125,
+      "paired_speakers": 10,
+      "macro_within_speaker_auc": 0.367625,
+      "error_all": 0.7116666666666667,
+      "coverage": 0.0,
+      "error_kept": null,
+      "class_coverage": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "mean_absolute_domain_shift_in_train_sd": {
+    "mean": 0.3614421979742072,
+    "std": 0.5591617386933917,
+    "delta_std": 0.5167974175224739
+  }
+}

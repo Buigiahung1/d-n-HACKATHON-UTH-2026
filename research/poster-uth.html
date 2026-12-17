@@ -1,0 +1,33 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AntiScam UTH • Poster nghiên cứu</title>
+<style>
+*{box-sizing:border-box}body{background:#edf5f2;color:#08363e;margin:auto;max-width:1050px;padding:4%;font:18px/1.45 system-ui}
+header,footer{display:flex;justify-content:space-between;flex-wrap:wrap;border-top:3px solid;padding-top:1em;font-weight:700}
+h1{font-size:clamp(32px,6vw,72px);line-height:1.08;letter-spacing:-.045em;margin:.5em 0}
+h2{font-size:1.24em;margin:.2em 0}b,a{color:#00695e}main{display:grid;grid-template-columns:1fr 1fr;gap:2em;margin:2em 0}
+section{border-top:1px solid #719590;padding-top:1em}aside{background:#08363e;color:white;padding:1.2em;font-weight:600}
+meter{display:block;width:100%;height:2em;accent-color:#00695e}small{display:block;margin-top:1em}
+@media(max-width:650px){main{display:block}section{margin-bottom:2em}}
+@page{size:A3 portrait;margin:18mm}@media print{body{padding:0;font-size:15pt;print-color-adjust:exact}h1{font-size:44pt}a{display:none}}
+</style>
+<header>ANTISCAM UTH / 3.0 <span>IT GOT TALENT · BẢNG A / 01</span></header>
+<h1>Giọng quen chưa đủ<br>để chuyển tiền.</h1>
+<p>Liệu có thể nhận ra một yêu cầu chuyển tiền đáng ngờ khi các dấu hiệu nằm ở nhiều tin nhắn, còn âm thanh đến từ nguồn chưa biết?</p>
+<aside>SMS / ảnh / âm thanh → API cục bộ → Phân tích từng kênh → Cảnh báo kèm lý do → Mini SOC</aside>
+<main>
+<section><h2>01 / Dấu hiệu qua nhiều lượt</h2>
+Đổi số → từ chối gọi → cần tiền gấp → nhờ chuyển sang tài khoản khác.
+<p>Thử nghiệm bốn câu giả lập trên giao diện trả về <b>HIGH_RISK</b>. Hệ thống giữ mã dấu hiệu tối đa sáu lượt, hết hạn sau năm phút không hoạt động.</p>
+<small>Đây là kiểm thử chức năng, chưa phải đánh giá mù trên hội thoại thực.</small></section>
+<section><h2>02 / Độ nhạy khi có nhiễu</h2>
+<label>V6 · Recall <b>19,6%</b><meter min="0" max="1" value=".196"></meter></label>
+<label>V7 · Recall <b>33,0%</b><meter min="0" max="1" value=".330"></meter></label>
+<small>LA nội bộ, 20 dB, 5 người nói, 500 thật và 500 giả. Ngưỡng 0,5. V7 bỏ sót 67% mẫu giả và báo nhầm 10,6% mẫu thật.</small></section>
+<section><h2>03 / Không đánh đồng</h2>Điểm giọng tổng hợp, rủi ro nội dung và danh tính là ba vấn đề khác nhau. Không có bản chép lời không đồng nghĩa với nội dung an toàn.
+<p>Thử nghiệm khác nguồn trước V7: Hist đạt AUC 0,4191 trên 2.300 đoạn LA eval (CI 95%: 0,3866–0,4522). Không đảo điểm.</p></section>
+<section><h2>04 / Hành động</h2><b>Tạm dừng. Gọi lại số đã lưu.</b> Xác nhận người nhận và số tiền qua kênh độc lập trước giao dịch.
+<p>Tiếp theo: kiểm thử tách người nói và nguồn; đánh giá mù trên hội thoại được phép sử dụng.</p></section>
+</main>
+<footer>Hưng · Tân · Hào · Kim <a href="slides-uth.html">Xem 12 slide →</a></footer>
+<small>Nguồn: AntiScam UTH · routed-v7.json · paired-la-v3.json · 17/12/2026</small>
+</html>

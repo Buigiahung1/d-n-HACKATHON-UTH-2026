@@ -1,0 +1,57 @@
+{
+  "protocol": "VN train only, speaker-disjoint 4-fold CV, fixed AUC ablation",
+  "folds": [
+    {
+      "samples": 4628,
+      "spoof": 2607,
+      "speakers": 43,
+      "full_lfcc": {
+        "clean": 0.9428993269177663,
+        "augmented": 0.8724937826773614
+      },
+      "without_lfcc_mean": {
+        "clean": 0.8913982774272518,
+        "augmented": 0.8388347362285569
+      }
+    },
+    {
+      "samples": 9208,
+      "spoof": 5924,
+      "speakers": 43,
+      "full_lfcc": {
+        "clean": 0.9444528172935132,
+        "augmented": 0.8683520492211125
+      },
+      "without_lfcc_mean": {
+        "clean": 0.9003900194176992,
+        "augmented": 0.8384714298285798
+      }
+    },
+    {
+      "samples": 3313,
+      "spoof": 1647,
+      "speakers": 43,
+      "full_lfcc": {
+        "clean": 0.9029564466952537,
+        "augmented": 0.8495616825965359
+      },
+      "without_lfcc_mean": {
+        "clean": 0.8433504549360727,
+        "augmented": 0.789263975171125
+      }
+    },
+    {
+      "samples": 2893,
+      "spoof": 723,
+      "speakers": 42,
+      "full_lfcc": {
+        "clean": 0.9195466916521663,
+        "augmented": 0.876968723508678
+      },
+      "without_lfcc_mean": {
+        "clean": 0.8639826376273974,
+        "augmented": 0.8045929976862918
+      }
+    }
+  ]
+}

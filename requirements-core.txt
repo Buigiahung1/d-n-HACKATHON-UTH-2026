@@ -1,0 +1,7 @@
+cffi==2.1.1
+cryptography==51.0.1
+et_xmlfile==2.0.0
+networkx==3.6.1
+openpyxl==3.1.5
+pycparser==3.12
+yara-python==4.5.4

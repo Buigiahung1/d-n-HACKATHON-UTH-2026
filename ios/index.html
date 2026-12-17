@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#edf3ee">
+  <meta name="description" content="Hộp thư SMS Guard trên iPhone, lọc tin và xem đường dẫn an toàn ngay trên thiết bị.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' http: https:; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+  <title>SMS Guard</title>
+</head>
+<body>
+  <section id="auth-gate" class="auth-gate" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <header class="brand auth-brand">
+        <img src="icon-180.png" width="44" height="44" alt="">
+        <div><strong>AntiScam UTH</strong><span>Bảo vệ bạn trước tin nhắn lừa đảo</span></div>
+      </header>
+      <h1 id="auth-title">Đăng nhập</h1>
+      <p class="auth-note">Tài khoản mẫu · Chỉ dùng thông tin thử.</p>
+      <form id="auth-form">
+        <label>Email<input id="auth-email" type="email" placeholder="Nhập địa chỉ email" required autocomplete="email"></label>
+        <label>Mật khẩu<input id="auth-password" type="password" placeholder="••••••••" required autocomplete="current-password"></label>
+        <label id="repeat-label" hidden>Xác nhận mật khẩu<input id="auth-repeat" type="password" placeholder="••••••••" autocomplete="new-password"></label>
+        <p id="auth-status" class="status" role="alert"></p>
+        <button id="auth-submit" class="primary" type="submit">Đăng nhập</button>
+      </form>
+      <button id="auth-switch" class="secondary" type="button">Tạo tài khoản</button>
+    </div>
+  </section>
+
+  <main id="app-shell" hidden>
+    <header class="brand">
+      <img src="icon-180.png" width="44" height="44" alt="">
+      <div><strong>SMS Guard</strong><span>Trên iPhone</span></div>
+      <button id="open-install" class="quiet" type="button">Cài lên iPhone</button>
+    </header>
+    <section class="intro" aria-labelledby="inbox-title">
+      <h1 id="inbox-title">Hộp thư</h1>
+      <p>Tin bạn thêm được xử lý và lưu trên thiết bị này.</p>
+      <div class="action-row">
+        <button id="open-compose" class="primary" type="button">Thêm tin nhắn</button>
+        <button id="open-qr" class="secondary" type="button">Kiểm tra QR</button>
+      </div>
+    </section>
+    <section aria-label="Danh sách tin nhắn">
+      <div class="filters" role="group" aria-label="Lọc tin nhắn">
+        <button type="button" data-filter="all" aria-pressed="true">Tất cả</button>
+        <button type="button" data-filter="government" aria-pressed="false">Cơ quan nhà nước</button>
+        <button type="button" data-filter="spam" aria-pressed="false">Nghi spam</button>
+        <button type="button" data-filter="caution" aria-pressed="false">Cần thận trọng</button>
+        <button type="button" data-filter="other" aria-pressed="false">Khác</button>
+      </div>
+      <p id="status" class="status" role="status"></p>
+      <div id="empty" class="empty"><h2>Chưa có tin nhắn</h2><p>Dán một tin từ ứng dụng Tin nhắn để thêm vào hộp thư.</p></div>
+      <ul id="messages" class="messages"></ul>
+    </section>
+  </main>
+
+  <dialog id="compose" aria-labelledby="compose-title">
+    <form id="message-form">
+      <div class="dialog-heading"><h2 id="compose-title">Thêm tin nhắn</h2><button class="quiet" type="button" data-close>Đóng</button></div>
+      <label>Người gửi <input name="sender" type="text" maxlength="80" placeholder="Ví dụ VNeID" autocomplete="off"></label>
+      <label>Ngày nhận <input name="received" type="date"></label>
+      <label>Nội dung <textarea name="body" rows="6" maxlength="12000" placeholder="Dán nội dung tin nhắn" required autocomplete="off"></textarea></label>
+      <button id="paste-message" class="secondary" type="button">Dán từ bộ nhớ tạm</button>
+      <p id="form-status" class="status" role="status"></p>
+      <button class="primary" type="submit">Kiểm tra và lưu</button>
+    </form>
+  </dialog>
+
+  <dialog id="details" aria-labelledby="detail-sender">
+    <div class="dialog-heading"><h2 id="detail-sender"></h2><button class="quiet" type="button" data-close>Đóng</button></div>
+    <p id="detail-meta" class="status"></p>
+    <p id="detail-body" class="detail-body"></p>
+    <section class="detail-links-section" aria-labelledby="detail-links-title">
+      <h3 id="detail-links-title">Đường dẫn trong tin</h3>
+      <p id="detail-links-note" class="status"></p>
+      <ul id="detail-links" class="detail-links"></ul>
+    </section>
+    <button id="remove-message" class="quiet danger" type="button">Xóa khỏi hộp thư</button>
+  </dialog>
+
+  <dialog id="install" aria-labelledby="install-title">
+    <div class="dialog-heading"><h2 id="install-title">Cài lên iPhone</h2><button class="quiet" type="button" data-close>Đóng</button></div>
+    <ol class="instructions">
+      <li>Mở địa chỉ của SMS Guard trong Safari.</li>
+      <li>Chạm <strong>Chia sẻ</strong> rồi chọn <strong>Thêm vào Màn hình chính</strong>.</li>
+      <li>Bật <strong>Mở dưới dạng ứng dụng web</strong> nếu Safari hiển thị mục này, rồi chạm <strong>Thêm</strong>.</li>
+    </ol>
+  </dialog>
+  <button id="logout" class="quiet logout" type="button" hidden>Đăng xuất</button>
+
+  <dialog id="qr-dialog" aria-labelledby="qr-title">
+    <div class="dialog-heading"><h2 id="qr-title">Quét mã QR</h2><button class="quiet" type="button" data-close>Đóng</button></div>
+    <p class="status">Đưa mã QR vào khung để kiểm tra. Bạn có thể dùng camera hoặc chọn ảnh.</p>
+    <div class="qr-frame"><span class="camera-mark">⌾</span><span>Khung quét QR</span></div>
+    <div class="action-row">
+      <button id="open-camera" class="primary" type="button">Cấp quyền & mở camera</button>
+      <button id="open-photo" class="secondary" type="button">Thêm từ ảnh</button>
+    </div>
+    <p id="qr-status" class="status" role="status"></p>
+  </dialog>
+</body>
+</html>

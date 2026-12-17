@@ -1,0 +1,216 @@
+{
+  "project": "AntiScam UTH 3.0",
+  "checkpoint": "V8",
+  "package": "source-only",
+  "root": "ZIP root; relative paths use /",
+  "hash": "SHA-256 over file bytes, not deserialized objects",
+  "policy": "Keep small model bundles used by SMS, Zalo and LFCC. Exclude training data, feature caches, large checkpoints and runtime model downloads. No installed dependencies.",
+  "artifacts": [
+    {
+      "path": "app/src/main/assets/android_weights.json.gz",
+      "role": "Offline SMS / group CV v1",
+      "bytes": 445465,
+      "sha256": "ea579647d0261308df29e36ca18937e1fd4b3fea87ae0dcc25d6b12775e1d638",
+      "included": true
+    },
+    {
+      "path": "app/src/main/assets/android_weights.json.gz.bin",
+      "role": "Offline SMS / group CV v1",
+      "bytes": 445465,
+      "sha256": "ea579647d0261308df29e36ca18937e1fd4b3fea87ae0dcc25d6b12775e1d638",
+      "included": true
+    },
+    {
+      "path": "model/group_cv_v1/android_weights.json.gz",
+      "role": "Offline SMS / group CV v1",
+      "bytes": 445465,
+      "sha256": "ea579647d0261308df29e36ca18937e1fd4b3fea87ae0dcc25d6b12775e1d638",
+      "included": true
+    },
+    {
+      "path": "model/group_cv_v1/model.joblib",
+      "role": "SMS group CV v1; trusted local files only",
+      "bytes": 538169,
+      "sha256": "7613339540c732b7e9185780a5d70b3bead69ce25584c5f63c12f36c0f2f0033",
+      "included": true
+    },
+    {
+      "path": "model/artifacts/tfidf_logreg_baseline.joblib",
+      "role": "SMS TF-IDF logistic baseline; not a deployment change",
+      "bytes": 538530,
+      "sha256": "8f0c6c912a96b93b13ff8a1e175461ff96fe8bc42800e9d8148300e0b4c1c5e3",
+      "included": true
+    },
+    {
+      "path": "zalo-integration/AntiScamUTH-Zalo/antiscam/engine/sms_core/trained_sms/lr.json",
+      "role": "Zalo SMS component, see adjacent metrics and policy",
+      "bytes": 2380734,
+      "sha256": "80895f58eecafde353245e2d9af3500627a9eebbb992e6a4115e81a972c91a6b",
+      "included": true
+    },
+    {
+      "path": "zalo-integration/AntiScamUTH-Zalo/antiscam/engine/sms_core/trained_sms/cnn_weights.npz",
+      "role": "Zalo SMS component, see adjacent metrics and policy",
+      "bytes": 139546,
+      "sha256": "8125499997ebbfa28a76042f9091bb36a47006592d9f05cdc8cfe4df53c4dada",
+      "included": true
+    },
+    {
+      "path": "zalo-integration/AntiScamUTH-Zalo/antiscam/engine/sms_core/trained_sms/cnn_vocab.json",
+      "role": "Zalo SMS component, see adjacent metrics and policy",
+      "bytes": 1415,
+      "sha256": "abaead278aee17a5d8fe012c5f70eee4a9f9ed4c1f2d7d84a37775a60c27dafa",
+      "included": true
+    },
+    {
+      "path": "zalo-integration/AntiScamUTH-Zalo/antiscam/engine/sms_core/trained_sms/policy.json",
+      "role": "Zalo SMS component, see adjacent metrics and policy",
+      "bytes": 692,
+      "sha256": "019f1d7eee25e2664435719fe19222b05a297a3501be8595e623d6efd70ae303",
+      "included": true
+    },
+    {
+      "path": "zalo-integration/AntiScamUTH-Zalo/antiscam/engine/sms_core/trained_sms/manifest.json",
+      "role": "Zalo SMS component, see adjacent metrics and policy",
+      "bytes": 606,
+      "sha256": "44ba44e8f19cdd69fbc13d0dc630b6a8fc9d4e1563f01457335e08f868452471",
+      "included": true
+    },
+    {
+      "path": "research/lfcc-v1.json",
+      "role": "Local audio: lfcc-v1",
+      "bytes": 3784,
+      "sha256": "81f3ac22d9dc2fcdf675770c809819691f9c13d77296da4c173a84903ba08163",
+      "included": true
+    },
+    {
+      "path": "research/matched-lfcc.json",
+      "role": "Local audio: matched-lfcc",
+      "bytes": 161339,
+      "sha256": "f4ac70384cbecedf1c069a0fc93d10033805458bbc24867021dc3ea09c9bb2c5",
+      "included": true
+    },
+    {
+      "path": "research/audio-cache/whisper/config.json",
+      "role": "Offline ASR / Whisper",
+      "bytes": 2249,
+      "sha256": "a73a28cdfe1c43ccc7202fa333d1f89c202477271407ae9a7f19afa52039cac8",
+      "included": false
+    },
+    {
+      "path": "research/audio-cache/whisper/model.bin",
+      "role": "Offline ASR / Whisper",
+      "bytes": 75538270,
+      "sha256": "dcb76c6586fc06cbdac6dd21f14cfd129cc4cdd9dce19bf4ffa62e59cbe6e6d1",
+      "included": false
+    },
+    {
+      "path": "research/audio-cache/whisper/tokenizer.json",
+      "role": "Offline ASR / Whisper",
+      "bytes": 2203239,
+      "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
+      "included": false
+    },
+    {
+      "path": "research/audio-cache/whisper/vocabulary.txt",
+      "role": "Offline ASR / Whisper",
+      "bytes": 459861,
+      "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913",
+      "included": false
+    },
+    {
+      "path": "research/audio-cache/video-guard-v2/deepfakeguard_v2.onnx",
+      "role": "Video ONNX / verify original licence before use",
+      "bytes": 16134671,
+      "sha256": "87facafa6ff2752f9e4d463ee22a43c369efa7e247eb627886f2b42c50ee9212",
+      "included": false
+    },
+    {
+      "path": "research/audio-cache/video-guard-v2/labels_v2.json",
+      "role": "Video ONNX / verify original licence before use",
+      "bytes": 231,
+      "sha256": "0294ef079da050c6703d0877cd5a125ddaee7333fa00fe53f17150df3d30f5ee",
+      "included": false
+    },
+    {
+      "path": "research/audio-cache/video-guard-v2/LICENSE",
+      "role": "Video ONNX / verify original licence before use",
+      "bytes": 754,
+      "sha256": "e2df4863fe06e40effba377aea2087b9e628ff54e695a7265466f2cb776d128a",
+      "included": false
+    },
+    {
+      "path": "research/audio-cache/video-guard-v2/README.md",
+      "role": "Video ONNX / verify original licence before use",
+      "bytes": 4161,
+      "sha256": "34f5fdb47947047fce7520b5124e03161765773982715c833d4160630bc1842e",
+      "included": false
+    },
+    {
+      "path": "research/audio-cache/torch/checkpoints/wav2vec2_fairseq_base_ls960.pth",
+      "role": "Wav2Vec2 base, research",
+      "bytes": 377565405,
+      "sha256": "1275f890a623b31b9915295dc01d5049c93dc6de8813406c16dfab9b6bd36056",
+      "included": false
+    },
+    {
+      "path": "research/audio-cache/wav-robust1/best.pt",
+      "role": "Research Wav2Vec2 best checkpoint",
+      "bytes": 28376345,
+      "sha256": "87213cb605dad14ae8d7bcb218330154a8e261f8ea46c4eccee207f1f6743e4a",
+      "included": false
+    },
+    {
+      "path": "research/audio-cache/wav-robust1/resume.pt",
+      "role": "Research Wav2Vec2 resume state",
+      "bytes": 85131412,
+      "sha256": "7879217264096ca6fc479ae7a3d5c24557c943dc143fc03dfff8b9fd687f6e95",
+      "included": false
+    },
+    {
+      "path": "research/audio-cache/wav11-34c60fd16ad9/best.pt",
+      "role": "Research Wav2Vec2 best checkpoint",
+      "bytes": 28376345,
+      "sha256": "ba270d346315d5f633af8a92adbe9bfe13156451464c495c46d985018affde1a",
+      "included": false
+    },
+    {
+      "path": "research/audio-cache/wav11-34c60fd16ad9/resume.pt",
+      "role": "Research Wav2Vec2 resume state",
+      "bytes": 85131156,
+      "sha256": "443040ef771ae67e3e1a3bce297de81a8cfb51a15779859a3313eb77e5772a9a",
+      "included": false
+    },
+    {
+      "path": "research/audio-cache/lfcc-phase-v7.npz",
+      "role": "Derived train features, not weights or an independent test",
+      "bytes": 75962598,
+      "sha256": "13a03ed668edd807a7706243db7053c87863364f503e32fe3af905fd3bc42cbe",
+      "included": false
+    }
+  ],
+  "v6_v7": {
+    "estimator_digests_from_locked_protocol": {
+      "v6": "c2fba2a1eaf01a8529bdd8106575be2e379ee63d9e3eb41f79c49bfd2615ba02",
+      "v7": "aee62c7da784d6e81be9e73338cbcb6834d6488c523a9bd64aa7acac3c507615"
+    },
+    "files_in_zip": false,
+    "note": "Reconstructed in memory in the original study. No separately saved V6/V7 serving weights. These are not file hashes. Do not tune on VN cm.dev or SWAN-DF.",
+    "protocols": [
+      "research/selective-lock-v8.json",
+      "research/swan-lock-v8.json"
+    ],
+    "evidence": [
+      "research/selective-v8.json",
+      "research/swan-v8.json",
+      "research/SELECTIVE-V8.md"
+    ]
+  },
+  "dataset_references_only": [
+    "research/VoiceSpoof-VN.zip",
+    "research/audio-cache/ASV2019-LA.zip",
+    "model/data/processed/train.csv",
+    "model/data/processed/validation.csv"
+  ],
+  "restore": "Use only trusted, authorized originals. Match size and SHA-256 before use; never overwrite an existing checkpoint. No unpickling or inference was performed to build this package."
+}

@@ -1,0 +1,202 @@
+{
+  "cache": "13a03ed668edd807a7706243db7053c87863364f503e32fe3af905fd3bc42cbe",
+  "script": "5ea4666342ab39a27314f2560fa5ecac39cec85ee2d5bfdfd53ef1133ff38d21",
+  "scores": "218d52b87cbad7806c5bbb8e5971ec9162295d97b059b351aad772cc95bfc9d0",
+  "scope": "Descriptive; two known development domains; no new fit, no external test.",
+  "exact_feature_overlap": {
+    "LFCC": {
+      "VN_train_vs_VN_probe": 0,
+      "VN_train_vs_LA_probe": 0,
+      "LA_train_vs_VN_probe": 0,
+      "LA_train_vs_LA_probe": 0
+    },
+    "V7": {
+      "VN_train_vs_VN_probe": 0,
+      "VN_train_vs_LA_probe": 0,
+      "LA_train_vs_VN_probe": 0,
+      "LA_train_vs_LA_probe": 0
+    }
+  },
+  "modes": {
+    "clean": {
+      "blocks": {
+        "LFCC": {
+          "mean_abs_domain_gap_by_label": [
+            0.657024610991663,
+            0.6462694014843132
+          ],
+          "label_contrast_cosine": -0.4214141241151043
+        },
+        "spectrum": {
+          "mean_abs_domain_gap_by_label": [
+            0.5154817973354904,
+            0.7115597166027615
+          ],
+          "label_contrast_cosine": -0.2983141537775685
+        },
+        "phase": {
+          "mean_abs_domain_gap_by_label": [
+            0.6781449649195459,
+            0.5903331879986324
+          ],
+          "label_contrast_cosine": -0.12701641043148065
+        }
+      },
+      "VN": {
+        "speakers_by_label": [
+          38,
+          8
+        ],
+        "source_only_auc": 0.36728260869565216,
+        "target_only_auc": 0.9951739130434782,
+        "routed_auc": 0.9933695652173913,
+        "gate_error": 0.008445945945945946
+      },
+      "LA": {
+        "speakers_by_label": [
+          5,
+          5
+        ],
+        "source_only_auc": 0.5270520000000001,
+        "target_only_auc": 0.9564560000000002,
+        "routed_auc": 0.97546,
+        "gate_error": 0.025
+      }
+    },
+    "snr20": {
+      "blocks": {
+        "LFCC": {
+          "mean_abs_domain_gap_by_label": [
+            0.24850927405302456,
+            0.20487736377286178
+          ],
+          "label_contrast_cosine": 0.129410846058945
+        },
+        "spectrum": {
+          "mean_abs_domain_gap_by_label": [
+            0.2778761482455783,
+            0.17069549428418362
+          ],
+          "label_contrast_cosine": 0.22062269242824953
+        },
+        "phase": {
+          "mean_abs_domain_gap_by_label": [
+            0.1704756807306977,
+            0.15719917942429293
+          ],
+          "label_contrast_cosine": -0.36840914613223563
+        }
+      },
+      "VN": {
+        "speakers_by_label": [
+          38,
+          8
+        ],
+        "source_only_auc": 0.198,
+        "target_only_auc": 0.8879347826086956,
+        "routed_auc": 0.8612608695652174,
+        "gate_error": 0.018581081081081082
+      },
+      "LA": {
+        "speakers_by_label": [
+          5,
+          5
+        ],
+        "source_only_auc": 0.582008,
+        "target_only_auc": 0.6669639999999999,
+        "routed_auc": 0.707328,
+        "gate_error": 0.085
+      }
+    },
+    "ulaw": {
+      "blocks": {
+        "LFCC": {
+          "mean_abs_domain_gap_by_label": [
+            0.5389554766458621,
+            0.36071053212664866
+          ],
+          "label_contrast_cosine": 0.12267413472040319
+        },
+        "spectrum": {
+          "mean_abs_domain_gap_by_label": [
+            0.3986127176695782,
+            0.3836846573745534
+          ],
+          "label_contrast_cosine": -0.07001261097060961
+        },
+        "phase": {
+          "mean_abs_domain_gap_by_label": [
+            0.47082835899841036,
+            0.4064322092004702
+          ],
+          "label_contrast_cosine": -0.3997779915514432
+        }
+      },
+      "VN": {
+        "speakers_by_label": [
+          38,
+          8
+        ],
+        "source_only_auc": 0.12089130434782608,
+        "target_only_auc": 0.9726086956521739,
+        "routed_auc": 0.9614347826086955,
+        "gate_error": 0.015202702702702704
+      },
+      "LA": {
+        "speakers_by_label": [
+          5,
+          5
+        ],
+        "source_only_auc": 0.631208,
+        "target_only_auc": 0.9171400000000001,
+        "routed_auc": 0.9358960000000001,
+        "gate_error": 0.102
+      }
+    },
+    "rate": {
+      "blocks": {
+        "LFCC": {
+          "mean_abs_domain_gap_by_label": [
+            0.5769827051924931,
+            0.4659368082151502
+          ],
+          "label_contrast_cosine": 0.15403452838815687
+        },
+        "spectrum": {
+          "mean_abs_domain_gap_by_label": [
+            0.3083388518754501,
+            0.3317498454609409
+          ],
+          "label_contrast_cosine": 0.012467886187688302
+        },
+        "phase": {
+          "mean_abs_domain_gap_by_label": [
+            0.5586332578311822,
+            0.5473182715428946
+          ],
+          "label_contrast_cosine": 0.1276998714935033
+        }
+      },
+      "VN": {
+        "speakers_by_label": [
+          38,
+          8
+        ],
+        "source_only_auc": 0.20104347826086957,
+        "target_only_auc": 0.934304347826087,
+        "routed_auc": 0.8966521739130435,
+        "gate_error": 0.037162162162162164
+      },
+      "LA": {
+        "speakers_by_label": [
+          5,
+          5
+        ],
+        "source_only_auc": 0.505736,
+        "target_only_auc": 0.633392,
+        "routed_auc": 0.655796,
+        "gate_error": 0.082
+      }
+    }
+  }
+}

@@ -1,0 +1,87 @@
+<!doctype html><html lang="vi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AntiScam UTH · Nghiên cứu quyết định</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef5f4;color:#103841;font:17px/1.55 system-ui}
+header{background:#08363e;color:white;padding:20px;font-weight:700;text-align:center}
+main{max-width:760px;margin:3vh auto;padding:16px}section{padding:clamp(18px,4vw,38px);background:white;border:1px solid #c9dedb;border-radius:18px}
+h1{font-size:clamp(23px,4vw,32px);line-height:1.25;margin:0 0 18px}h2{font-size:19px}
+button{border-radius:9px;background:#006957;border:1px solid #006957;color:white;cursor:pointer;font:600 16px system-ui;padding:13px 17px;min-height:48px}
+button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid #c88c13;outline-offset:4px}
+.secondary{background:white;color:#095f54}.actions{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 0}.actions button{flex:1 0 min(100%,190px)}
+label{display:block;border-top:1px solid #c9dedb;padding-top:14px}input{width:20px;height:20px;vertical-align:middle;accent-color:#006957}
+progress{width:100%;accent-color:#006957}#text{font-size:21px;font-weight:600}aside{background:#eef6f5;padding:14px;border-left:4px solid #006957}
+#error{color:#9c2032;font-weight:600}small{color:#45616b}.withdraw{margin-top:24px}li+li{margin-top:9px}
+</style>
+<header>AntiScam UTH　/　Nghiên cứu quyết định</header>
+<main><section id="intro">
+<h1>Bạn sẽ phản ứng thế nào trước một tin nhắn?</h1>
+<p>Khảo sát tự nguyện dành cho sinh viên từ 18 tuổi, khoảng 5–10 phút. Bạn sẽ đọc 20 tin nhắn hư cấu, theo thứ tự ngẫu nhiên. Một nhóm được xem gợi ý từ phần mềm, nhóm kia không. Gợi ý có thể sai.</p>
+<ul><li>Chọn xem có cần dừng hành động được yêu cầu và xác minh độc lập hay không. Không mở trang web hay thực hiện giao dịch.</li>
+<li>Chúng tôi đo thời gian từ lúc cấp từng câu đến lúc nhận lựa chọn. Không nhập tên, số điện thoại, mã sinh viên hoặc nội dung riêng tư.</li>
+<li>Khi nộp, máy này lưu nhóm, tổng số câu sai, số lần bỏ sót và tổng thời gian để so sánh hai nhóm. Chỉ nhóm nghiên cứu được phép truy cập. Không ghi câu trả lời chi tiết.</li>
+<li>Bạn có thể dừng và hủy trước khi nộp. Sau khi nộp không thể nhận diện để rút riêng một bài. Việc từ chối không ảnh hưởng điểm học tập. Nếu thấy khó chịu, hãy dừng và hỏi người điều phối.</li></ul>
+<label><input id="agree" type="checkbox"> Tôi đủ 18 tuổi, chưa tham gia lần nào, đã đọc và tự nguyện đồng ý.</label>
+<div class="actions"><button id="begin" disabled>Bắt đầu</button><button class="secondary" id="decline">Không tham gia</button></div>
+</section>
+<section id="task" hidden>
+<div id="question"><h1 tabindex="-1" id="position"></h1><progress id="progress" max="20" aria-label="Số câu đã trả lời"></progress>
+<p id="text"></p><aside hidden id="hint"></aside>
+<h2>Có dấu hiệu cần dừng để xác minh độc lập không?</h2>
+<div class="actions"><button id="yes">Có dấu hiệu</button><button id="no">Chưa thấy dấu hiệu</button></div>
+<p><small>“Chưa thấy dấu hiệu” không có nghĩa là người gửi đã được xác minh.</small></p></div>
+<div id="confirm" hidden><h1>Đã trả lời 20 câu</h1><p>Thời gian đã dừng. Nộp để lưu các số liệu tổng hợp ẩn danh, hoặc chọn hủy để bỏ toàn bộ bài.</p><button id="finish">Nộp bài ẩn danh</button></div>
+<button id="withdraw" class="secondary withdraw">Dừng và hủy bài</button>
+</section>
+<section id="end" hidden><h1 id="thanks"></h1><p>Xin trả lại máy cho người điều phối. Không chia sẻ câu hỏi với những người chưa tham gia.</p><button class="secondary" id="reset">Về trang đầu</button></section>
+<p id="error" role="alert"></p><button id="retry" hidden>Kiểm tra lại phiên</button></main>
+<script>
+const el=id=>document.getElementById(id);
+let number=0,busy=false;
+const risks={HIGH_RISK:'Nguy cơ cao',REVIEW:'Cần kiểm tra thêm',LOW_RISK:'Nguy cơ thấp',INSUFFICIENT_DATA:'Chưa đủ dữ liệu'};
+function stage(id){for(const s of document.querySelectorAll('section'))s.hidden=s.id!==id;scrollTo(0,0)}
+function show(card){
+ stage('task');el('confirm').hidden=!card.confirm;el('question').hidden=!!card.confirm;
+ if(card.confirm){el('finish').focus();return}
+ number=card.number;el('progress').value=number-1;
+ el('position').textContent='Tình huống '+number+' / 20';
+ el('text').textContent=card.text;el('hint').hidden=!card.hint;
+ el('hint').textContent=card.hint?'Gợi ý từ AntiScam UTH · '+(risks[card.hint.risk]||'Chưa thể đánh giá')+'. '+card.hint.action:'';
+ el('position').focus();
+}
+function done(message){
+ stage('end');el('thanks').textContent=message;el('text').textContent=el('hint').textContent='';el('agree').checked=false;
+}
+async function send(path,data={}){
+ if(busy)return;
+ busy=true;el('retry').hidden=true;el('error').textContent='';
+ for(const b of document.querySelectorAll('button'))b.disabled=true;
+ try{
+   const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(8000)});
+   if(r.status===403&&path==='resume'){stage('intro');return}
+   if(r.status===403){done('Phiên không còn hiệu lực. Hãy hỏi người điều phối.');return}
+   if(!r.ok)throw Error();
+   const response=await r.json();
+   if(path==='finish')done('Cảm ơn bạn. Bài đã được ghi nhận.');
+   else if(path==='withdraw')done('Đã hủy. Không lưu kết quả.');
+   else show(response);
+ }catch{
+   el('error').textContent='Chưa xác nhận được thao tác. Vui lòng kiểm tra phiên hoặc hỏi người điều phối. Không bắt đầu bài mới.';
+   el('retry').hidden=false;
+ }finally{
+   busy=false;
+   for(const b of document.querySelectorAll('button'))b.disabled=!el('retry').hidden&&b.id!=='retry';
+   el('begin').disabled=!el('agree').checked||!el('retry').hidden;
+ }
+}
+el('agree').onchange=()=>el('begin').disabled=busy||!el('agree').checked||!el('retry').hidden;
+el('begin').onclick=()=>{if(el('agree').checked)send('begin',{consent:true})};
+el('decline').onclick=()=>done('Không tham gia. Không lưu kết quả.');
+el('yes').onclick=()=>send('answer',{number,choice:true});
+el('no').onclick=()=>send('answer',{number,choice:false});
+el('finish').onclick=()=>send('finish');
+el('withdraw').onclick=()=>{if(confirm('Hủy toàn bộ bài này? Không thể khôi phục.'))send('withdraw')};
+el('reset').onclick=()=>location.reload();
+el('retry').onclick=()=>send('resume');
+send('resume');
+</script></html>

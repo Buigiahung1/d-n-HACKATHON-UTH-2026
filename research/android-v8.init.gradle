@@ -1,0 +1,4 @@
+// Keep prior build outputs intact. Use only with --init-script from this workspace.
+beforeProject { p ->
+    p.layout.buildDirectory.set(new File(p.rootDir, ".gradle-local/v8-output/" + p.name))
+}

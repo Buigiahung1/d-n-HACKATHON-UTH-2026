@@ -1,0 +1,1 @@
+Ngày 1–5: baseline → phát triển → khóa P0 → test → đóng gói. Hưng: xác minh license và speaker split trước audio; Tân: QR/OCR offline và gọi số tin cậy; Hào: SOC/Vault chỉ dùng sự kiện thật; Kim: xác thực API, webhook, dedup và cách ly history.

@@ -1,0 +1,18 @@
+{
+    "python.defaultInterpreterPath": "E:\\AntiScamUTH\\.venv\\Scripts\\python.exe",
+    "terminal.integrated.env.windows":  {
+                                            "TEMP":  "E:\\AntiScamUTH-migration\\temp",
+                                            "TMP":  "E:\\AntiScamUTH-migration\\temp",
+                                            "GOCACHE":  "E:\\AntiScamUTH-migration\\go-cache",
+                                            "CUDA_CACHE_PATH":  "E:\\AntiScamUTH-migration\\cuda",
+                                            "PIP_CACHE_DIR":  "E:\\AntiScamUTH-migration\\pip",
+                                            "GOPATH":  "E:\\AntiScamUTH\\research\\audio-cache\\gopath",
+                                            "GOROOT":  "E:\\AntiScamUTH\\research\\audio-cache\\go",
+                                            "UV_CACHE_DIR":  "E:\\AntiScamUTH-migration\\uv",
+                                            "MPLCONFIGDIR":  "E:\\AntiScamUTH\\research\\audio-cache\\mpl",
+                                            "TORCH_HOME":  "E:\\AntiScamUTH\\research\\audio-cache\\torch",
+                                            "HF_HOME":  "E:\\AntiScamUTH-migration\\hf",
+                                            "GRADLE_USER_HOME":  "E:\\AntiScamUTH\\.gradle-local"
+                                        },
+                                        "python-envs.defaultEnvManager": "ms-python.python:venv"
+}

@@ -1,0 +1,13 @@
+{
+  "script": "ce53486b6871d282f124f1b161f8f30fe8173519a47fbc52a089700e9f69eeb9",
+  "sklearn": "1.5.1",
+  "model_sha": {
+    "lr": "0b5437f419f0f9d0e3e9b853c4ab1c2ce6e0c1f9d3b3e7d0010f91b390d08676",
+    "hist": "1050ee9630c934e101220228a2057da64192dfdde16a1438b5c423fbb0ac9bef"
+  },
+  "feature_code": "21f91d7e6ecef1c0bdef40e77654a79d59490a3f54cc0afdb719647be138b09e",
+  "train_sha": "c545669a8894e331a0a52607868c1c98610e4e933cfe14a192ee36fb6e94755c",
+  "n_train": 20042,
+  "threshold": 0.5,
+  "design": "VN train clean+extra; VN dev diagnostic; ASV LA eval zero shot, seed42 shuffled cap20/speaker/class, exclude exact PCM and prior dev speakers. Spoof positive. EER descriptive only."
+}

@@ -1,0 +1,226 @@
+[
+    {
+        "path":  ".env.example",
+        "sha256":  "0E5037C4005BCCC055AEA4FCBAFABEFA0E0455BC2153FCA035433742C2D80456"
+    },
+    {
+        "path":  ".gitignore",
+        "sha256":  "DC47895743E244DB0EFE5E103E9831EA32ADEC9AAE992AD8623EAF1DEC56FCB1"
+    },
+    {
+        "path":  "AGENTS.md",
+        "sha256":  "3C2FF48D8F5976A809BCFA44BAF2AA60B1CE341B95DC16F7DAFDF5AA82A89611"
+    },
+    {
+        "path":  "api/__init__.py",
+        "sha256":  "DA8306F018802405C7A49256231D6881858C7EF2743760A18C91534F5B80A1E6"
+    },
+    {
+        "path":  "api/combined_server.py",
+        "sha256":  "38B601DC43406385E8F2447D874D19B23DE2B733FEB36D116C778458056AE1D5"
+    },
+    {
+        "path":  "api/demo_v2.py",
+        "sha256":  "7AB531213295B1533D46E461D46E967F26950CBA078541B350A83AF31031A194"
+    },
+    {
+        "path":  "api/evaluate_v2.py",
+        "sha256":  "3E85D5C681684872ECC21232537786094A12E4AF52E2ACF16FD9CC534E8B8CB7"
+    },
+    {
+        "path":  "api/evaluate_voice.py",
+        "sha256":  "70F9C5E832D70889B09BA5FFA76E4775E86B4F5D0697B3FABDCA87DF9E4E4E53"
+    },
+    {
+        "path":  "api/media.py",
+        "sha256":  "C7EC833732B1F2F9FF48C26B81E56E83D311305FDE62192B8343B4AC6BE9C5B6"
+    },
+    {
+        "path":  "api/secure.py",
+        "sha256":  "7CFB32DBBA0A0A559DA954B189DE7A1919D0D468BD74B3672002C618F80D817A"
+    },
+    {
+        "path":  "api/server.py",
+        "sha256":  "74D53130FBA6E00F0AFEAB8F9406BA2CF4A0D573A7F3AD70FFA7B7F011784DB7"
+    },
+    {
+        "path":  "api/soc.html",
+        "sha256":  "8157CFB0B594FDCA1A9F5BD69EF8D14132B6E45797EC91F97A9E6F7F3DBDC3E8"
+    },
+    {
+        "path":  "api/study.py",
+        "sha256":  "D99F9512698822136646BACD881719668A9A4D7B5E00315B181DB0E1C2887E95"
+    },
+    {
+        "path":  "api/test_channels.py",
+        "sha256":  "83CF53D3FD81F2887674F4220AF89410A51FA4B88B947D6EE50635526ECC26B5"
+    },
+    {
+        "path":  "api/test_context.py",
+        "sha256":  "51C0AEF4565FC4ECD2FF4476BA1778A529B757CA0D605E751FC58183DDB79DEE"
+    },
+    {
+        "path":  "api/test_http.py",
+        "sha256":  "674408F205E51EDE0CE675181E3EFE08E8AA04F031CF3182A6A66468851DF7D9"
+    },
+    {
+        "path":  "api/test_secure.py",
+        "sha256":  "44F861376BD6561CD3B9A0BEA1226E2DF2EE1F0AA0FB39151E04AC6ABF890EEF"
+    },
+    {
+        "path":  "api/test_v2.py",
+        "sha256":  "C64BFFBBFB12720B08CEEE29DC8D5A64E734DE0D0A62510C49494EEC2BFCB0B5"
+    },
+    {
+        "path":  "api/test_voice.py",
+        "sha256":  "F75C08CFA2057521ECCF92BBE59AAE0EBB52A40E6ABBCAE84CAE55B99FF8690E"
+    },
+    {
+        "path":  "api/train_voice.py",
+        "sha256":  "A3832617901AB13A5C1B2EF6FC99180AE27F19B99CF4B7F07AC9DA6423D64FE2"
+    },
+    {
+        "path":  "api/train_wav.py",
+        "sha256":  "08CA936D19CF823BF41A130D7A8CDA0B771981D1CD7866DAACBC29272EC40B80"
+    },
+    {
+        "path":  "api/vault.py",
+        "sha256":  "E3371E9F2D2DEDEACB275BE35404B82AEBEC75DE56393455D798F48E4D111C3A"
+    },
+    {
+        "path":  "api/voice.py",
+        "sha256":  "18657B10E8C0B02AF2E267A126F4360526FB2156B3E21907C1835F37368BFB26"
+    },
+    {
+        "path":  "api/zalo_v2.py",
+        "sha256":  "D5EB76A25AFAC4E9E48D1674890034E9C036CD95EF25EEF4D2D3AFF719931F9D"
+    },
+    {
+        "path":  "API_CONTRACT.md",
+        "sha256":  "CA7F32631553FF91CBA455F6D7BEE6FFF76166BC02249EB72CBA651BFA4AE968"
+    },
+    {
+        "path":  "app/build.gradle.kts",
+        "sha256":  "E615050AD06FE8C495269593A70D5053E16040680D220A3F8B730DEF2822A448"
+    },
+    {
+        "path":  "app/src/main/java/com/uth/smsguard/QrReader.kt",
+        "sha256":  "695A8949C4904F22E1875744DF483FA7365943F604AD5B0551E2AD0EDDA36F14"
+    },
+    {
+        "path":  "app/src/main/java/com/uth/smsguard/UthApp.kt",
+        "sha256":  "EDE36BCC8A4931D219A26B2ED198678395C1B5C6CDD72B584077FF4A547223B4"
+    },
+    {
+        "path":  "ARCHITECTURE.md",
+        "sha256":  "1FA18577F85004CA2DEB4B0B868A2B717F8C9B71D22BE11CFC1856667B34AF78"
+    },
+    {
+        "path":  "DATASET_REPORT.md",
+        "sha256":  "9B5C6CBA8AD0BB2375ACB706B11CEEB2EA4278FA4A40E2A4BB8EEB17B15BFF1D"
+    },
+    {
+        "path":  "DEMO_GUIDE.md",
+        "sha256":  "3A5F929D9970DFD8DC42961E51E89210B9E4E0127F9EBC2547B8B4B84CF5683C"
+    },
+    {
+        "path":  "EXPERIMENT_REPORT.md",
+        "sha256":  "581B986335BA5F9E7D73E052B28DF2AAFFB85220832F48B6E9EAC3BD7D318A63"
+    },
+    {
+        "path":  "JUDGE_QA.md",
+        "sha256":  "AF7D1E1BCD3F98C900DA9C64BD0228A9BEB49793B0070E6BA98E981A51093C29"
+    },
+    {
+        "path":  "LIMITATIONS.md",
+        "sha256":  "76304315AEC90281005D287A62591A48D9412E52590CEF4BC3F3C975D8880A41"
+    },
+    {
+        "path":  "model/group_cv_v1/android_weights.json.gz",
+        "sha256":  "EA579647D0261308DF29E36CA18937E1FD4B3FEA87AE0DCC25D6B12775E1D638"
+    },
+    {
+        "path":  "MODEL_CARD.md",
+        "sha256":  "238E4CC66A959BD001AD164B454A2EF662439FAE23ED80849FFFA8FC9D7CBCFF"
+    },
+    {
+        "path":  "NEXT_TASK.md",
+        "sha256":  "EA43073374B1F175440BD060518CF57FF5ED720398278A222D3B391B7FB683B0"
+    },
+    {
+        "path":  "PROGRESS.md",
+        "sha256":  "401DBC5CDFDDA181528C1D7AB90E8D1AABE76B99E16C43EAAB01089D5B64A1E3"
+    },
+    {
+        "path":  "README.md",
+        "sha256":  "A2F5661EBF21DF2DB6F7C125A0DCBC6142A54EE8F4EEC6244734C0940989CBE5"
+    },
+    {
+        "path":  "research/.gitignore",
+        "sha256":  "DD6E4896319DAC0177CEE270014EE85CB07268899E2117E0E4FC9946AEACF422"
+    },
+    {
+        "path":  "research/checkpoints.md",
+        "sha256":  "1E48CCADB4545EE719624914670756FC7BA026B122A6177EA9944C21E3B4BC52"
+    },
+    {
+        "path":  "research/download-vn.ps1",
+        "sha256":  "DFB21CE77F47DAC7A450B52363870618C309D408EA6CA86F394F0C7E3BD191A7"
+    },
+    {
+        "path":  "research/lfcc-v1.json",
+        "sha256":  "81F3AC22D9DC2FCDF675770C809819691F9C13D77296DA4C173A84903BA08163"
+    },
+    {
+        "path":  "research/OPERATIONS.md",
+        "sha256":  "1ECDA437C6EAB9999957488D5D9105ABCEDA0556ED0128E1CC15B997DAB391B2"
+    },
+    {
+        "path":  "research/PHASES.md",
+        "sha256":  "2C14C64804B70FC1327ADC4C54E714D45705DCD1FBEC763988BA8CE2C0C8BFDE"
+    },
+    {
+        "path":  "research/requirements-win311.lock",
+        "sha256":  "F389F21265BA1A9485617D077CB0E821BB75041C21C0AF9F0998ED495A95002E"
+    },
+    {
+        "path":  "research/setup-v2.ps1",
+        "sha256":  "489E902D29F37E9BB096BFC25B368B0141DDD1C03EA28606B798253A4DEDCACE"
+    },
+    {
+        "path":  "research/sms-study.json",
+        "sha256":  "6DB84569205D3893F5FCF19B18F84D73C26470B322DE53E221D0496C6ED2C0B8"
+    },
+    {
+        "path":  "research/start-local.ps1",
+        "sha256":  "C39BF51C57922D2512C87BB9A03E72DDBF492B3992DA050E46AF26625D1B2B0C"
+    },
+    {
+        "path":  "research/voice-comparison.json",
+        "sha256":  "1B72351479C446CC922F50150492A4251251664A69213C34CF38F657F68D31DC"
+    },
+    {
+        "path":  "research/voice-study.json",
+        "sha256":  "40A3752F5FF1E7D59D2E9E290D5FE608C4A08F884ACE2820630BA920B90AAD83"
+    },
+    {
+        "path":  "research/wav-study.json",
+        "sha256":  "B2838EB01C102FA975D46EAF8F11A1F2B1678D6451DA8A300E0A8C8B0CC9EB38"
+    },
+    {
+        "path":  "SECURITY_AUDIT.md",
+        "sha256":  "2ECA98382B0774B3DE642159D3A598B3557588EC2932801EFE7D77AC7B057AAE"
+    },
+    {
+        "path":  "TEAM_TASKS.md",
+        "sha256":  "58228C139491D60B9A977D1952CBC3C396C3A9EDE2A46BBE973C41546BCA0F1E"
+    },
+    {
+        "path":  "TEST_REPORT.md",
+        "sha256":  "05296D0B86DB3E511BFC9506B617326C69B501EC64F111E6AAF79BF3B791F8DF"
+    },
+    {
+        "path":  "THREAT_MODEL.md",
+        "sha256":  "AAC7B14416A6CD2CDEEDAF48967C94A58D83D070A5AA0E081CE8B3959595FB97"
+    }
+]

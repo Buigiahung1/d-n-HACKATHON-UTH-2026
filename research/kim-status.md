@@ -1,0 +1,24 @@
+## 17/12 · V8 · DONE thử nghiệm cục bộ, BLOCKED DPAPI và Zalo thật
+[Đồ thị](../api/intelligence.py) chỉ tổng hợp bản ghi hợp lệ theo vai. [Công cụ chấm](blind_workbooks.py) khóa dự đoán và 400 nhãn độc lập trước phân xử. [Thử tải](webhook-followup.md) hai worker, 300 yêu cầu, 0 lỗi, P95 70,18 → 53,40 ms với khóa fixture; chưa đổi production. [Video](swan-v8.json) chỉ phát hiện 2/12 giả; không có AUC do từ chối toàn bộ lớp thật. [Gói Core](../release/UTH-3.0-v8/README.md) đã thử độc lập.
+
+## 17/12 · DONE tích hợp cục bộ · FAILED độ trễ ổn định
+29/29 package Go, 11 dùng cache. [Tải lặp](audio-cache/load-v7-repeat.log): hai worker 84,73 / 68,09 / 84,93 ms, 300/300 job. Không đổi WAL FULL. Gộp kiểm soát spam, message và outbox trong một giao dịch cho file local; kiểm trước khi chuẩn bị tệp, đọc lại khi ghi, ghi bù khi lỗi. [Test recovery](audio-cache/load-v7-recovery.log) giữ tệp khi rollback và tránh spool dư. ClamAV 1.5.5 worker cục bộ, YARA, MP4 qua ONNX, vault và transport Zalo cục bộ đã kiểm thử. BLOCKED Zalo live: thiếu cấu hình riêng backend.
+
+# Kim · 16/12/2026
+
+## V4 · 16/12, tiếp tục sau khi có SDK
+
+- DONE đếm đồng thời: [test](../zalo-integration/AntiScamUTH-Zalo/go/internal/store/spam_test.go) 8 lời gọi đồng thời vào cùng DB trước sửa chỉ đếm 1, sau sửa 8. Xếp hàng ghi spam, mở chặn và intake bằng cùng khóa theo DB; không giữ khi đọc file media. Không thay WAL/FULL, hạn mức, số mẫu hay assertion.
+- IN_PROGRESS tải: [benchmark](../zalo-integration/AntiScamUTH-Zalo/go/internal/webhooks/load_local_test.go) 100/100 lưu ở cả hai mức. Khi Android và audio chạy cùng lúc, p95 1/2 worker 122,16/206,25 ms; test ngưỡng FAILED 246,02 ms. Lượt giảm tải nền 72,69/135,42 ms, test ngưỡng PASS 66,65 ms. Độ trễ còn phụ thuộc I/O.
+- DONE local [tích hợp](../api/test_local_flow.py): POST loopback, kiểm consent, QR thật, SMS → ảnh, xử lý trùng, xóa, tách Judge/Vault, LFCC và Matched với đoạn VN dev qua worker. Thay transport bằng fixture, không mở URL. Zalo live BLOCKED chưa có cấu hình backend. /check /clear thu hồi cả consent, kết quả media đến trễ không nối phiên đã đổi. Khi dừng polling, worker hoàn tất các job đã nhận.
+- DONE [test API](../api/test_v3.py): trạng thái gọi lại do người dùng tự báo không hạ mức rủi ro. Lịch sử chỉ owner, kiểm tra HMAC + inventory trước khi trả tối đa 100 thao tác, không trả mã hay nội dung trong lịch sử. Thống kê bộ nhớ tách theo vai trò và kênh. Không phải telemetry production, không có nội dung hay ID trong metrics.
+
+## Nghiệm thu trên E
+- DONE: START_DEMO.bat thật, khóa và mật khẩu thử từ môi trường, UTH_EPHEMERAL_DEMO=1. Trình duyệt Judge/Owner nhận HIGH_RISK từ hai lượt đổi số → chuyển gấp. Judge 0 nút quản lý, không có lưu; Owner 6 nút cho 2 sự cố, được lưu. HTTP kiểm tra lại byte và SHA-256, logout rồi events bị từ chối. Trình duyệt báo ERR_ABORTED ở logout 204; chưa khẳng định mọi lần logout từ UI. Dừng tiến trình thử, dữ liệu giả lập có thể còn trong thư mục tạm khi dừng cưỡng bức.
+- DONE local: 9 test kênh/phiên/blind, gồm sendMessage giả lập 429 rồi thành công và 403 không retry. Zalo live BLOCKED. Đánh giá mù nhận thêm tham số thứ hai là tệp danh sách mã vụ train/dev (mỗi dòng Gxxx); từ chối giao nhau. Không có danh sách sẽ báo exclusion_list_checked=false.
+- FAILED trước sửa: 2 worker đồng thời chỉ lưu 2/100. Đổi transaction SQLite sang IMMEDIATE và gộp đọc chat_blocked với id; không hạ synchronous FULL. DONE kiểm tra lưu sau sửa: 100/100 ở mỗi mức tải. IN_PROGRESS độ trễ: xem [báo cáo](../OVERNIGHT_REPORT.md).
+
+- DONE local: GET /api/v2/health chỉ trả trạng thái API/Zalo. Test HTTP và polling giả lập xác nhận không chạy khi đã có webhook, giới hạn ID, chuyển sự kiện tới callback Vault và dừng sau ba lỗi. 23 API + 6 model đạt; CHECK_MODELS đạt 6 smoke trùng suite. Không có kết quả Zalo thật.
+- IN_PROGRESS: START_DEMO kiểm môi trường/model trước server, polling chỉ khi cấu hình cả ZALO_BOT_TOKEN và ZALO_COMPETITION_IDS. Không chạy thêm START_ZALO_BOT cùng lúc. Nếu muốn offline, bỏ cấu hình bot trong phiên demo. Chưa nghiệm thu khởi động tương tác.
+- DONE benchmark riêng Go -count=1, n=100, p50/95/99 = 54,62/99,43/154,54 ms. P95 <100 ms nhưng không chứng minh chịu tải đồng thời.
+- DONE công cụ [CSV Excel](blind-template.csv) và [script](blind_v3.py): test từ chối trùng ID, thiếu phân xử, kiểm kappa. BLOCKED kết quả thực. Chỉ nhận dữ liệu được đồng thuận; loại tên, số, tài khoản, URL và giọng trước khi đánh giá. Không ghi nội dung vào bảng. Tách toàn bộ vụ việc khỏi train/dev trước khi khóa dự đoán. Gán G001… cho vụ, dùng chung mã nếu cùng vụ. Hai người làm độc lập trên bản riêng không thấy dự đoán, 1 = có dấu hiệu lừa đảo theo giao thức, 0 = không, không suy từ spam. Người thứ ba phân xử chỉ hàng bất đồng. Ghép dự đoán đã khóa sau cùng. Chạy từ root: .venv/Scripts/python.exe -B -m research.blind_v3 path.csv. CI 95% bootstrap theo vụ, không tự chứng minh đồng thuận hay độc lập train/test.

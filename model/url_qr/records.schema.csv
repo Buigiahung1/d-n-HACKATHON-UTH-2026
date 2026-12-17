@@ -1,0 +1,1 @@
+record_id,group_id,sample_type,payload_defanged,label,source,source_record_id,collected_at_utc,first_seen_utc,last_seen_utc,evidence,license,qr_image_id,reviewer_status

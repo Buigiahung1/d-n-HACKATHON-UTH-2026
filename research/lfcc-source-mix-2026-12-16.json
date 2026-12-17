@@ -1,0 +1,13 @@
+{
+  "protocol": "Clean LFCC, fixed LR C=1; inverse sqrt speaker-class weighting; equal class/source mass; LA cm.train only; VN dev AUC, no threshold",
+  "train_n": {
+    "VN": 20042,
+    "LA": 3200
+  },
+  "dev_n": 600,
+  "vn_dev_auc": {
+    "VN": 0.8880999999999999,
+    "LA": 0.4222666666666667,
+    "VN+LA": 0.8422222222222222
+  }
+}

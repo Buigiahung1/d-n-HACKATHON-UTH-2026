@@ -1,0 +1,6 @@
+{
+  "dataset": "ASVspoof 2019 LA (Zenodo 6906306), cm.dev only, language transfer, not Vietnamese",
+  "design": "First up to 40 clips per speaker and class in deterministic seed-42 shuffled order. Reject exact PCM matches and invalid audio. Never fit or retune. No claims of speaker identity without mapping.",
+  "lfcc-v1": ["81f3ac22d9dc2fcdf675770c809819691f9c13d77296da4c173a84903ba08163",0.6869206443982151],
+  "matched-lfcc": ["f4ac70384cbecedf1c069a0fc93d10033805458bbc24867021dc3ea09c9bb2c5",0.5625868515637441]
+}

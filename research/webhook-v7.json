@@ -1,0 +1,96 @@
+{
+  "scope": "Local Go Handle; signed small PNG, 10 contacts, n=100 per run, SQLite WAL FULL. No network, external platform or AI inference.",
+  "measurement": "closed-loop, nearest rank, per-run percentiles; do not pool quantiles",
+  "initial_recovery_check": [
+    {
+      "workers": 1,
+      "p50_ms": 25.684,
+      "p95_ms": 50.3624,
+      "p99_ms": 85.0342,
+      "requests_per_s": 33.77,
+      "errors": 0,
+      "requests": 100,
+      "jobs": 100
+    },
+    {
+      "workers": 2,
+      "p50_ms": 27.1046,
+      "p95_ms": 67.4323,
+      "p99_ms": 129.1834,
+      "requests_per_s": 61.37,
+      "errors": 0,
+      "requests": 100,
+      "jobs": 100
+    }
+  ],
+  "repetitions": [
+    {
+      "workers": 1,
+      "p50_ms": 41.5752,
+      "p95_ms": 68.7636,
+      "p99_ms": 77.008,
+      "requests_per_s": 22.27,
+      "errors": 0,
+      "requests": 100,
+      "jobs": 100
+    },
+    {
+      "workers": 2,
+      "p50_ms": 33.7941,
+      "p95_ms": 84.7275,
+      "p99_ms": 98.6138,
+      "requests_per_s": 50.9,
+      "errors": 0,
+      "requests": 100,
+      "jobs": 100
+    },
+    {
+      "workers": 1,
+      "p50_ms": 37.0945,
+      "p95_ms": 66.9351,
+      "p99_ms": 91.0979,
+      "requests_per_s": 24.8,
+      "errors": 0,
+      "requests": 100,
+      "jobs": 100
+    },
+    {
+      "workers": 2,
+      "p50_ms": 39.6217,
+      "p95_ms": 68.0868,
+      "p99_ms": 148.7105,
+      "requests_per_s": 46.01,
+      "errors": 0,
+      "requests": 100,
+      "jobs": 100
+    },
+    {
+      "workers": 1,
+      "p50_ms": 27.8866,
+      "p95_ms": 53.2345,
+      "p99_ms": 68.2074,
+      "requests_per_s": 32.35,
+      "errors": 0,
+      "requests": 100,
+      "jobs": 100
+    },
+    {
+      "workers": 2,
+      "p50_ms": 29.444,
+      "p95_ms": 84.925,
+      "p99_ms": 92.6722,
+      "requests_per_s": 57.32,
+      "errors": 0,
+      "requests": 100,
+      "jobs": 100
+    }
+  ],
+  "existing_gate": {
+    "p50_ms": 25.5003,
+    "p95_ms": 38.5786,
+    "p99_ms": 67.7272,
+    "max_ms": 95.6523,
+    "n": 100.0
+  },
+  "two_worker_runs_below_80ms": 1
+}

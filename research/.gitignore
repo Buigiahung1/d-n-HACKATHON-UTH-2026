@@ -1,0 +1,6 @@
+VoiceSpoof-VN.zip*
+*.npz
+*.sqlite*
+audio-cache/
+*.wav
+*.dpapi

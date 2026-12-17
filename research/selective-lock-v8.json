@@ -1,0 +1,19 @@
+{
+  "cache": "13a03ed668edd807a7706243db7053c87863364f503e32fe3af905fd3bc42cbe",
+  "script": "334134a6a0668e944f67f18530de5726b6cf5c016233d45cd925ae4051f35e2d",
+  "quality_code": "9594014937189e95cfe587d23c8a5b9f13114b649be23b91dd1765e727bf92a8",
+  "models": {
+    "v6": "c2fba2a1eaf01a8529bdd8106575be2e379ee63d9e3eb41f79c49bfd2615ba02",
+    "v7": "aee62c7da784d6e81be9e73338cbcb6834d6488c523a9bd64aa7acac3c507615"
+  },
+  "design": "All official VN cm.dev speakers in pilot holdout or absent from cm.train; exclude prior IDs, PCM, features. No cm.eval. V7 minus V6. No tuning.",
+  "modes": [
+    "clean",
+    "snr20",
+    "ulaw",
+    "short"
+  ],
+  "threshold": 0.5,
+  "margin": 0.1,
+  "primary": "clean AUC and snr20 AUC; report all remaining comparisons descriptively"
+}

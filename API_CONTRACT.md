@@ -1,0 +1,8 @@
+## 8091 · bổ sung 3.0
+
+POST JSON có xác thực: /api/v2/history (owner, id) trả tối đa 100 bản ghi time và operation cho hồ sơ còn hạn sau khi kiểm tra chuỗi audit. /api/v2/metrics (owner hoặc judge, {}) thống kê tối đa 256 yêu cầu mỗi loại theo vai trò trên tiến trình này: n, errors, p50Ms, p95Ms từ sau bước đọc JSON đến khi bắt đầu trả lời, kể cả lỗi. Không tính mạng, đăng nhập hay bot. Cả sms/image/audio có thể nhận conversationId và callback (unknown mặc định, match, mismatch, unreachable). Gọi lại chỉ là khai báo của người dùng; match không hạ cảnh báo. Phân tích media đến muộn sau khi xóa hoặc đổi lượt không khôi phục ngữ cảnh cũ.
+POST JSON /api/v2/login với account (owner hoặc judge) và password. Dùng nguyên giá trị session trả về làm Authorization, TTL 30 phút. POST /api/v2/logout với {} thu hồi phiên. Bearer cũ vẫn dùng cho dịch vụ. sms hỗ trợ conversationId (1–64 ký tự ASCII chữ, số, gạch dưới/ngang), clear nhận cùng ID. Judge không có quyền retain, resolve, evidence. resolve nhận id và status INVESTIGATING, DISMISSED hoặc RESOLVED. Chỉ SMS giả lập được phép lưu khi owner chủ động bật.
+
+> **Mốc ban đầu** — xem [kết quả cập nhật](research/PHASES.md), [API và vận hành](research/OPERATIONS.md), [kiểm thử](research/checkpoints.md) trước khi sử dụng số liệu hoặc trả lời phản biện.
+
+POST /api/v2/analyze JSON body:string ≤16000, history?:string[] ≤5 ×1000, tổng ≤200000 byte. 200 data={risk,evidence:string[],action:string,isSpam:boolean|null}; JSON lỗi 400, validation 422. HIGH_RISK ưu tiên hành vi, INSUFFICIENT_DATA nếu thiếu dữ liệu/lỗi ML không có luật mạnh, REVIEW nếu cần kiểm tra, LOW_RISK không bảo đảm an toàn. V1 giữ riêng.

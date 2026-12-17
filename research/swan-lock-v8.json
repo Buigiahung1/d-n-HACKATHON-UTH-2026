@@ -1,0 +1,13 @@
+{
+  "index": "2469bd0cc524f2f70252a396d952676917816216dd1e48ae2a050728c206f2ad",
+  "source": "https://swan-df.github.io/",
+  "code": "54bbaab9b12eeb4f6ec921a27f3d4214310bc6a5583926f4c23357ee2fdea844",
+  "video_code": "8e5141c6cd1319a44eca8c5eaa106ae9350890f73ab4fb55e55af6291fa79e64",
+  "models": {
+    "v6": "c2fba2a1eaf01a8529bdd8106575be2e379ee63d9e3eb41f79c49bfd2615ba02",
+    "v7": "aee62c7da784d6e81be9e73338cbcb6834d6488c523a9bd64aa7acac3c507615"
+  },
+  "design": "All 3 ordered pairs: originals x2, four swaps with converted audio. No tuning. Video median over all scored; decision only when consistent. Audio V6 vs V7 on identical first <=4 s, unique PCM; secondary first 320px swap per pair plus both originals. Descriptive only.",
+  "threshold": 0.5,
+  "margin": 0.1
+}

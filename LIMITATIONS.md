@@ -1,0 +1,3 @@
+> **Mốc ban đầu** — xem [kết quả cập nhật](research/PHASES.md), [API và vận hành](research/OPERATIONS.md), [kiểm thử](research/checkpoints.md) trước khi sử dụng số liệu hoặc trả lời phản biện.
+
+Không có bằng chứng hiệu năng scam riêng, external test, calibration, CI, VRAM hoặc audio. Dữ liệu trùng và policy phát triển trên validation hạn chế suy rộng. Chỉ dùng dữ liệu đồng ý, không đưa tin thật vào demo. Chưa xác minh giấy phép VoiceSpoof-VN/VSASV/ASVspoof; chưa tải hoặc train. Hướng đọc: Jung et al. (2022). AASIST. ICASSP. https://arxiv.org/abs/2110.01200 ; Radford et al. (2023). Robust speech recognition via large-scale weak supervision. ICML. https://proceedings.mlr.press/v202/radford23a.html (chưa kiểm tra online).

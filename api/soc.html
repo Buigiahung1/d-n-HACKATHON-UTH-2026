@@ -1,0 +1,528 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AntiScam UTH · Nhật ký sự cố</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f7;color:#12323c;font:16px/1.5 system-ui}
+main,header>div{max-width:1120px;margin:auto;padding:24px}header{background:#08363e;color:white}header>div,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+strong{margin-right:auto}h1{font-size:clamp(26px,4vw,38px);letter-spacing:-1px;margin:16px 0}h2{font-size:19px;margin:0 0 16px}
+section{background:white;border:1px solid #d4e2e3;padding:22px;border-radius:14px;margin-bottom:22px}
+input,button,textarea,select{font:inherit;padding:10px;border:1px solid #a8bfc1;border-radius:7px;max-width:100%}
+button{cursor:pointer;background:#00695e;color:white;border:none;padding:11px 18px;font-weight:600}header button{background:#b5f6dc;color:#073d39}
+textarea{width:100%;resize:vertical}output{display:block;margin-top:12px;font-weight:600}article{display:grid;grid-template-columns:1.3fr 1fr 2fr 1fr;align-items:center;border-top:1px solid #dde7e7;padding:14px 0;gap:12px;font-size:14px;overflow-wrap:anywhere}
+small{color:#45616b}.HIGH_RISK{color:#aa182a}.REVIEW{color:#925000}button:disabled{opacity:.6}label{cursor:pointer}
+@media(max-width:670px){article{grid-template-columns:1fr 1fr}main,header>div,section{padding:14px}}
+#result{white-space:pre-line;overflow-wrap:anywhere}
+:root{--teal:#00695e;--line:#d4e2e3;--muted:#48656c}
+body{background:#f1f6f6;color:#12323c}
+main,header>div{max-width:1220px}
+header>div{padding-block:16px}
+header strong{display:flex;align-items:center;gap:11px;letter-spacing:-.3px;font-size:19px}
+header svg{color:#9de9ce;width:32px;height:36px}
+header em{font:600 12px system-ui;letter-spacing:1px;border-left:1px solid #668787;padding-left:12px;color:#bce6de}
+header input,header select{background:#fff;color:#12323c}
+button,input,select,textarea{font-size:15px;min-height:44px}
+button:not(:disabled):hover{filter:brightness(.92)}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid #c08318;outline-offset:3px}
+summary{cursor:pointer;font-weight:600;color:#145f5e;padding:10px 0}
+details{margin-top:12px;border-top:1px solid var(--line)}
+details p{font-size:15px}
+details small{display:block;margin-bottom:12px}
+section{box-shadow:0 3px 8px #143a4206;min-width:0}
+h1{margin:4px 0 6px;line-height:1.2}
+h2{font-size:21px;letter-spacing:-.4px}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 20px;flex-wrap:wrap}
+.hero p{margin:0;color:var(--muted);font-size:15px}
+#state{font-size:14px;font-weight:600;padding:9px 14px;border-radius:8px;background:#e1edee;max-width:100%;overflow-wrap:anywhere}
+#state[data-level=ok]{background:#d9f2e8;color:#075f4f}
+#state[data-level=error],#result[data-level=error]{color:#8d2137;background:#ffedf0}
+.panels{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+.panels>div{min-width:0}
+.cardtitle{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.cardtitle h2{margin:0}.caption{font-weight:600;font-size:13px;color:var(--muted)}
+.modes{display:flex;flex-wrap:wrap;gap:4px;background:#eaf1f2;border-radius:10px;padding:4px;margin-bottom:14px}
+.modes button{flex:1 0 auto;background:transparent;color:#36545b;font-size:14px;padding:9px 10px}
+.modes [aria-pressed=true]{background:#fff;color:#005b52;box-shadow:0 1px 4px #142d3724}
+main:not([data-profile="core"]) .coreNote,main[data-profile="core"] button:is([data-mode="media"],[data-mode="video"]){display:none}
+.secondary,article button{background:#fff;color:#005f57;border:1px solid #aaccc6;padding:9px 14px}
+#body{display:block;min-height:119px;padding:14px}
+#body[hidden],#upload[hidden],[hidden]{display:none!important}
+#upload{background:#f1f8f6;border:1px dashed #7bacaa;border-radius:10px;padding:14px;min-height:119px}
+#upload label{display:block;font-weight:600}
+#file,#pdfFile{border:0;padding:8px 0;width:100%;min-width:0}
+#file{color:transparent;font-size:0}#file::file-selector-button,#pdfFile::file-selector-button{font:600 14px system-ui;border:1px solid #9fbbb6;background:white;color:#055b54;border-radius:7px;padding:9px 14px;cursor:pointer}
+#selection{font-weight:600;font-size:14px;overflow-wrap:anywhere}
+#help{display:block;margin:10px 0 14px}
+#save{min-height:0;width:18px;height:18px;accent-color:var(--teal);vertical-align:middle}
+#retain{display:block;margin-bottom:14px;font-size:14px}
+#submit{flex:1}.actions{gap:8px}
+#result{font-weight:500;line-height:1.65;font-size:15px;margin:0}
+#results{border-top:4px solid #278375}
+#results:has([data-level=HIGH_RISK]){border-top-color:#b12640}
+#results:has([data-level=REVIEW]){border-top-color:#be7917}
+#result:not(:empty){padding:12px;background:#edf5f4;border-radius:8px}
+#result[data-level=HIGH_RISK]{background:#fff0f1;color:#852638}
+#result[data-level=REVIEW]{background:#fff6df;color:#71460a}
+#placeholder{color:var(--muted);font-size:15px}
+#result:not(:empty)+#placeholder{display:none}
+#metrics,#reportStatus,#history{overflow-wrap:anywhere;font-size:14px}
+#graph{font-size:15px;overflow-wrap:anywhere}
+#graph ol{list-style:none;padding:0}
+#graph li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.65em;padding:.6em 0;border-bottom:1px solid #bcced0}
+#graph li span:last-child{text-align:right}
+#graph li b{border-bottom:3px solid #147569;color:#065750;padding:.35em;font-variant-numeric:tabular-nums}
+@media(max-width:520px){#graph li{display:flex;flex-direction:column;align-items:flex-start;gap:.3em}#graph li span:last-child{text-align:left}}
+#summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 20px}
+#summary:empty{display:none}
+#summary div{border-left:3px solid #64938f;background:#f3f7f7;padding:10px 14px;border-radius:4px;font-size:14px}
+#summary div:nth-child(2){border-color:#bd334a}
+#summary div:nth-child(3){border-color:#d08c22}
+#summary b{display:block;font-size:25px;font-variant-numeric:tabular-nums}
+#filter{flex:1;min-width:min(100%,200px)}
+#list{margin-top:16px;font-size:15px;color:#3c5d65}
+article{grid-template-columns:1.15fr 1fr 1.66fr 1.6fr;align-items:start}
+article>span:nth-child(2){justify-self:start;border-radius:5px;padding:5px 8px;background:#edf3f4;font-weight:700;font-size:13px}
+article>span.HIGH_RISK{background:#ffedf0}article>span.REVIEW{background:#fff4da}
+article button{font-size:13px;min-height:36px;padding:6px 9px;margin:5px 4px 0 0}
+article br{display:none}article>span:last-child{display:flex;flex-wrap:wrap;align-items:center;gap:3px}
+article>span:last-child>b{flex-basis:100%}
+@media(max-width:850px){.panels{display:block}header strong{flex-basis:100%}header input{flex:1;min-width:150px}article{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){header>div,.row{gap:8px}header strong{font-size:17px}header select{flex:1}header input{order:3;flex-basis:100%}header button{order:4;flex:1}header input[hidden]+button{flex:0 0 auto}.modes{display:grid;grid-template-columns:1fr 1fr}#summary{grid-template-columns:1fr 1fr}#summary div{padding:9px}#filter{flex-basis:100%}article{grid-template-columns:1fr;gap:8px}.cardtitle{flex-wrap:wrap}section{margin-bottom:15px}.hero{margin-top:0}.hero p{font-size:14px}.actions button{flex:1 0 100%}}
+@media print{header,.panels,button,input,select,details,#history,#reportStatus,.hero p,#state{display:none!important}article{break-inside:avoid}}
+</style>
+<header><div><strong><svg aria-hidden="true" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M16 2 29 7v10q0 10-13 17Q3 27 3 17V7Z"/><path d="m9 17 5 5 9-10"/></svg>AntiScam UTH <em>MINI SOC</em></strong><select id="account" aria-label="Tài khoản"><option value="judge">Giám khảo</option><option value="owner">Quản trị</option></select><input id="password" autocomplete="current-password" type="password" aria-label="Mật khẩu đăng nhập" placeholder="Mật khẩu đăng nhập"><button id="login">Đăng nhập</button></div></header>
+<main><div class="hero"><div><h1>Giám sát sự cố</h1><p>Kiểm tra dấu hiệu đáng ngờ trước khi thực hiện giao dịch.</p></div><small id="state" role="status">Đăng nhập để phân tích</small></div>
+<p class="coreNote">Bản demo gọn · Kho sự cố tạm trong phiên, không dùng dữ liệu cá nhân. Không gồm mô hình đa phương tiện, ClamAV hoặc bot trực tuyến. Quét tệp chỉ dùng YARA và phân tích tĩnh.</p>
+<div class="panels">
+<section><div class="cardtitle"><h2>Kiểm tra dữ kiện</h2><span class="caption">Xử lý cục bộ</span></div>
+<div class="modes" role="group" aria-label="Loại dữ kiện">
+<button data-mode="sms" aria-pressed="true">Tin nhắn</button>
+<button data-mode="media" aria-pressed="false">Ảnh / âm thanh</button>
+<button data-mode="file" aria-pressed="false">Quét tệp</button>
+<button data-mode="video" aria-pressed="false">Video</button></div>
+<textarea id="body" rows="3" maxlength="16000" aria-label="Tin nhắn" aria-describedby="help" placeholder="Dán nội dung đã ẩn danh. Không gửi OTP hoặc mật khẩu."></textarea>
+<div id="upload" hidden><label for="file" id="uploadLabel">Chọn tệp</label><input type="file" id="file" aria-describedby="help"><span id="selection" role="status"></span><button class="secondary" id="remove" hidden>Bỏ tệp</button></div>
+<small id="help">Không gửi thông tin riêng tư. Ngữ cảnh tự hết hạn sau 5 phút không hoạt động.</small>
+<label id="retain"><input type="checkbox" id="save"> Lưu bằng chứng văn bản đã ẩn danh, mã hóa trong 24 giờ</label>
+<div class="row actions"><button id="submit">Phân tích</button><button class="secondary" id="clear" disabled>Xóa ngữ cảnh</button></div>
+</section>
+<div>
+<section id="results"><div class="cardtitle"><h2>Kết quả phân tích</h2></div>
+<output id="result" aria-live="polite"></output><p id="placeholder">Chưa có kết quả. Chọn loại dữ kiện và nhấn Phân tích. Không tự mở liên kết hoặc tệp đáng ngờ.</p>
+<details><summary>Xác minh và ứng cứu</summary>
+<p>Nếu đã mở liên kết đáng ngờ, đóng trang, không nhập thêm dữ liệu và không mở tệp vừa tải. Vào ứng dụng chính thức để kiểm tra hoạt động tài khoản.</p>
+<p>Dừng giao dịch. Dùng số đã lưu từ trước để gọi lại, không dùng số trong yêu cầu. Xác nhận cả số tiền và người nhận.</p>
+<label>Gọi lại số đã lưu · chỉ áp dụng cho lần phân tích tiếp theo
+<select id="identity"><option value="unknown">Chưa xác minh</option><option value="match">Đã gọi lại, khớp yêu cầu</option><option value="mismatch">Đã gọi lại, không khớp</option><option value="unreachable">Chưa liên hệ được</option></select></label>
+<p>Nếu đã chuyển tiền hoặc lộ OTP, liên hệ ngân hàng ngay qua kênh chính thức. Nếu lộ mật khẩu, đổi trên thiết bị tin cậy và đăng xuất các phiên khác. Nếu đã cài ứng dụng đáng ngờ, ngắt mạng thiết bị đó và tìm hỗ trợ kỹ thuật.</p></details></section>
+</div></div>
+<section><div class="cardtitle"><h2>Dòng thời gian</h2><span id="updated" class="caption">Tối đa 100 sự cố gần nhất</span></div>
+<div id="summary" aria-label="Thống kê trước khi lọc"></div>
+<details><summary>Hiệu năng phân tích cục bộ</summary>
+<small>256 yêu cầu gần nhất mỗi loại của vai trò này, kể từ lúc mở dịch vụ. Bao gồm lỗi sau khi đọc JSON, không tính mạng hay bot.</small>
+<div id="metrics" style="white-space:pre-line"></div></details>
+<details id="patterns"><summary>Đồ thị dấu hiệu liên quan</summary>
+<p>Các cặp dấu hiệu xuất hiện cùng nhau trong ít nhất 2 sự cố. Chỉ xét 100 mục gần nhất của vai trò hiện tại, bỏ mục đã bác bỏ. Các lượt của cùng một cuộc trò chuyện có thể được tính nhiều lần.</p>
+<small>Liên kết không xác nhận cùng người gửi, chiến dịch hay hành vi lừa đảo.</small>
+<p><button type="button" class="secondary" id="fetchGraph" disabled>Xem liên kết</button></p>
+<div id="graph" role="status" aria-live="polite"></div></details>
+<output id="history" aria-live="polite" style="white-space:pre-line"></output>
+<div class="row"><input type="search" id="filter" placeholder="Lọc nguồn, rủi ro, trạng thái" aria-label="Lọc sự cố">
+<button id="export" disabled>Tải PDF đã ẩn danh</button> <button class="secondary" id="print" disabled>In</button></div>
+<details><summary>Kiểm tra SHA-256 của PDF trên máy</summary>
+<small>Lưu mã đối chiếu riêng ngay khi tải. SHA-256 chỉ phát hiện thay đổi khi bạn có mã tin cậy, không phải chữ ký số.</small>
+<input id="expected" style="width:100%" aria-label="SHA-256 tin cậy" maxlength="64" placeholder="Mã SHA-256 gồm 64 ký tự">
+<input id="pdfFile" type="file" accept=".pdf" aria-label="PDF cần kiểm tra"><button id="verify">Đối chiếu</button></details>
+<output id="reportStatus" style="overflow-wrap:anywhere" aria-live="polite"></output>
+<div id="list"></div></section></main>
+<script>
+const el=id=>document.getElementById(id);
+let key='', timer, generation=0, account='', conversationId=crypto.randomUUID();
+let currentRows=[], mode='sms', refreshId=0, busy=false, exporting=false;
+const modes=[...document.querySelectorAll('[data-mode]')];
+const policies={
+ sms:['','Không gửi thông tin riêng tư. Ngữ cảnh tự hết hạn sau 5 phút không hoạt động.'],
+ media:['.png,.jpg,.jpeg,.wav,.flac','PNG, JPG, WAV hoặc FLAC · tối đa 4,4 MB. Âm thanh 0,5–30 giây.'],
+ file:['','Tối đa 12 MiB. Chỉ quét nội dung. Không chạy tệp, không gửi tên gốc.'],
+ video:['.mp4','MP4 · tối đa 24 MiB. Phân tích khung hình không xác minh được danh tính.']
+};
+function filePlan(mode,file){
+ if(!file)throw Error('Hãy chọn tệp trước khi phân tích.');
+ const extension=file.name.toLowerCase().match(/\.[a-z0-9]{1,12}$/)?.[0]||'';
+ if(!file.size)throw Error('Tệp trống. Hãy chọn tệp khác.');
+ const limit={media:4400000,file:12*2**20,video:24*2**20}[mode];
+ if(!limit||file.size>limit)throw Error('Tệp vượt giới hạn của mục này.');
+ if(mode==='video'&&extension!=='.mp4')throw Error('Hãy chọn tệp MP4.');
+ if(mode==='media'&&!['.jpg','.jpeg','.png','.wav','.flac'].includes(extension))throw Error('Hãy chọn ảnh PNG, JPG hoặc âm thanh WAV, FLAC.');
+ const path=mode==='media'?(['.wav','.flac'].includes(extension)?'audio':'image'):mode;
+ return {path,extension:extension||'.bin'};
+}
+// End upload policy
+function showResult(text,level=''){
+ el('result').textContent=text;el('result').dataset.level=level;
+}
+function setState(text,level=''){
+ el('state').textContent=text;el('state').dataset.level=level;
+}
+function resetFile(){
+ el('file').value='';el('selection').textContent='';el('remove').hidden=true;
+}
+function selectMode(next){
+ if(busy)return;
+ mode=next;
+ for(const m of modes)m.setAttribute('aria-pressed',String(m.dataset.mode===mode));
+ resetFile();el('save').checked=false;
+ el('retain').hidden=mode!=='sms'||account!=='owner';
+ el('body').hidden=mode!=='sms';el('upload').hidden=mode==='sms';
+ el('file').accept=policies[mode][0];
+ el('help').textContent=policies[mode][1]+(mode==='sms'?'':' Chỉ gửi khi nhấn Phân tích. Không lưu bản gốc.');
+ el('uploadLabel').textContent={file:'Chọn tệp để quét',video:'Chọn video MP4',media:'Chọn ảnh hoặc âm thanh'}[mode]||'Chọn tệp';
+ el('identity').disabled=['file','video'].includes(mode);
+ if(el('identity').disabled)el('identity').selectedIndex=0;
+ showResult('');
+}
+for(const m of modes)m.onclick=()=>selectMode(m.dataset.mode);
+el('remove').onclick=()=>{resetFile();showResult('');el('file').focus()};
+el('password').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!key)el('login').click()};
+function controls(loading){
+ busy=loading;
+ for(const item of [...modes,el('body'),el('file'),el('remove'),el('save'),el('login')])item.disabled=busy;
+ el('identity').disabled=busy||['file','video'].includes(mode);
+ el('submit').disabled=el('clear').disabled=busy||!key;
+ el('results').setAttribute('aria-busy',String(busy));
+}
+el('save').parentElement.hidden=true;
+el('submit').disabled=true;
+async function api(path,data={}){
+ let r;
+ try{
+ r=await fetch('/api/v2/'+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:key},body:JSON.stringify(data),signal:AbortSignal.timeout(['video','file'].includes(path)?90000:45000)});
+ }catch(e){throw Error(e.name==='TimeoutError'?'Quá thời gian. Chưa có kết luận.':'Không kết nối được dịch vụ cục bộ. Kiểm tra lại kết nối.')}
+ if(!r.ok){
+ const message={400:'Kiểm tra nội dung và định dạng tệp.',403:'Kiểm tra đăng nhập và quyền truy cập.',404:'Dịch vụ hoặc dữ liệu chưa sẵn sàng.',413:'Tệp quá lớn.',422:'Không thể lưu dữ liệu này. Hãy bỏ chọn lưu và loại thông tin riêng tư.',429:'Dịch vụ đang bận. Vui lòng thử lại sau.',503:'Dịch vụ chưa sẵn sàng.',504:'Quá thời gian. Chưa có kết luận.'};
+ const error=Error((message[r.status]||'Không xử lý được yêu cầu.')+' ('+r.status+')');
+ error.status=r.status;throw error;
+ }
+ return r.status===204?null:r.json();
+}
+let graphRequest=0;
+function resetGraph(){
+ graphRequest++;
+ el('graph').replaceChildren();
+ el('fetchGraph').disabled=!key;
+}
+el('fetchGraph').onclick=async()=>{
+ if(!key)return;
+ const req=++graphRequest,out=el('graph');
+ el('fetchGraph').disabled=true;out.textContent='Đang đối chiếu các dấu hiệu…';
+ try{
+  const data=await api('graph');
+  if(req!==graphRequest)return;
+  out.textContent=data.links.length?'Hiển thị '+data.links.length+'/'+data.totalLinks+' liên kết · '+data.incidents+' sự cố.':'Chưa có cặp dấu hiệu lặp lại.';
+  const list=document.createElement('ol');
+  for(const link of data.links){
+   const row=document.createElement('li');
+   for(const [tag,label] of [['span',reasons[link.left]],['b',link.support+' sự cố'],['span',reasons[link.right]]]){
+    const item=document.createElement(tag);item.textContent=label||'Dấu hiệu khác';row.append(item);
+   }
+   list.append(row);
+  }
+  if(data.links.length)out.append(list);
+ }catch(e){
+  if(req!==graphRequest)return;
+  if(e.status===403){endLocalSession();setState('Phiên đã hết hạn. Vui lòng đăng nhập lại.','error');return}
+  out.textContent=e.message;
+ }finally{if(req===graphRequest)el('fetchGraph').disabled=!key}
+};
+async function refresh(){
+ if(!key)return;
+ const round=generation,request=++refreshId;
+ try{
+ const [rows,metrics]=await Promise.all([api('events'),api('metrics').catch(()=>null)]);
+ if(round!==generation||request!==refreshId)return;
+ el('metrics').textContent=metrics?(Object.entries(metrics).map(([name,m])=>
+   name.toUpperCase()+' · lỗi '+m.errors+'/'+m.n+' · p50 '+m.p50Ms+' ms · p95 '+m.p95Ms+' ms'
+ ).join('\n')||'Chưa có lượt phân tích.'):'Chưa lấy được số liệu.';
+ setState('Đã kết nối · '+(account==='owner'?'Quản trị':'Giám khảo'),'ok');
+ el('updated').textContent='Tối đa 100 sự cố · '+new Date().toLocaleTimeString('vi-VN');
+ const changed=JSON.stringify(currentRows)!==JSON.stringify(rows);
+ if(changed)resetGraph();
+ if(changed||!rows.length||!el('list').childNodes.length){
+ currentRows=rows;renderRows();
+ }
+ }catch(e){if(round===generation&&request===refreshId){
+ if(e.status===403){endLocalSession();setState('Phiên đã hết hạn. Vui lòng đăng nhập lại.','error');return}
+ setState(e.message,'error');resetGraph();currentRows=[];el('summary').textContent=el('list').textContent=el('metrics').textContent='';
+ el('export').disabled=el('print').disabled=true;
+ }}
+}
+function renderRows(){
+ const rows=currentRows,round=generation;
+ el('list').replaceChildren();
+ if(!rows.length)el('list').textContent='Chưa ghi nhận sự cố nào.';
+ for(const r of rows){
+ const row=document.createElement('article');
+ for(const value of displayFields(r)){
+ const node=document.createElement('span');const text=row.children.length===3?document.createElement('b'):node;
+ text.textContent=value;if(text!==node)node.append(text);if(value===r.risk)node.className=r.risk;row.append(node)}
+ if(!matchesFilter(r,el('filter').value))continue;
+ if(account==='owner'){
+ const audit=document.createElement('button');audit.textContent='Lịch sử xử lý';
+ audit.onclick=async()=>{
+ if(round!==generation)return;
+ const names={create:'Tạo',investigating:'Điều tra',resolve:'Đã xử lý',dismissed:'Bỏ qua',read:'Đọc bằng chứng'};
+ try{
+ const events=await api('history',{id:r.id});
+ if(round!==generation)return;
+ el('history').textContent='Chuỗi kiểm toán hợp lệ · '+r.source+' · tối đa 100 mục gần nhất\n'+
+ events.map(e=>new Date(e.time*1000).toLocaleString('vi-VN')+' · '+(names[e.operation]||'Khác')).join('\n');
+ }catch(e){if(round===generation)el('history').textContent='Không thể xác minh lịch sử sự cố.'}
+ };
+ row.lastChild.append(document.createElement('br'),audit);
+ }
+ if(account==='owner'&&r.saved){
+ const verify=document.createElement('button');verify.textContent='Kiểm tra bằng chứng';
+ verify.title='Đọc vào bộ nhớ để đối chiếu SHA-256. Không hiển thị hoặc lưu nội dung.';
+ verify.onclick=async()=>{
+ if(round!==generation)return;
+ verify.disabled=true;
+ try{
+ const ok=await matchEvidence(await api('evidence',{id:r.id}));
+ if(round===generation)el('reportStatus').textContent=ok?'Bằng chứng khớp SHA-256 trong kho.':'Cảnh báo: bằng chứng không khớp SHA-256.';
+ }catch(e){if(round===generation)el('reportStatus').textContent='Không kiểm tra được bằng chứng. Kiểm tra quyền và thời hạn lưu.'}
+ finally{verify.disabled=false}
+ };
+ row.lastChild.append(document.createElement('br'),verify);
+ }
+ if(account==='owner' && ['OPEN','INVESTIGATING'].includes(r.status)){
+ for(const [status,label] of [['INVESTIGATING','Điều tra'],['RESOLVED','Đã xử lý'],['DISMISSED','Bỏ qua']]){
+ if(status===r.status)continue;
+ const b=document.createElement('button');b.textContent=label;b.onclick=async()=>{
+ if(round!==generation)return;
+ const actions=[...row.querySelectorAll('button')];for(const control of actions)control.disabled=true;
+ try{await api('resolve',{id:r.id,status});if(round===generation){el('history').textContent='Đã cập nhật trạng thái: '+label;await refresh()}}
+ catch(e){if(round===generation)el('history').textContent=e.message}
+ finally{for(const control of actions)control.disabled=false}
+ };row.lastChild.append(document.createElement('br'),b)}}
+ el('list').append(row)}
+ if(rows.length&&!el('list').childElementCount)el('list').textContent='Không có sự cố khớp bộ lọc.';
+ el('print').disabled=!el('list').childElementCount;
+ el('export').disabled=exporting||el('print').disabled;
+ el('summary').replaceChildren(...summarize(rows));
+}
+function summarize(rows){
+ return [['Gần nhất',rows.length],['Nguy cơ cao',rows.filter(r=>r.risk==='HIGH_RISK').length],
+ ['Cần xem lại',rows.filter(r=>r.risk==='REVIEW').length],['Chưa đóng',rows.filter(r=>['OPEN','INVESTIGATING'].includes(r.status)).length]]
+ .map(([label,n])=>{const item=document.createElement('div'),value=document.createElement('b');value.textContent=n;item.append(label,value);return item});
+}
+el('filter').oninput=()=>{if(key)renderRows()};
+function displayFields(r){
+ return [new Date(r.created*1000).toLocaleString('vi-VN')+' · '+r.source,r.risk,r.codes||'Không có dấu hiệu',r.status+(r.saved?' · Đã lưu':'')];
+}
+function matchesFilter(row,filter){
+ return displayFields(row).join(' ').toLowerCase().includes(filter.trim().toLowerCase());
+}
+function reportFields(r){
+ const allow=(value,choices)=>choices.includes(value)?value:'UNKNOWN';
+ const date=new Date(r.created*1000);
+ return [Number.isFinite(date.valueOf())?date.toISOString().slice(0,10):'UNKNOWN',
+   allow(r.source,['sms','audio','image','file','video','zalo:text','zalo:voice','zalo:image','zalo:link','zalo:audio','zalo:sms']),
+   allow(r.risk,['HIGH_RISK','REVIEW','LOW_RISK','INSUFFICIENT_DATA']),
+   allow(r.status,['OPEN','INVESTIGATING','RESOLVED','DISMISSED']),
+   r.saved?'YES':'NO'];
+}
+async function localHash(bytes){
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+}
+async function matchEvidence(data){
+ const bytes=Uint8Array.from(atob(data.base64),c=>c.charCodeAt(0));
+ try{return (await localHash(bytes))===data.sha256}finally{bytes.fill(0)}
+}
+function reportPdf(rows){
+ if(!rows.length||rows.length>100)throw Error('Cần từ 1 đến 100 sự cố để xuất.');
+ // Only fixed ASCII labels, dates and allowlisted fields enter the PDF byte stream.
+ const count=Math.ceil(rows.length/25),objects=['','<< /Type /Catalog /Pages 2 0 R >>',
+   '<< /Type /Pages /Count '+count+' /Kids ['+Array.from({length:count},(_,i)=>(4+i*2)+' 0 R').join(' ')+'] >>',
+   '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+ for(let i=0;i<count;i++){
+   let stream='0.03 0.21 0.24 rg 0 730 595 112 re f\n';
+   const label=(x,y,size,value)=>{stream+='BT /F1 '+size+' Tf '+x+' '+y+' Td ('+value+') Tj ET\n'};
+   stream+='1 1 1 rg\n';
+   label(32,790,22,'AntiScam UTH   /   Incident report');
+   label(32,755,11,'Redacted metadata    |    '+rows.length+' records    |    Page '+(i+1)+' / '+count);
+   const xs=[32,138,227,370,488];
+   stream+='0.02 0.4 0.36 rg\n';
+   ['Date / UTC','Source','Risk','Status','Retained'].forEach((s,j)=>label(xs[j],700,11,s));
+   rows.slice(i*25,i*25+25).forEach((row,k)=>{
+     const y=674-24*k;
+     if(k%2===0)stream+='0.93 0.97 0.96 rg 24 '+(y-7)+' 547 23 re f\n';
+     stream+='0.03 0.21 0.24 rg\n';
+     reportFields(row).forEach((s,j)=>label(xs[j],y,10,s));
+   });
+   label(32,44,10,'Filtered snapshot of latest 100 events. No message, file, case ID or identity included.');
+   objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents '+(5+2*i)+' 0 R >>',
+     '<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream');
+ }
+ let pdf='%PDF-1.4\n',xref='xref\n0 '+objects.length+'\n0000000000 65535 f \n';
+ for(let i=1;i<objects.length;i++){
+   xref+=String(pdf.length).padStart(10,'0')+' 00000 n \n';
+   pdf+=i+' 0 obj\n'+objects[i]+'\nendobj\n';
+ }
+ return new TextEncoder().encode(pdf+xref+'trailer\n<< /Size '+objects.length+' /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF\n');
+}
+// End offline report
+el('print').onclick=()=>window.print();
+el('export').onclick=async()=>{
+ const round=generation,filter=el('filter').value;
+ exporting=el('export').disabled=true;
+ el('reportStatus').textContent='Đang tạo báo cáo…';
+ try{
+ const rows=await api('events');
+ if(round!==generation)return;
+ const bytes=reportPdf(rows.filter(r=>matchesFilter(r,filter)));
+ const digest=await localHash(bytes);
+ if(round!==generation)return;
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+ a.href=url;a.download='UTH-report-'+digest.slice(0,12)+'.pdf';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ el('expected').value=digest;el('reportStatus').textContent='SHA-256 PDF: '+digest;
+ }catch(e){if(round===generation)el('reportStatus').textContent=e.message}
+ finally{if(round===generation){exporting=false;el('export').disabled=!key||el('print').disabled}}
+};
+el('verify').onclick=async()=>{
+ const round=generation,file=el('pdfFile').files[0],expected=el('expected').value.trim().toLowerCase();
+ try{
+ if(!file||file.size>2000000||!/^[a-f0-9]{64}$/.test(expected))throw Error('Chọn PDF tối đa 2 MB và nhập đủ mã SHA-256.');
+ const actual=await localHash(await file.arrayBuffer());
+ if(round===generation)el('reportStatus').textContent=actual===expected?'PDF khớp mã SHA-256.':'Cảnh báo: PDF không khớp mã SHA-256.';
+ }catch(e){if(round===generation)el('reportStatus').textContent=e.message}
+};
+el('clear').onclick=async()=>{
+ const round=generation;
+ controls(true);showResult('Đang xóa ngữ cảnh…');
+ try{await api('clear',{conversationId});if(round!==generation)return;
+ conversationId=crypto.randomUUID();el('identity').selectedIndex=0;showResult('Đã xóa ngữ cảnh.')}
+ catch(e){if(round===generation)showResult(e.message,'error')}
+ finally{if(round===generation)controls(false)}
+};
+el('file').onchange=()=>{
+ const file=el('file').files[0];
+ if(!file){resetFile();return}
+ try{
+ const plan=filePlan(mode,file);
+ el('selection').textContent=plan.extension.toUpperCase()+' · '+Math.ceil(file.size/1024)+' KiB · Chưa gửi';
+ el('remove').hidden=false;showResult('');
+ }catch(e){resetFile();showResult(e.message,'error')}
+};
+function endLocalSession(){
+ generation++;currentRows=[];exporting=false;
+ el('export').disabled=true;el('expected').value=el('pdfFile').value=el('reportStatus').textContent='';
+ el('history').textContent=el('metrics').textContent=el('summary').textContent='';
+ el('updated').textContent='Tối đa 100 sự cố gần nhất';
+ el('login').textContent='Đăng nhập';el('password').hidden=el('account').disabled=false;
+ el('filter').value=el('password').value=el('body').value='';el('identity').selectedIndex=0;
+ key=account='';clearInterval(timer);el('list').replaceChildren();el('print').disabled=true;
+ resetGraph();el('patterns').open=false;
+ controls(false);selectMode('sms');el('submit').textContent='Phân tích';
+}
+el('login').onclick=async()=>{
+ const signingOut=!!key,password=el('password').value,selected=el('account').value;
+ if(!signingOut&&!password){setState('Vui lòng nhập mật khẩu.','error');el('password').focus();return}
+ const revoke=signingOut?api('logout'):null;
+ endLocalSession();const round=generation;
+ el('login').disabled=el('account').disabled=el('password').disabled=true;
+ setState(signingOut?'Đang đăng xuất…':'Đang đăng nhập…');
+ try{
+ if(signingOut){await revoke;setState('Đã đăng xuất');return}
+ const login=await api('login',{account:selected,password});
+ if(round!==generation)return;
+ key=login.session;account=login.account;conversationId=crypto.randomUUID();
+ resetGraph();
+ el('account').value=account;el('password').hidden=true;
+ el('login').textContent='Đăng xuất';el('retain').hidden=account!=='owner'||mode!=='sms';
+ el('clear').disabled=el('submit').disabled=false;
+ refresh();timer=setInterval(refresh,5000)
+ }catch(e){setState(signingOut?'Đã xóa phiên trên máy, chưa xác nhận thu hồi ở máy chủ.':e.message,'error')}
+ finally{el('password').disabled=el('login').disabled=false;el('account').disabled=!!key}
+};
+ const reasons={
+  AUTHORITY_CLAIM:'Tự nhận là đại diện cơ quan',COERCION:'Gây sức ép bằng đe dọa',
+  REMOTE_ACCESS:'Yêu cầu truy cập thiết bị',ADVANCE_FEE:'Yêu cầu nộp phí trước',PRIZE_CLAIM:'Thông báo trúng thưởng',
+  TYPE_MISMATCH:'Đuôi tệp không khớp nội dung',APK_UNVERIFIED:'Không đọc được manifest APK',
+  SENSITIVE_PERMISSIONS:'Có quyền nhạy cảm; xem xét theo chức năng ứng dụng',
+  SCAN_INCOMPLETE:'Chưa quét đầy đủ',CLAMAV_MATCH:'Khớp chữ ký ClamAV',YARA_MATCH:'Khớp quy tắc YARA',
+  VIDEO_SIGNAL:'Có tín hiệu thay mặt',VIDEO_DISAGREEMENT:'Kết quả thay đổi giữa các khung hình',
+  VIDEO_QUALITY:'Không đủ khung hình đạt chất lượng',
+  CONTACT_CHANGE:'Đổi số liên lạc',AVOID_VERIFY:'Né cuộc gọi xác minh',NEW_PAYEE:'Người nhận tiền mới',
+  SECRECY:'Yêu cầu giữ bí mật',TRANSFER:'Đề cập chuyển tiền',URGENCY:'Thúc giục hành động',
+  WARNING:'Có nội dung cảnh báo',RECEIPT:'Có dấu hiệu thông báo giao dịch đã hoàn thành',
+  SPAM_SIGNAL:'Dấu hiệu tin rác, không tự chứng minh lừa đảo',OTP_REQUEST:'Đề nghị cung cấp OTP',
+  MODEL_ERROR:'Không chạy được mô hình tin nhắn',LINK_UNVERIFIED:'Liên kết chưa xác minh, không mở trang',
+  QR_CONTENT:'Đã giải mã QR',OCR_TEXT:'Đã nhận dạng chữ',NO_TRANSCRIPT:'Không có lời thoại để đánh giá',
+  MODEL_DISAGREEMENT:'Hai mô hình giọng không đồng thuận',LFCC_UNAVAILABLE:'Thiếu mô hình LFCC',
+  AUX_UNAVAILABLE:'Không kiểm tra được bằng mô hình phụ',SHORT_AUDIO:'Âm thanh quá ngắn',
+  QUIET_AUDIO:'Âm thanh quá nhỏ',CLIPPED_AUDIO:'Âm thanh bị vỡ',LOW_DYNAMIC_RANGE:'Biên độ ít biến đổi',
+  SPOOF_SIGNAL:'Có dấu hiệu giọng tổng hợp',CALLBACK_MISMATCH:'Bạn báo nội dung gọi lại không khớp',
+  CALLBACK_MATCH:'Bạn báo nội dung gọi lại khớp',CALLBACK_UNREACHABLE:'Bạn chưa liên hệ được'
+ };
+function explainResult(r,source){
+ const lines=[r.risk+' · '+(r.action||'Chưa đủ dữ kiện. Kiểm tra qua kênh độc lập.')];
+ if(r.evidence?.length)lines.push('Dấu hiệu: '+r.evidence.map(code=>reasons[code]||code).join('; '));
+ if(source==='file'){
+  const info=r.file||{},engines=info.engines||{};
+  const labels=new Map([['match','khớp dấu hiệu'],['no_match','không khớp'],['incomplete','quét chưa đủ'],
+   ['error','lỗi khi quét'],['busy','đang bận'],['timeout','quá thời gian'],['unavailable','không khả dụng']]);
+  const scannerLine=(name,status)=>name+': '+(labels.get(status)||'chưa rõ');
+  const statuses=Array.isArray(engines)?engines.map(e=>typeof e==='string'?e:scannerLine(e?.name,e?.status)):
+   Object.entries(engines).map(([k,v])=>scannerLine(k,typeof v==='object'?v?.status:v));
+  lines.push('Loại: '+(info.kind||'chưa rõ')+' · '+(Number.isSafeInteger(info.sizeBytes)?info.sizeBytes+' byte':'chưa rõ kích thước'),
+   'Bộ quét: '+(statuses.join(' · ')||'chưa có kết quả'));
+  if(Array.isArray(info.permissions)&&info.permissions.length)
+   lines.push('Quyền Android ('+info.permissions.length+'): '+info.permissions.map(p=>p.replace(/^android\.permission\./,'')).join(', '));
+  if(/^[a-f0-9]{64}$/i.test(info.sha256))lines.push('SHA-256: '+info.sha256);
+  lines.push('Không phát hiện dấu hiệu không có nghĩa là tệp an toàn. Không chạy tệp khi chưa rõ nguồn.');
+ }
+ if(source==='video'){
+  const info=r.video||{};
+  lines.push('Khung hình đã phân tích / lấy mẫu: '+(info.framesAnalyzed??'—')+' / '+(info.framesSampled??'—'),
+   'Mô hình: '+(info.model||'chưa có')+' · '+(info.assessment||'chưa đủ dữ liệu'),
+   'Chưa xác minh danh tính. Gọi lại số đã lưu để kiểm tra.');
+ }
+ if(source==='image'&&!r.evidence.some(code=>code==='QR_CONTENT'||code==='OCR_TEXT'))
+  lines.push('Không đọc được QR hoặc chữ. Hãy thử ảnh rõ hơn.');
+ if(r.audio){
+  const voice={INSUFFICIENT_DATA:'chưa đủ dữ liệu',SPOOF_SIGNAL:'có dấu hiệu tổng hợp',NO_SPOOF_SIGNAL:'chưa thấy dấu hiệu tổng hợp'};
+  lines.push('Giọng: '+(voice[r.voiceAssessment]||'chưa đánh giá')+' · Nội dung: '+r.contentRisk,
+   r.audio.model+' · '+(r.audio.quality==='nominal'?'chất lượng đạt mức kiểm tra':'chất lượng hạn chế')+' · Chưa xác minh danh tính');
+ }
+ return lines.join('\n');
+}
+el('submit').onclick=async()=>{
+ const round=generation,file=el('file').files[0],data={};let path='sms';
+ controls(true);el('submit').textContent='Đang phân tích…';showResult('Đang xử lý cục bộ…');
+ try{
+ if(mode!=='sms'){
+ const plan=filePlan(mode,file);path=plan.path;
+ if(mode!=='media')data.filename=plan.extension;
+ data.base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reader.onabort=()=>reject(Error('Không đọc được tệp'));reader.readAsDataURL(file)});
+ if(round!==generation)return;
+ }else{
+ data.body=el('body').value;
+ if(!data.body.trim())throw Error('Hãy nhập tin nhắn cần kiểm tra.');
+ data.retain=account==='owner'&&el('save').checked;
+ }
+ if(mode==='sms'||mode==='media'){data.conversationId=conversationId;data.callback=el('identity').value}
+ if(mode!=='sms')el('selection').textContent='Đang gửi tới máy chủ cục bộ…';
+ const r=await api(path,data);
+ if(round!==generation)return;
+ el('identity').selectedIndex=0;
+ showResult(explainResult(r,path),r.risk);
+ if(mode==='sms')el('body').value='';
+ resetFile();el('save').checked=false;refresh()
+ }catch(e){if(round===generation){
+  if(mode!=='sms'&&file)el('selection').textContent='Chưa có kết quả. Bạn có thể thử lại hoặc bỏ tệp.';
+  showResult(e.message,'error')
+ }}
+ finally{if(round===generation){controls(false);el('submit').textContent='Phân tích'}}
+};
+</script></html>

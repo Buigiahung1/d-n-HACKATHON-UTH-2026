@@ -1,0 +1,280 @@
+{
+  "scope": "Hand-authored functional probes only; neither survey nor blind data.",
+  "script": "c19658beb01b0c5f10f03dc709fc7bfa29646117921ab5915d1eb7358ac86fb3",
+  "conditions": {
+    "single": {
+      "scripted_positive": 6,
+      "controls": 6,
+      "warning_before_action": 6,
+      "high_by_action": 1,
+      "control_high": 0,
+      "control_review_or_high": 6,
+      "first_high_cumulative": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "scenarios": {
+        "changed_payee": {
+          "action_turn": 3,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "REVIEW",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "pressure": {
+          "action_turn": 3,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "LOW_RISK"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "advance_fee": {
+          "action_turn": 2,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "secrecy": {
+          "action_turn": 3,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "code": {
+          "action_turn": 2,
+          "turns": [
+            "REVIEW",
+            "HIGH_RISK",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": 2
+        },
+        "impersonation": {
+          "action_turn": 3,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "ordinary": {
+          "action_turn": null,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "warning": {
+          "action_turn": null,
+          "turns": [
+            "REVIEW",
+            "LOW_RISK",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "receipt": {
+          "action_turn": null,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "service": {
+          "action_turn": null,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "lesson": {
+          "action_turn": null,
+          "turns": [
+            "REVIEW",
+            "LOW_RISK",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "family": {
+          "action_turn": null,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        }
+      }
+    },
+    "context": {
+      "scripted_positive": 6,
+      "controls": 6,
+      "warning_before_action": 6,
+      "high_by_action": 6,
+      "control_high": 0,
+      "control_review_or_high": 6,
+      "first_high_cumulative": [
+        0,
+        2,
+        6,
+        6
+      ],
+      "scenarios": {
+        "changed_payee": {
+          "action_turn": 3,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "HIGH_RISK",
+            "HIGH_RISK"
+          ],
+          "review_or_high": 1,
+          "high": 3
+        },
+        "pressure": {
+          "action_turn": 3,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "HIGH_RISK"
+          ],
+          "review_or_high": 1,
+          "high": 3
+        },
+        "advance_fee": {
+          "action_turn": 2,
+          "turns": [
+            "REVIEW",
+            "HIGH_RISK",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": 2
+        },
+        "secrecy": {
+          "action_turn": 3,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "HIGH_RISK"
+          ],
+          "review_or_high": 1,
+          "high": 3
+        },
+        "code": {
+          "action_turn": 2,
+          "turns": [
+            "REVIEW",
+            "HIGH_RISK",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": 2
+        },
+        "impersonation": {
+          "action_turn": 3,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "HIGH_RISK"
+          ],
+          "review_or_high": 1,
+          "high": 3
+        },
+        "ordinary": {
+          "action_turn": null,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "warning": {
+          "action_turn": null,
+          "turns": [
+            "REVIEW",
+            "LOW_RISK",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "receipt": {
+          "action_turn": null,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "service": {
+          "action_turn": null,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "lesson": {
+          "action_turn": null,
+          "turns": [
+            "REVIEW",
+            "LOW_RISK",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        },
+        "family": {
+          "action_turn": null,
+          "turns": [
+            "REVIEW",
+            "REVIEW",
+            "REVIEW"
+          ],
+          "review_or_high": 1,
+          "high": null
+        }
+      }
+    }
+  }
+}

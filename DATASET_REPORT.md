@@ -1,0 +1,3 @@
+> **Mốc ban đầu** — xem [kết quả cập nhật](research/PHASES.md), [API và vận hành](research/OPERATIONS.md), [kiểm thử](research/checkpoints.md) trước khi sử dụng số liệu hoặc trả lời phản biện.
+
+[Nguồn theo manifest](https://github.com/trannguyenthaituan251209/vietnamese_sms_dataset), CC BY 4.0 theo metadata, chưa xác minh độc lập. Theo model/group_cv_v1/report.md: train 1534/556 âm/dương, validation 328/119; 346/112 dòng trùng dư theo text. Không coi mẫu độc lập. File quarantine_conflicts.csv riêng. Kiểm tra lại bằng api.evaluate_v2: không giao group_id, SHA256 cả hai khớp split_manifest sau tuần tự hóa CSV với CRLF giữa bản ghi, LF trong trường. Không thay đổi bản gốc.

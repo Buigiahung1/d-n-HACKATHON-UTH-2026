@@ -1,0 +1,64 @@
+
+# Gradle / Android generated files
+.gradle/
+build/
+*/build/
+.cxx/
+local.properties
+/tools/android-sdk/
+
+# IDE files
+.idea/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python generated files
+__pycache__/
+*.py[cod]
+
+# Zalo integration runtime/dependencies
+.gradle-local/
+.env
+.venv/
+zalo-integration/AntiScamUTH-Zalo/.venv/
+zalo-integration/AntiScamUTH-Zalo/data/
+zalo-integration/AntiScamUTH-Zalo/go/bin/
+zalo-integration/AntiScamUTH-Zalo/tools/go-toolchain/
+zalo-integration/AntiScamUTH-Zalo/**/node_modules/
+
+# V8: exclude runtime secrets, private studies, local tools and generated outputs.
+.env.*
+!.env.example
+.gowa_auth
+*.dpapi
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.apk
+*.aab
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.ckpt
+*.zip
+*.mp4
+*.flac
+*.wav
+*.mp3
+node_modules/
+/research/survey-private/
+/model/data/processed/*.csv
+/release/
+/tools/
+/.kotlin/
