@@ -1,4 +1,13 @@
-# AntiScam UTH 3.0 · Android UX7
+# AntiScam UTH · Android Zalo S6 và UX7
+
+**Bản mới trên nhánh này:** [Zalo S6 — hướng dẫn, kiến trúc và phần cần hoàn thiện](android-zalo-s6/README.md) · [APK debug cài song song](android-zalo-s6/downloads/AntiScamUTH-Zalo-S6.step6-debug.apk) · [SHA-256](android-zalo-s6/downloads/SHA256SUMS.txt).
+
+S6 bảo vệ Zalo cục bộ, không cần tài khoản hay máy chủ. H0 mặc định tắt và chỉ gợi ý xác minh khi bật thử. Đã kiểm tra trên AVD; chưa nghiệm thu luồng Zalo thật trên Vivo.
+
+---
+
+## AntiScam UTH 3.0 · Android UX7 (bản tích hợp trước)
+
 
 **PhanTom UTH · IT Got Talent · Bảng A, Nhóm 1 — An ninh mạng**
 
