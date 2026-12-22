@@ -1,11 +1,15 @@
 package qa.uth
 import android.app.*
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.*
 import android.view.*
 import android.widget.*
+import com.uth.smsguard.Accounts
 import com.uth.smsguard.CheckActivity
 import com.uth.smsguard.platform.inbox.*
+import java.util.UUID
 
 // Test-only instrumentation, packaged separately. Runs the target's own code and assets.
 class DeviceCheck: Instrumentation(){
@@ -18,8 +22,10 @@ class DeviceCheck: Instrumentation(){
     @Suppress("DEPRECATION")
     private fun simulate(out:Bundle) {
         val app=targetContext
-        check(Build.FINGERPRINT.contains("generic") || Build.MODEL.contains("sdk",true) || Build.HARDWARE=="ranchu")
         check(ZaloMonitor.hasAccess(app))
+        if (Build.VERSION.SDK_INT >= 33) {
+            check(app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+        }
         val inbox=ZaloInbox(app)
         check(!ZaloMonitor.enabled(app))
         runOnMainSync { ZaloMonitor.connected(app,true); ZaloMonitor.update(app,true) }
@@ -76,8 +82,12 @@ class DeviceCheck: Instrumentation(){
     }
     override fun onStart(){
         val out=Bundle()
-        var stage="load"
+        var stage="emulator_guard"
+        var fixture: Accounts? = null
+        var resultCode = Activity.RESULT_CANCELED
         try{
+            check(Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish")
+            stage="load"
             val model=Decision(loadH0(targetContext))
             val rows=listOf("Mình đổi tài khoản rồi","Chuyển khoản giúp mình","Đừng gọi lại",
                 "Đừng đưa OTP cho ai","Gửi mã OTP cho chị","Chiều đi học không?")
@@ -99,32 +109,56 @@ class DeviceCheck: Instrumentation(){
             out.putLong("p50_us",clock[29]/1000)
             out.putLong("p95_us",clock[56]/1000)
             sendStatus(1,out)
+            stage="ui_session"
+            val accounts = Accounts.local(targetContext)
+            if (!accounts.active()) {
+                // Exercise the normal registration path without bypassing the app's session gate.
+                val alias = "qa_" + UUID.randomUUID().toString().take(8)
+                check(accounts.submit(alias, UUID.randomUUID().toString(), register = true))
+                fixture = accounts
+            }
+            check(accounts.active())
             val tests=listOf(Intent.ACTION_SEND to "Gửi mã OTP cho mình",
                 Intent.ACTION_PROCESS_TEXT to "Hôm nay đi học không?")
             tests.forEachIndexed{ i, (action,text)->
                 stage="ui_"+i
                 val key=if(i==0)Intent.EXTRA_TEXT else Intent.EXTRA_PROCESS_TEXT
-                val intent=Intent(targetContext,CheckActivity::class.java).setAction(action)
+                val intent=Intent(action).setPackage(targetContext.packageName)
                     .setType("text/plain").putExtra(key,text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                val activity=startActivitySync(intent)
+                val resolved = intent.resolveActivity(targetContext.packageManager)
+                check(resolved?.className == CheckActivity::class.java.name)
+                val activity=startActivitySync(intent.setComponent(resolved))
                 val desired=if(i==0)"Dừng lại và xác minh" else "Chưa thấy dấu hiệu rõ"
                 var ok=false
                 val deadline=SystemClock.elapsedRealtime()+25000L
-                while(!ok && SystemClock.elapsedRealtime()<deadline){
-                    runOnMainSync { ok=texts(activity.window.decorView).any{it.startsWith(desired)} }
-                    if(!ok)SystemClock.sleep(100)
+                try {
+                    while(!ok && SystemClock.elapsedRealtime()<deadline){
+                        runOnMainSync {
+                            check(!activity.isFinishing && !activity.isDestroyed)
+                            ok=texts(activity.window.decorView).any{it.startsWith(desired)}
+                        }
+                        if(!ok)SystemClock.sleep(100)
+                    }
+                    check(ok)
+                } finally {
+                    runOnMainSync { activity.finish() }
                 }
-                runOnMainSync { activity.finish() }
-                check(ok)
                 out.putString("ui_"+i,"PASS")
                 waitForIdleSync()
             }
             if(callbacks){stage="synthetic_inbox";simulate(out)}
             out.putString("result","PASS")
-            finish(Activity.RESULT_OK,out)
+            resultCode = Activity.RESULT_OK
         }catch(e:Throwable){
             out.putString("failure",stage+" / "+e.javaClass.simpleName)
-            finish(Activity.RESULT_CANCELED,out)
+            out.putString("test_stack",e.stackTrace.filter { it.className.startsWith("qa.uth.") }.joinToString("\n"))
+        } finally {
+            if (fixture?.logout() == false) {
+                out.remove("result")
+                out.putString("cleanup_failure", "ui_session_logout")
+                resultCode = Activity.RESULT_CANCELED
+            }
+            finish(resultCode,out)
         }
     }
 }
