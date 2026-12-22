@@ -1,5 +1,7 @@
 # AntiScam UTH · Hackathon UTH 2026
 
+**Tương thích:** tối thiểu Android 8.0/API26, target API36; không giới hạn hãng máy. Xem [bảng thiết bị và giới hạn chạy nền](docs/ANDROID_COMPATIBILITY.md). Các trạng thái chưa thử không phải cam kết tương thích. Hướng dẫn quyền/pin có trong Cài đặt → Tương thích Android và chạy nền.
+
 Ứng dụng Android giúp người dùng **dừng lại và xác minh trước khi làm theo yêu cầu đáng ngờ**. Ví dụ, khi nhận tin nhờ gửi mã xác thực, người dùng cần biết *vì sao nên dừng* và *nên kiểm tra bằng cách nào*, thay vì chỉ nhìn một con số rủi ro.
 
 **R4 · 1.4.0 (14)** · Android 8.0 trở lên · Kotlin · Xử lý tin trên thiết bị · Bản nghiên cứu, chưa phát hành đại trà

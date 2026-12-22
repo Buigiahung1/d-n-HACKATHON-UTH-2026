@@ -384,6 +384,16 @@ class MainActivity: Activity() {
 
     private fun settingsPage()=with(body){
         val c=this@MainActivity
+        action("Tương thích Android và chạy nền"){
+            AlertDialog.Builder(c).setTitle("Android 8.0 trở lên").setMessage(
+                "Không giới hạn hãng máy. Chưa kiểm chứng mọi điện thoại, máy tính bảng hoặc kích thước màn hình.\n\n"+
+                "Cấp quyền đọc thông báo để kiểm tra Zalo. Android 13 trở lên cần thêm quyền phát thông báo; kiểm tra từng kênh cảnh báo và chế độ Không làm phiền.\n\n"+
+                "Tin bị ẩn hoặc Zalo không phát thông báo có thể không được kiểm tra. Màn hình khóa có thể ẩn cảnh báo.\n\n"+
+                "Sau khởi động lại, hãy mở khóa máy, mở app và kiểm tra trạng thái bảo vệ. Giới hạn pin của Android hoặc hãng máy có thể trì hoãn hoạt động nền và tải tin. Nếu gặp lỗi, xem mục Pin trong thông tin ứng dụng; chỉ điều chỉnh cho app khi cần, không tắt toàn bộ bảo vệ pin."
+            ).setPositiveButton("Đóng",null).setNeutralButton("Thông tin ứng dụng"){_,_->
+                open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:$packageName")))
+            }.show()
+        }
         action("Đăng xuất"){endSession(false)}
         action("Quyền riêng tư"){
             AlertDialog.Builder(c).setTitle("Dữ liệu trên thiết bị").setMessage(

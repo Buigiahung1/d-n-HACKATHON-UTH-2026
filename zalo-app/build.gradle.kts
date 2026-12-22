@@ -22,6 +22,15 @@ android {
     }
 }
 kotlin { jvmToolchain(17) }
+// Test-only input: never add this directory to Android asset source sets.
+val testAssets = providers.gradleProperty("uth.testAssets")
+tasks.withType<Test>().configureEach {
+    if (testAssets.isPresent) {
+        val assetsDirectory = rootProject.file(testAssets.get())
+        inputs.dir(assetsDirectory)
+        systemProperty("uth.assets", assetsDirectory.absolutePath)
+    }
+}
 dependencies {
     testImplementation("junit:junit:4.13.2")
 }
