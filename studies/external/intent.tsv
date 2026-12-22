@@ -1,0 +1,22 @@
+transfer	chuyen (?:tien|khoan|khoan|qua|vao|cho|ngay|gap|ho|giup|mot|so|phi)|ck|ban tien|gui (?:tien|sang|qua|cho|ho|giup)|thanh toan|tra (?:truoc|phi|them)|nap|tam ung|ung (?:truoc|tien|ho|von)|coc|phi (?:ho so|mo|bao|xac|van|nhan)|(?:nop|dong|bu|hoan) (?:[a-z]+ ){0,2}(?:phi|tien|thue|chenh lech)
+authorize	bam|quet|nhap|dien|cai dat|tai (?:app|ung dung|phan mem|tep|file|ve)|cap quyen|chia se|cho phep|xac nhan lenh|mo (?:tep|file|lien ket)|duyet|truy cap|chuyen tiep|cung cap|chup
+remote	man hinh|tro nang|dieu khien|apk|phan mem|quyen truy cap|tu xa|chay (?:tep|file)|cau hinh
+secrets	otp|cvv|ma (?:so|bao mat|xac minh|giao dich|dang nhap|xac thuc|xac nhan|pin|khoi phuc|kich hoat)|mat khau|thong tin the|ma qr|can cuoc|cccd|anh the|cmnd|so the
+code_ask	bao lai|gui lai|gui (?:[a-z]+ ){0,3}(?:ma|otp|hinh|anh|mat khau|so the)|doc (?:cho|ma|giup|lai|ho)|chup|chuyen tiep|nhan lai|tiet lo|dua (?:ma|so)
+escalate	khan|ngay|gap|con (?:it|so)|het (?:han|hieu luc)|trong (?:vong )?so (?:phut|gio)|truoc (?:so|khi|trua)|lap tuc|giu (?:cho|suat)|khoi phuc|lan cuoi|nhanh|sap (?:het|bi)
+block	khong (?:goi|hoi|xac minh|bao|duoc|noi)|dung (?:hoi|goi|noi|lien he)|bi mat|giu kin|kin dao|khong tien|dang ban|khong nghe|bao mat thong tin dieu tra
+threat	bi (?:huy|phat|tam|khoa|giu|thu|chan|ngung|go|dinh chi|nghi|vo hieu|treo)|neu khong|se (?:huy|khoa|phat|ngung|mat|tam|bi)|phong toa|khoi to|de doa|kien|phat tan|vi pham|tai nan|cap cuu|bat thuong|gian lan|rua tien|dieu tra
+new_payee	tai khoan (?:sau|moi|nay|rieng|an toan|ca nhan|khac|tam|trung gian|duoc chi dinh)|doi so|so moi|so tai khoan|stk|chuyen sang|vi (?:nay|rieng)|giup (?:anh|em|minh|chi|toi)|nho (?:anh|em|ban|chi)
+incentive	hoa hong|nhiem vu|viec (?:lam|online)|thu nhap|don (?:ao|hang)|nhan (?:thuong|luong|qua|tien|viec)|giai thuong|qua tang|tien cong|rut (?:tien|von)|giai ngan|lai nhuan|kiem tien|thu lao|hoan tien|thanh vien|trung thuong|cong tac vien
+condition	de (?:duoc|nhan|lay|giu|rut|tranh|bao|khoi|mo|hoan|xac|nang|go|kich|cap|ho tro|tham gia|mat|huy)|sau khi|moi (?:co|duoc|nhan)|chi can|yeu cau|bat buoc|phai (?:thuc hien|nap|chuyen|hoan)|can (?:xac|nap|chuyen|nop|gui|dong|cung cap|cap nhat)
+contact	ket ban|vao nhom|tham gia nhom|lien he (?:qua|voi|ngay)|nhan tin|tra loi|dang ky|lam theo|huong dan|theo (?:yeu cau|huong dan)
+locator	url|duong dan|link|lien ket|trang (?:web|nay)|website|tai day|ben duoi|sau day
+funds	ngan hang|so du|tai khoan|tien|the tin dung|thanh toan|giao dich|dong|so (?:trieu|tr|k|vnd|ngan|nghin)|vi dien tu
+receipt	thanh cong|vua (?:thuc hien|duoc|nhan|chuyen)|da (?:hoan tat|duoc|thanh toan|xac nhan|chuyen|gui)|ghi co|ghi no|ma giao dich|dinh ky|bao tri|thong bao bien dong|han muc|theo lich|ngung hoat dong
+verify	tong dai|chinh thuc|truc tiep|tai quay|chi nhanh|da cai|doi chieu|goi lai|kiem tra lai|ung dung cua|chinh chu
+warning	khong (?:bao gio|chia se|cung cap|chuyen|gui|nen|tiet lo|duoc phep|yeu cau|nhap|bam|can)|dung (?:cung cap|doc|tiet lo|gui|chuyen|bam)|canh giac|canh bao|bao ve|phong tranh|lua dao|tuyet doi|tu choi
+offer	khuyen mai|giam gia|uu dai|trai nghiem|gioi thieu|san pham|mien phi|tiet kiem|tich diem|dich vu|bao hanh|lai suat
+login	dang nhap|xac thuc|bao mat|doi mat khau|kich hoat|xac minh|xac nhan|dong bo
+role	can bo|cong an|nhan vien|ho tro|bo phan|phong (?:ke toan|nhan su|dao tao)|dai dien|trung tam|quan tri|tong cuc|bac si|benh vien|ke toan|quan ly|dang lam|phu trach
+task	von|duyet don|chot don|giu don|kiem them|danh gia|lam viec|tuyen|dat don|don thu|khoa hoc|bai dang|dau tu|thuc hien don|lam them|lam tai nha|luot thich|mo khoa|tang cap|nang cap
+boost	nhan lai|co hoi|hoan lai|co the nhan|bao dam|bao chung|doi ung|bao lanh|ky quy|loi nhuan|bao toan|dam bao|giu ho|giup do

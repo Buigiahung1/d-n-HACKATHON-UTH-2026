@@ -1,0 +1,109 @@
+{
+    "scope":  "SYNTHETIC_AI_ONLY",
+    "versions":  {
+                     "python":  "3.12.16",
+                     "numpy":  "2.3.5",
+                     "sklearn":  "1.8.0"
+                 },
+    "dataset":  {
+                    "chats":  190,
+                    "turns":  506,
+                    "unique_prefixes":  402,
+                    "cross_fold_pairs_checked":  167863,
+                    "max_trigram_jaccard":  0.5454545454545454,
+                    "counts":  {
+                                   "U":  56,
+                                   "R":  163,
+                                   "H":  95,
+                                   "L":  192
+                               }
+                },
+    "original":  {
+                     "chats":  90,
+                     "turns":  261,
+                     "unique_prefixes":  195,
+                     "cross_fold_pairs_checked":  40936,
+                     "max_trigram_jaccard":  0.5454545454545454,
+                     "counts":  {
+                                    "U":  33,
+                                    "R":  82,
+                                    "H":  44,
+                                    "L":  102
+                                }
+                 },
+    "additional":  {
+                       "chats":  100,
+                       "turns":  245,
+                       "unique_prefixes":  207,
+                       "cross_fold_pairs_checked":  43003,
+                       "max_trigram_jaccard":  0.4375,
+                       "counts":  {
+                                      "U":  23,
+                                      "L":  90,
+                                      "R":  81,
+                                      "H":  51
+                                  }
+                   },
+    "folds":  [
+                  {
+                      "fold":  0,
+                      "topics":  [
+                                     "authority",
+                                     "gift"
+                                 ],
+                      "original_train":  72,
+                      "supplement":  80,
+                      "validation":  18
+                  },
+                  {
+                      "fold":  1,
+                      "topics":  [
+                                     "bait",
+                                     "loan"
+                                 ],
+                      "original_train":  72,
+                      "supplement":  80,
+                      "validation":  18
+                  },
+                  {
+                      "fold":  2,
+                      "topics":  [
+                                     "booking",
+                                     "prize"
+                                 ],
+                      "original_train":  72,
+                      "supplement":  80,
+                      "validation":  18
+                  },
+                  {
+                      "fold":  3,
+                      "topics":  [
+                                     "delivery",
+                                     "supplier"
+                                 ],
+                      "original_train":  72,
+                      "supplement":  80,
+                      "validation":  18
+                  },
+                  {
+                      "fold":  4,
+                      "topics":  [
+                                     "electric",
+                                     "tuition"
+                                 ],
+                      "original_train":  72,
+                      "supplement":  80,
+                      "validation":  18
+                  }
+              ],
+    "sha256":  {
+                   "baseline/review.csv":  "0ffb41e976ec6fff757d1a94aee1bd37d8b7477f02b72e26bd3aa32c2ac3ec8e",
+                   "baseline/cards.json":  "97f2221e6804fbf3bc5c39b28fd8bbc518a03359216874a0b47e18bbd33f7504",
+                   "data/extra.psv":  "bbd0bf56e49b60cd09e6cb291a05a5be2a26349c1cc4df68b19960c69586fe9b",
+                   "features.py":  "ffb535a3e170fdbbb80cfd9530610b759be64a72aef1adc2eaf7a7352b6d183f",
+                   "protocol.json":  "2a20692f6fb622df05352eb98246d1c71a32fca0d006b0d6fd7ba9ae04658a65",
+                   "data/signals.txt":  "e237640604a9787eca4c6a07b371df6a7393b12226648cfb9ecd1ceff655a9eb",
+                   "run.py":  "83c5b4b094fa024140ea25733603b77be66d25d568e131472bdf4573d772018f",
+                   "inputs.py":  "3c835b2be062c6a9f275f26084ec953f3384563ba7381aa7139f5f9571476ff2"
+               }
+}

@@ -1,0 +1,10 @@
+{
+ "primary": "H0. Score only the unchanged 261 STEP5 turns on their original 5 folds. One prediction per turn. Unknown, Low, Review versus High. H1 and H2 research only.",
+ "training": "Attach each extra dialog to its topic parent. Exclude the entire held out topics in each outer and inner fold. No independent test claim. Deduplicate identical visible contexts and preserve uncertain futures as a single weighted distribution. Hold time labels out of features.",
+ "candidate": "97 predefined behavioral and interaction features. Regularized L2 logistic regression, balanced by prefix class mass. C and threshold chosen by train-only nested validation. No adjustment on outer errors.",
+ "selection": "On inner predictions maximize pooled F1 under target FPR, then prefer lower FPR, smaller C and threshold closer to zero. With no feasible candidate choose lowest FPR, then highest F1. Operational target only, no guarantees.",
+ "Cs": [0.15, 0.6, 2.0],
+ "thresholds": [-0.5, 0.0, 0.5, 1.0, 1.5, 2.0],
+ "inner_fpr_targets": [0.03,0.1,0.1],
+ "check": "After weights freeze, new author-generated synthetic stress checks are descriptive only. No training on old STEP4, Zalo7h, pilot, News100 or challenges."
+}
