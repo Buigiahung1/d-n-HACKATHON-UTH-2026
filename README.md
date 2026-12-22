@@ -98,10 +98,10 @@ APK kết quả: `zalo-app/build/outputs/apk/debug/app-debug.apk`. Trên Linux/m
 
 | Môi trường | Kết quả đã ghi nhận |
 |---|---|
-| Bản nguồn trên nhánh, không model | Build debug thành công; 50/50 test không phụ thuộc tài nguyên đạt. |
-| R4 đầy đủ tại máy phát triển | 77/77 test cho mỗi giá trị cờ chế độ; lint release 0 lỗi, 13 cảnh báo. |
+| Bản nguồn trên nhánh, không model | Checkpoint R4 ghi nhận 50/50 test không phụ thuộc tài nguyên; clone hiện tại đã build debug lại. |
+| R4 đầy đủ tại máy phát triển | Checkpoint R4 ghi nhận 77/77 test cho mỗi giá trị cờ chế độ; clone công khai không có assets để tái hiện kết quả này. |
 | Máy ảo API 35, R4 đầy đủ | Cập nhật giữ phiên, kiểm tra tài khoản, SMS, tải tin. Inbox mô phỏng xử lý 20 sự kiện, loại 20 bản lặp, 10 lệnh phát, 0 lỗi. Không phải Zalo thật. |
-| Vivo V2116, Android 13 | Cập nhật R2 → R4, hash khớp, mở app và xác nhận quyền đọc/phát thông báo. Chưa nghiệm thu tin thật ở cả ba trạng thái. |
+| Vivo V2116, Android 13 | Checkpoint R4 ghi nhận cập nhật và kiểm tra mở app/quyền đọc-phát thông báo. Chưa nghiệm thu xử lý tin Zalo thật ở các trạng thái mở app, nền và khóa máy; không xem đây là chứng nhận tương thích chung. |
 
 ## 7. Quyền riêng tư và phát triển tiếp
 
@@ -110,3 +110,20 @@ Mật khẩu dùng PBKDF2-HMAC-SHA256 với salt ngẫu nhiên. Phiên duy trì 
 Ưu tiên tiếp theo: **nghiệm thu Zalo trên máy thật → giảm bỏ sót và nhắc nhầm bằng tập độc lập → kiểm tra Android 16 và hoàn tất quyền phân phối**. [Lộ trình chi tiết](docs/ROADMAP.md) nêu cách xử lý từng lỗi và tiêu chí xác nhận.
 
 Đây không phải ứng dụng chính thức của Zalo hoặc Bộ Công an. [Apache-2.0](docs/Apache-2.0.txt) áp dụng cho các thành phần có giấy phép tương ứng, không phải tuyên bố cấp phép chung cho toàn dự án. VNPhish có điều kiện phi thương mại. Chưa đủ căn cứ để phân phối thương mại hoặc công bố bản đầy đủ.
+
+## 8. Trạng thái clone sạch và phân phối R4
+
+Các kết quả dưới đây được chạy lại từ clone sạch của nhánh `feature/antiscam-uth-r4` tại commit `8eb1fe6` trên Windows 11, JDK 17.0.21, Gradle 8.11.1, AGP 8.9.1 và Android SDK Platform 36:
+
+- `:app:assembleDebug`: đạt; APK tạo tại `zalo-app/build/outputs/apk/debug/app-debug.apk`, SHA-256 `7CF5E601E4C242F31278F396BBF1013A0687CF672AF1D010E45CA6DA31211540`.
+- `:app:assembleRelease`: đạt nhưng tạo `app-release-unsigned.apk`; `apksigner` xác nhận **không verify** vì thiếu chữ ký phân phối.
+- `:app:lintRelease`: đạt. SDK command-line tools cảnh báo chỉ hiểu SDK XML tới version 3 trong khi gặp version 4.
+- Test không cần assets riêng: đạt. Full test cần assets riêng tư nên không được coi là đã đạt khi clone công khai; xem [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
+
+APK debug dùng debug keystore của máy build và không phải bản phát hành. Repo không chứa keystore, upload key, model weights, dữ liệu cá nhân, APK/AAB build output hoặc asset bị giới hạn quyền. Không tạo GitHub Release cho R4 cho tới khi có chữ ký phân phối và xác nhận quyền của mọi dữ liệu/model.
+
+### Thiết bị và giới hạn tương thích
+
+- Clone công khai này chưa được kiểm tra trên thiết bị kết nối trong phiên chuẩn bị hiện tại; ADB daemon không khởi động được.
+- Checkpoint R4 có ghi nhận AVD API 35 và Vivo V2116 Android 13 ở mức mở app/quyền/cập nhật; chưa nghiệm thu Zalo thật ở các trạng thái mở app, chạy nền và khóa màn hình.
+- `minSdk 26` là điều kiện build, không phải chứng nhận mọi điện thoại Android 8+ tương thích. Chưa nghiệm thu Android 16, TalkBack, cấu hình thấp, xoay ngang hoặc chu kỳ chạy nền dài.
