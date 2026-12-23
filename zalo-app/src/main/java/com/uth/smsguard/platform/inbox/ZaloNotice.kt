@@ -11,6 +11,7 @@ internal enum class ZaloNotice(val advice: String, val urgent: Boolean = false) 
     NONE(""),
     SPAM("Có dấu hiệu quảng cáo. Không đồng nghĩa với lừa đảo."),
     REVIEW("Nên kiểm tra lại yêu cầu hoặc đường dẫn qua kênh chính thức."),
+    CODE_OFFER("Đừng mở liên kết hay quét mã lạ. Tự mở ứng dụng chính thức để kiểm tra khoản tiền."),
     SHORTFALL("Nếu bạn định giúp tiền, hãy gọi lại qua số đã lưu để xác minh trước."),
     BORROW("Có lời mượn tiền gấp. Gọi lại số đã lưu để xác minh trước khi chuyển."),
     MODEL("Yêu cầu có dấu hiệu bất thường. Gọi lại qua số đã lưu để kiểm tra trước khi làm theo."),
@@ -38,7 +39,7 @@ internal data class ZaloAlertSummary(
         ZaloNotice.NONE -> this
         ZaloNotice.SPAM -> copy(spam = spam + 1,
             advice = if (high + suspicious == 0) notice.advice else advice)
-        ZaloNotice.REVIEW, ZaloNotice.SHORTFALL, ZaloNotice.BORROW, ZaloNotice.MODEL -> copy(suspicious = suspicious + 1,
+        ZaloNotice.REVIEW, ZaloNotice.CODE_OFFER, ZaloNotice.SHORTFALL, ZaloNotice.BORROW, ZaloNotice.MODEL -> copy(suspicious = suspicious + 1,
             advice = if (high == 0) notice.advice else advice)
         else -> copy(high = high + 1, advice = notice.advice)
     }

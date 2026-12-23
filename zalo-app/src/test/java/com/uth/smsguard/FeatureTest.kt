@@ -5,6 +5,9 @@ import org.junit.Test
 
 class FeatureTest {
     @Test fun sms() {
+        assertEquals(SmsKind.SERVICE,suggest("Goi cuoc di dong da gia han"))
+        assertEquals(SmsKind.STATE,suggest("Thong bao dich vu cong"))
+        assertEquals("Tự xưng cơ quan nhà nước",SmsKind.STATE.label)
         assertEquals(SmsKind.STATE,suggest("Thông báo dịch vụ công"))
         assertEquals(SmsKind.SERVICE,suggest("Viettel thông báo cước tháng"))
         assertEquals(SmsKind.SPAM,suggest("Khuyến mãi mua ngay"))

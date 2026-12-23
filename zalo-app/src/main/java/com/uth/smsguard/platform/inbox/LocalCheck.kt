@@ -16,8 +16,8 @@ internal data class FieldReview(val tp:Int=0,val fp:Int=0,val fn:Int=0,val tn:In
 }
 
 internal enum class ReadState(val text:String) {
-    WAIT("Chưa nhận tin Zalo"),
-    GAP("Chưa đọc được nội dung"),
+    WAIT("Chờ thông báo Zalo"),
+    GAP("Đã nhận · Chưa xét được"),
     SINGLE("Đang xét từng tin"),
     ROUTED("Đã nhận tin có mã ghép"),
     JOINED("Đã ghép được hội thoại")
@@ -48,6 +48,7 @@ internal object LocalCheck {
 
 internal val Outcome.reason:String get()=when(finalNotice){
     ZaloNotice.SECRET->"Có yêu cầu chuyển mã hoặc thông tin đăng nhập."
+    ZaloNotice.CODE_OFFER->"Tin yêu cầu thao tác với mã hoặc liên kết để nhận tiền."
     ZaloNotice.CONTROL->"Có yêu cầu điều khiển máy, ghi hoặc xem màn hình nhạy cảm."
     ZaloNotice.APPROVAL->"Có yêu cầu xác nhận đăng nhập trên thiết bị khác."
     ZaloNotice.PAYMENT->"Yêu cầu tiền đi kèm sức ép, thay đổi nơi nhận hoặc cản xác minh."

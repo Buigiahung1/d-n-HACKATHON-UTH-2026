@@ -10,7 +10,7 @@
 | [VNPhish – Phạm Thế Minh](https://huggingface.co/datasets/wikiepeidia/vnphish-dataset) | Tin đơn tiếng Việt mô phỏng; giữ 1.339 mẫu train | Bộ phụ trợ gợi ý xác minh khi thiếu ngữ cảnh | Xác minh danh tính, tự nâng lên cảnh báo khẩn |
 | [adamtc/scam_dialogues](https://huggingface.co/datasets/adamtc/scam_dialogues) | 3.250 cuộc gọi mô phỏng sau lọc | Bảng các tổ hợp hành vi thường gặp; nghiên cứu ngoài nhóm | Dùng kết cục cả cuộc để dự đoán lượt đầu |
 | News100 | 100 nguồn tin công khai | Gợi ý chủ đề liên quan | Gán nhãn lừa đảo cho người nhắn hoặc học từ người dùng |
-| SMS do người dùng dán | Một tin xử lý cục bộ | Luật gợi ý 5 nhãn, cho phép sửa tạm | Tự huấn luyện hoặc đồng bộ hộp thư |
+| SMS do người dùng dán | Một tin xử lý cục bộ | Kiểm tra nguy cơ bằng luật và H0 nếu có; phân nhóm chỉ ở hộp thư debug | Tự huấn luyện hoặc đồng bộ hộp thư |
 
 Bảng này mô tả **bản nghiên cứu đầy đủ**. Nhánh GitHub chứa mã, định nghĩa đặc trưng, cấu hình và số liệu tổng hợp, không chứa dữ liệu từng cuộc hay trọng số. Bản build không có tài nguyên mô hình dùng luật cục bộ.
 

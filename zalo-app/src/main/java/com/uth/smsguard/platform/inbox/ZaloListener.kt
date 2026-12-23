@@ -312,8 +312,9 @@ internal object ZaloMonitor {
 }
 
 class ZaloListener: NotificationListenerService(){
-    override fun onListenerConnected(){ ZaloMonitor.connected(this,true) }
+    override fun onListenerConnected(){ IngressDiagnostics.record(this,"connected");ZaloMonitor.connected(this,true) }
     override fun onListenerDisconnected(){
+        IngressDiagnostics.record(this,"disconnected")
         ZaloMonitor.connected(this,false)
         if(ZaloMonitor.enabled(this) && ZaloMonitor.hasAccess(this)) {
             try { requestRebind(ComponentName(this,ZaloListener::class.java)) } catch(_:RuntimeException){ /* wait for system rebind */ }
@@ -321,7 +322,10 @@ class ZaloListener: NotificationListenerService(){
     }
     override fun onDestroy(){ ZaloMonitor.connected(this,false);super.onDestroy() }
     private val inbox by lazy {ZaloInbox(this)}
-    override fun onNotificationPosted(posted:StatusBarNotification)=inbox.receive(posted)
+    override fun onNotificationPosted(posted:StatusBarNotification){
+        IngressDiagnostics.record(this,"callback")
+        inbox.receive(posted)
+    }
 }
 
 /** Android event boundary. The service and the offline fixture share this exact parser. */
@@ -331,8 +335,11 @@ internal class ZaloInbox(private val context:Context) {
 
     fun receive(posted:StatusBarNotification){
         val received=SystemClock.elapsedRealtime()
-        if(posted.packageName!="com.zing.zalo" || posted.user!=Process.myUserHandle() ||
-            !ZaloMonitor.enabled(context)||!ZaloMonitor.hasAccess(context))return
+        val gate=if(posted.packageName!="com.zing.zalo")IngressGate.OTHER_APP else
+            ingressGate(posted.packageName,posted.user==Process.myUserHandle(),
+                ZaloMonitor.enabled(context),ZaloMonitor.hasAccess(context))
+        IngressDiagnostics.record(context,gate.name)
+        if(gate!=IngressGate.ACCEPT)return
         ZaloMonitor.count(Observation.RECEIVED)
         val n=posted.notification
         if(!ZaloContextPolicy.isFresh(ZaloMonitor.since(context),posted.postTime,System.currentTimeMillis()) ||
@@ -341,9 +348,8 @@ internal class ZaloInbox(private val context:Context) {
                 Notification.CATEGORY_SERVICE,Notification.CATEGORY_PROGRESS,Notification.CATEGORY_ALARM))return skip()
         try {
             val extras=n.extras ?: return hidden()
-            if(extras.containsKey(Notification.EXTRA_MESSAGES)){
-                val batch=extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return hidden()
-                if(batch.isEmpty())return hidden()
+            val batch=extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+            if(!batch.isNullOrEmpty()){
                 if(batch.size>12)ZaloMonitor.count(Observation.CAPPED)
                 if(Build.VERSION.SDK_INT>=30){
                     val own=extras.getParcelable<Person>(Notification.EXTRA_MESSAGING_PERSON)

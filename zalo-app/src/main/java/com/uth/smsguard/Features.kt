@@ -20,18 +20,19 @@ internal fun displayName(raw:CharSequence?)=raw?.toString()?.trim()?.takeIf {
 }
 
 internal enum class SmsKind(val label:String) {
-    STATE("Nhà nước"), SERVICE("Dịch vụ / nhà mạng"), SPAM("Spam"),
+    STATE("Tự xưng cơ quan nhà nước"), SERVICE("Dịch vụ / nhà mạng"), SPAM("Spam"),
     RISK("Nghi lừa đảo"), UNKNOWN("Chưa rõ")
 }
 internal fun maskSms(raw:String)=raw.replace(Regex("""\p{Nd}"""),"•")
 internal fun suggest(raw:String):SmsKind {
-    val s=raw.lowercase()
-    val rule=Decision(null).apply(null,s,0L).rule
+    val s=java.text.Normalizer.normalize(raw.lowercase(),java.text.Normalizer.Form.NFD)
+        .replace(Regex("""\p{M}+"""),"").replace('đ','d')
+    val rule=Decision(null).apply(null,raw.lowercase(),0L).rule
     return when {
         rule.urgent -> SmsKind.RISK
-        rule==ZaloNotice.SPAM || listOf("khuyến mãi","quảng cáo","giảm giá","khuyen mai").any(s::contains) -> SmsKind.SPAM
-        listOf("dịch vụ công","ủy ban nhân dân","cơ quan thuế","vneid","công an").any(s::contains) -> SmsKind.STATE
-        listOf("viettel","vinaphone","mobifone","cước","gói data","nhà mạng").any(s::contains) -> SmsKind.SERVICE
+        rule==ZaloNotice.SPAM || listOf("quang cao","giam gia","khuyen mai").any(s::contains) -> SmsKind.SPAM
+        listOf("dich vu cong","uy ban nhan dan","co quan thue","vneid","cong an").any(s::contains) -> SmsKind.STATE
+        raw.contains("cước",true) || listOf("viettel","vinaphone","mobifone","cuoc di dong","goi cuoc","goi data","nha mang","tien cuoc","thanh toan cuoc").any(s::contains) -> SmsKind.SERVICE
         else -> SmsKind.UNKNOWN
     }
 }

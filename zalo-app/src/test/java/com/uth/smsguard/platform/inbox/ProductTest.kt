@@ -26,6 +26,30 @@ class ProductTest {
         c=c.add(Observation.LINKED)
         assertEquals(ReadState.JOINED,readState(c))
     }
+    @Test fun waitingIsNotProofOfProtection(){
+        val empty=SessionStats()
+        assertEquals("Chờ thông báo Zalo",readState(empty).text)
+        assertEquals("Đã nhận · Chưa xét được",readState(empty.add(Observation.RECEIVED).add(Observation.HIDDEN)).text)
+    }
+    @Test fun codeAndPayoutInOneRequestNeedsVerification(){
+        for(text in listOf("Nhấp vào mã dưới đây để lấy tiền", "Quét mã QR này để nhận tiền thưởng",
+            "Bấm vào liên kết này để nhận tiền")){
+            val out=LocalCheck.evaluate(text,false,Decision(null)).single()
+            assertTrue(text,out.post)
+            assertFalse(out.rule.urgent)
+            assertTrue(out.reason.contains("nhận tiền"))
+            assertTrue(out.detail.contains("chính thức"))
+        }
+        assertTrue(stream("Gửi mã xác nhận cho tôi").single().rule.urgent)
+    }
+    @Test fun doNotInferFraudFromAnIsolatedCodeOrWarning(){
+        listOf("Đừng nhấp vào mã này để lấy tiền", "Không nên bấm vào mã để nhận tiền",
+            "Ví dụ: quét mã QR này để nhận tiền", "Quét mã để xem thực đơn",
+            "Mình đã nhận tiền", "Dùng mã giảm giá", "Quét mã thanh toán tiền ăn",
+            "Tôi đã nhấp vào mã để nhận tiền", "Quét mã nhé. Hôm nay mình nhận tiền").forEach{
+            assertFalse(it,stream(it).single().post)
+        }
+    }
     @Test fun ratingCannotRepeat(){
         val r=FieldReview().vote(true,true).vote(false,true)
         assertEquals(1,r.tp);assertEquals(0,r.fn)

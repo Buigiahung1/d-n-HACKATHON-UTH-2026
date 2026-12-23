@@ -66,18 +66,24 @@ class CheckActivity:Activity(){
         setContentView(scroll)
         page.addView(text("AntiScam UTH   /   Trên thiết bị",15,blue))
         page.addView(text("Kiểm tra tin nhắn",24))
-        page.addView(text("Chỉ kiểm tra phần bạn chọn. Tránh nhập mã thật, mật khẩu và thông tin riêng tư.",15))
+        page.addView(text(if(shared)"Chỉ xét phần đã chọn · Không nhập mã thật."
+            else "Dán để kiểm tra ngay · Không nhập mã thật.",15))
         edit=EditText(this).apply{
             hint="Dán hoặc nhập tin cần kiểm tra"
+            setPadding(dp(14),dp(14),dp(14),dp(14));background=android.graphics.drawable.GradientDrawable().apply{setColor(Color.WHITE);cornerRadius=dp(16).toFloat()}
             textSize=17f;setTextColor(ink);minLines=2;maxLines=6;gravity=Gravity.START or Gravity.TOP
             isSaveEnabled=false;importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
             inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions=EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-            setText(input.orEmpty())
+            // Never place shared digits (including an OTP) in the visible editor.
+            filters=arrayOf(InputFilter.LengthFilter(LocalCheck.MAX_CHARS),InputFilter { src,a,b,_,_,_ ->
+                maskSms(src.subSequence(a,b).toString())
+            })
+            setText(maskSms(input.orEmpty()))
         }
         page.addView(edit)
         lines=CheckBox(this).apply{
-            text="Mỗi dòng là một tin cùng người gửi";textSize=16f;setTextColor(ink);minimumHeight=dp(52)
+            text="Cùng người gửi · Mỗi dòng một tin";textSize=16f;setTextColor(ink);minimumHeight=dp(52)
             isSaveEnabled=false
         }
         page.addView(lines)
@@ -92,11 +98,19 @@ class CheckActivity:Activity(){
             text="Xóa và đóng";isAllCaps=false;minimumHeight=dp(52)
             setOnClickListener{wipe();finish()}
         })
-        page.addView(text("Kết quả không xác nhận danh tính hay đảm bảo an toàn.",14))
+        page.addView(text("Kết quả chỉ để tham khảo.",14))
         lines.setOnCheckedChangeListener{_,_->seq++;result.text=""}
         edit.addTextChangedListener(object:android.text.TextWatcher{
             override fun beforeTextChanged(s:CharSequence?,start:Int,count:Int,after:Int){}
-            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){seq++;result.text=""}
+            override fun onTextChanged(s:CharSequence?,start:Int,before:Int,count:Int){
+                val version=++seq
+                result.text=""
+                // Only use a block the user inserted in the empty, masked field.
+                // Never poll the clipboard or count this as a listener event.
+                if(!shared && before==0 && start==0 && count>1 && count==s?.length){
+                    edit.post { if(version==seq && !isFinishing && !isDestroyed && edit.text.isNotBlank())evaluate() }
+                }
+            }
             override fun afterTextChanged(s:android.text.Editable?){}
         })
         if(input!=null)evaluate()
@@ -121,7 +135,7 @@ class CheckActivity:Activity(){
                 val warning=if(model==null || outcomes.any{it.failed})"AI chưa sẵn sàng. Chỉ kiểm tra theo quy tắc.\n" else ""
                 warning+outcomes.mapIndexed {j,o->
                     val prefix=if(multi)"Lượt "+(j+1)+" · " else ""
-                    prefix+o.label+if(o.post || j==outcomes.lastIndex)
+                    prefix+o.label+" · "+o.tone.label+if(o.post || j==outcomes.lastIndex)
                         "\n"+listOf(o.reason,o.detail).filter{it.isNotBlank()}.joinToString("\n") else ""
                 }.joinToString("\n\n")
             }catch(_:Exception){"Chưa kiểm tra được. Đừng làm theo yêu cầu khi chưa xác minh."}

@@ -221,6 +221,13 @@ internal object ZaloContextPolicy {
         return !secret.containsMatchIn(before) && !privateCode.containsMatchIn(before)
     }
 
+    // One request must link an action on a code/link to a promised payout.
+    // A code, a receipt or a sender name on its own is not evidence.
+    private val codeOffer = Regex(
+        """\b(?:nhap vao|bam(?: vao)?|quet|an vao|mo) (?:ma(?: qr)?|qr|lien ket|duong dan|link)""" +
+        """(?: (?:nay|do|duoi day|ben duoi|kem theo|ngay)){0,2} (?:de|thi|moi|se) (?:duoc )?(?:nhan|lay|linh) (?:ngay )?tien\b"""
+    )
+    private val codeContext = Regex("""\b(?:da|vua|dungmenh|khong|khoan|tranh|canh giac|canh bao|vi du|lua dao)\b""")
     private val deliveryOnly = Regex("""\b(?:ma dang nhap|ma xac (?:thuc|nhan)|otp)\b.{0,40}\b(?:gui ve|sap nhan|vua ve)\b""")
     private fun Int.all(mask:Int) = this and mask == mask
     fun contextNotice(bits: Int): ZaloNotice = when {
@@ -278,6 +285,8 @@ internal object ZaloContextPolicy {
         val suspectLink = link == Risk.HIGH || link == Risk.CAUTION
         if (unguarded &&
             (link == Risk.HIGH || suspectLink && action.containsMatchIn(request))) return ZaloNotice.LINK
+        if (actionable.any { codeOffer.containsMatchIn(it) && !codeContext.containsMatchIn(it) })
+            return ZaloNotice.CODE_OFFER
         if (suspectLink || money && (bits and (RUSH or CHANGE or AVOID)) != 0) return ZaloNotice.REVIEW
         if (request.startsWith("[qc]") || commercial.containsMatchIn(request) ||
             offers.findAll(request).map { it.value }.distinct().take(2).count() == 2)

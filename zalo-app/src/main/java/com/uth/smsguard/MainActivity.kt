@@ -21,8 +21,8 @@ import org.json.JSONObject
 class MainActivity: Activity() {
     private val ink=Color.rgb(16,33,62)
     private val muted=Color.rgb(64,83,111)
-    private val blue=Color.rgb(28,82,196)
-    private val paper=Color.rgb(245,248,253)
+    private val blue=Color.rgb(27,83,186)
+    private val paper=Color.rgb(243,246,251)
     private val green=Color.rgb(0,102,78)
     private val amber=Color.rgb(136,76,3)
     private val red=Color.rgb(159,39,32)
@@ -63,10 +63,11 @@ class MainActivity: Activity() {
     }
     private fun LinearLayout.action(label:String,primary:Boolean=false,act:()->Unit) {
         attach(Button(this@MainActivity).apply {
-            isAllCaps=false;text=label;textSize=16f;typeface=Typeface.DEFAULT_BOLD
-            setTextColor(if(primary)Color.WHITE else blue)
+            stateListAnimator=null;isAllCaps=false;text=label;textSize=16f;typeface=Typeface.DEFAULT_BOLD
+            setTextColor(if(primary)Color.WHITE else ink)
             background=round(if(primary) blue else Color.WHITE,if(primary) blue else Color.rgb(203,215,236))
             minimumHeight=dp(52);setPadding(dp(12),dp(10),dp(12),dp(10))
+            foreground=android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x2186aaff),null,round(Color.WHITE))
             setOnClickListener{act()}
         },12)
     }
@@ -105,7 +106,17 @@ class MainActivity: Activity() {
         monitor.onChange={if(page!=2 && !redrawPending){redrawPending=true;handler.postDelayed(repaint,100)}}
         draw()
     }
-    override fun onPause(){monitor.onChange=null;redrawPending=false;handler.removeCallbacks(repaint);if(page==2 && ::body.isInitialized)body.removeAllViews();super.onPause()}
+    private val inboxSync by lazy { InboxSync(this) }
+    private val smsWorker=java.util.concurrent.Executors.newSingleThreadExecutor()
+    private var smsJob:java.util.concurrent.Future<*>?=null
+    private var smsVersion=0
+    private fun cancelSmsCheck(){
+        smsVersion++
+        smsJob?.cancel(true)
+        smsJob=null
+    }
+    override fun onDestroy(){smsWorker.shutdownNow();super.onDestroy()}
+    override fun onPause(){cancelSmsCheck();inboxSync.stop();monitor.onChange=null;redrawPending=false;handler.removeCallbacks(repaint);if(page==2 && ::body.isInitialized)body.removeAllViews();super.onPause()}
     private fun go(n:Int){page=n;scroll.scrollTo(0,0);draw()}
     private val accounts by lazy { Accounts.local(this) }
     private var busy=false
@@ -114,7 +125,7 @@ class MainActivity: Activity() {
         removeAllViews()
         val title=if(register) "Đăng ký" else "Đăng nhập"
         line(title,26,ink,true,24)
-        line("Tài khoản chỉ dùng trên máy này. Không dùng tên thật hoặc mật khẩu Zalo.")
+        line("Chỉ trên máy này · Không dùng mật khẩu Zalo.")
         card {
             val container=this
             fun field(label:String,secret:Boolean):EditText {
@@ -131,8 +142,8 @@ class MainActivity: Activity() {
                     container.attach(this)
                 }
             }
-            val name=field("Bí danh (3–32 chữ không dấu, số, _)",false)
-            val pass=field("Mật khẩu (8–128 ký tự)",true)
+            val name=field(if(register)"Bí danh (3–32 chữ không dấu, số, _)" else "Bí danh",false)
+            val pass=field(if(register)"Mật khẩu (8–128 ký tự)" else "Mật khẩu",true)
             val message=TextView(this@MainActivity).apply{setTextColor(red)}
             attach(message,8)
             action(title,true){
@@ -158,12 +169,19 @@ class MainActivity: Activity() {
         }
     }
     private fun draw(){
+        cancelSmsCheck()
         handler.removeCallbacks(repaint);redrawPending=false
         tabs.removeAllViews()
         if(!accounts.active()){accountPage();return}
         listOf("Zalo","Lịch sử","SMS","Tin mới","Cài đặt").forEachIndexed{j,s->
             tabs.addView(Button(this).apply {
-                text=s;isAllCaps=false;textSize=13f;isSelected=j==page
+                text=s;isAllCaps=false;textSize=12f;isSelected=j==page
+                val icon=getDrawable(intArrayOf(R.drawable.r4_tab0,R.drawable.r4_tab1,R.drawable.r4_tab2,R.drawable.r4_tab3,R.drawable.r4_tab4)[j])!!.mutate()
+                icon.setTint(if(isSelected)blue else muted)
+                setCompoundDrawablesWithIntrinsicBounds(null,icon,null,null)
+                compoundDrawablePadding=dp(4)
+                stateListAnimator=null
+                if(isSelected)typeface=Typeface.DEFAULT_BOLD
                 setTextColor(if(j==page)blue else muted);minimumHeight=dp(48);setPadding(0,dp(6),0,dp(6))
                 background=round(if(j==page)Color.rgb(225,236,255) else Color.WHITE)
                 setOnClickListener{go(j)}
@@ -172,8 +190,9 @@ class MainActivity: Activity() {
         body.removeAllViews()
         when(page){0->home();1->historyPage();2->smsPage();3->newsPage();else->settingsPage()}
     }
+    private val zaloPackage="com.zing.zalo"
     private fun installed():Boolean = try {
-        packageManager.getApplicationInfo("com.zing.zalo",0).enabled
+        packageManager.getApplicationInfo(zaloPackage,0).enabled
     }catch(_:PackageManager.NameNotFoundException){false}
     private fun home()=with(body){
         val c=this@MainActivity
@@ -184,6 +203,7 @@ class MainActivity: Activity() {
         val hasZalo=installed()
         val ready=on && access && can && connected
         val stats=monitor.stats
+        val state=readState(stats)
         card(if(ready && hasZalo && stats.classified>0) Color.rgb(222,246,239) else Color.rgb(227,237,255)){
             line(when{
                 !on->"Bảo vệ đang tắt"
@@ -191,7 +211,7 @@ class MainActivity: Activity() {
                 !can->"Cảnh báo đang bị chặn"
                 !connected->"Chờ kết nối"
                 !hasZalo->"Chưa thấy ứng dụng Zalo"
-                else->"Đang bảo vệ Zalo"
+                else->state.text
             },23,if(ready && hasZalo && stats.classified>0)green else ink,true)
             line(when{
                 !on->"Kiểm tra thông báo Zalo trên máy. Không gửi tin nhắn đi."
@@ -199,8 +219,11 @@ class MainActivity: Activity() {
                 !can->"Cho phép AntiScam phát thông báo để nhận cảnh báo khẩn."
                 !connected->"Kiểm tra lại quyền đọc cho AntiScam UTH."
                 !hasZalo->"Kiểm tra Zalo có được cài và bật trong cùng hồ sơ Android. Bạn vẫn có thể tự chọn văn bản."
-                else->"Không gửi tin nhắn ra ngoài. Hãy xác minh qua số đã lưu."
+                state==ReadState.WAIT->"Chỉ xét nội dung hiện trong thông báo."
+                state==ReadState.GAP->"Thử dán tin để kiểm tra."
+                else->"Xác minh qua số đã lưu."
             },16,ink)
+            if(ready)line("Đã nhận ${stats[Observation.RECEIVED]} · Đọc được ${stats[Observation.EXTRACTED]} · Đã xét ${stats.classified}",14,muted)
             if(!ready) action(when{
                 !on->"Bật bảo vệ";!access->"Mở quyền đọc";!can->"Cho phép cảnh báo";else->"Kết nối lại"
             },true){
@@ -217,21 +240,23 @@ class MainActivity: Activity() {
                     if(monitor.review.rated) line("Đã ghi nhận đánh giá của bạn.",14,green)
                     else action("Đánh giá lượt này"){rate(result)}
                 }
-            }else if(connected && hasZalo && stats.classified==0)card{
-                line("Cách nhận tin",18,ink,true)
-                line("Chỉ nội dung hiện trong thông báo mới được kiểm tra. Nếu đang ở trong cuộc trò chuyện, hãy về màn hình chính để thử.")
             }
             if(stats[Observation.HIDDEN]>0)line("Xám · Có thông báo ẩn nội dung, chưa thể đánh giá.",15,muted)
             if(ready && !monitor.canPost(c,true))line("Kênh gợi ý xác minh đang tắt.",15,amber)
             if(stats[Observation.BLOCKED]+stats[Observation.ERROR]+stats[Observation.CAPPED]>0)
                 line("Có lượt bị gián đoạn. Xem Cài đặt để kiểm tra.",15,amber)
         }
-        action("Kiểm tra tin nhắn",ready){
+        action(if(ready && stats.classified==0)"Dán hoặc nhập tin để kiểm tra" else "Kiểm tra tin nhắn",ready){
             startActivity(Intent(c,CheckActivity::class.java))
         }
-        if(!on)line("Có thể chia sẻ văn bản tới AntiScam UTH ngay cả khi tắt bảo vệ.",15)
+        if(ready && hasZalo)action("Không nhận được tin?"){
+            AlertDialog.Builder(c).setTitle("Kiểm tra thông báo Zalo")
+                .setMessage("Bật Báo tin nhắn mới, kiểm tra chuông cuộc trò chuyện và để Zalo ở nền. Nếu thông báo không có nội dung, hãy dán hoặc chia sẻ văn bản vào AntiScam.")
+                .setPositiveButton("Mở Zalo"){_,_->zaloPreferences()}
+                .setNeutralButton("Kênh Android"){_,_->notificationSettings(zaloPackage)}
+                .setNegativeButton("Đóng",null).show()
+        }
         if(on)action("Tắt bảo vệ"){monitor.update(c,false);draw()}
-        line("Chỉ xét phần tin hiển thị. Hãy gọi số quen thuộc để xác minh trước khi chuyển tiền.",14,muted,top=16)
     }
     private fun rate(v:Outcome) {
         val target=v
@@ -250,7 +275,7 @@ class MainActivity: Activity() {
     }
     private fun historyPage()=with(body) {
         line("Cảnh báo trong phiên",22,ink,true)
-        if(monitor.history.isEmpty())line("Chưa có cảnh báo. Tin nhắn gốc và tên người gửi không được ghi lại.")
+        if(monitor.history.isEmpty())line("Chưa có cảnh báo.")
         else{
             action("Xóa lịch sử phiên"){monitor.clearHistory(this@MainActivity)}
             monitor.history.forEachIndexed{j,v->card {
@@ -294,58 +319,77 @@ class MainActivity: Activity() {
     }
     private fun smsPage()=with(body){
         val c=this@MainActivity
-        line("Phân loại SMS",23,ink,true)
-        line("Dán một tin. Không đọc hộp thư hay đồng bộ. Chỉ che chữ số, không nhập mã thật.")
+        line("Kiểm tra SMS",25,ink,true)
+        line("Che chữ số · Không nhập mã thật")
         card {
             val edit=EditText(c).apply {
-                hint="Dán SMS tại đây"
+                hint="Dán tin nhắn nghi lừa đảo…"
+                gravity=Gravity.TOP
+                background=round(paper)
+                setPadding(dp(14),dp(14),dp(14),dp(14))
+                setTextColor(ink);setHintTextColor(muted);textSize=16f
                 minLines=3
                 maxLines=6
                 isSaveEnabled=false
                 importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO
                 inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 imeOptions=android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
-                filters=arrayOf(InputFilter.LengthFilter(4096),InputFilter { src,a,b,_,_,_ ->
+                filters=arrayOf(InputFilter.LengthFilter(LocalCheck.MAX_CHARS),InputFilter { src,a,b,_,_,_ ->
                     maskSms(src.subSequence(a,b).toString())
                 })
             }
             attach(edit)
             val output=stack()
             edit.addTextChangedListener(object:android.text.TextWatcher{
-                override fun afterTextChanged(t:android.text.Editable?){output.removeAllViews()}
+                override fun afterTextChanged(t:android.text.Editable?){cancelSmsCheck();output.removeAllViews()}
                 override fun beforeTextChanged(s:CharSequence?,a:Int,b:Int,n:Int){}
                 override fun onTextChanged(s:CharSequence?,a:Int,b:Int,n:Int){}
             })
-            action("Phân loại",true){
-                if(edit.text.isBlank())toast("Hãy nhập một tin SMS.")
-                else with(output){
-                    removeAllViews()
-                    val kind=suggest(edit.text.toString())
-                    val label=TextView(c).apply { text="Gợi ý: "+kind.label;textSize=18f;setTextColor(ink) }
-                    attach(label,14)
-                    line("Chỉ dựa trên nội dung, không xác nhận nơi gửi. Hãy tra số liên hệ trên ứng dụng chính thức.")
-                    action("Sửa phân loại"){
-                        AlertDialog.Builder(c).setTitle("Nhãn cho tin này").setItems(SmsKind.values().map{it.label}.toTypedArray()){_,j->
-                            label.text="Bạn chọn: "+SmsKind.values()[j].label
-                        }.show()
+            action("Kiểm tra nguy cơ",true){
+                val message=edit.text.toString()
+                if(message.isBlank()){toast("Hãy nhập một tin SMS.");return@action}
+                cancelSmsCheck()
+                val version=smsVersion
+                output.removeAllViews()
+                output.line("Đang kiểm tra trên máy…")
+                val ctx=c.applicationContext
+                smsJob=smsWorker.submit {
+                    val model=try{loadH0(ctx)}catch(_:Exception){null}
+                    val risk=try{LocalCheck.evaluate(message,false,Decision(model)).single()}catch(_:Exception){null}
+                    handler.post {
+                        if(version!=smsVersion || !output.isAttachedToWindow)return@post
+                        output.removeAllViews()
+                        if(risk==null)output.line("Không kiểm tra được. Hãy xác minh qua kênh chính thức.",16,amber)
+                        else {
+                            if(model==null || risk.failed)output.line("AI chưa sẵn sàng. Chỉ xét theo quy tắc.",14,amber)
+                            output.showResult(risk)
+                        }
                     }
                 }
             }
             attach(output)
             action("Xóa tin"){edit.text.clear()}
         }
-        line("Nhãn chỉ áp dụng cho tin này và mất khi rời mục SMS. Spam không đồng nghĩa với lừa đảo.",14)
+        if(inboxSync.available)card {
+            line("Hộp thư SMS",19,ink,true)
+            line("Phân nhóm trên máy · Cần quyền SMS",14)
+            action("Đồng bộ SMS đến"){
+                AlertDialog.Builder(c).setTitle("Đồng bộ SMS đến?")
+                    .setMessage("Đọc tin đến để phân nhóm trên máy. Chỉ hiện giờ và nhãn. Không lưu nội dung. Nhãn sửa mất khi đóng. Spam không đồng nghĩa với lừa đảo. Nếu vừa cấp quyền, bấm đồng bộ lại.")
+                    .setPositiveButton("Đồng bộ"){_,_->inboxSync.start()}
+                    .setNegativeButton("Hủy",null).show()
+            }
+        }
     }
-
     private fun newsPage()=with(body){
         val c=this@MainActivity
         val prefs=Bulletins.prefs(c)
         val on=Bulletins.enabled(c)
         val stamp=prefs.getLong("updated",0)
         line("Thủ đoạn mới",23,ink,true)
-        line("Nguồn: Bộ Công an · bocongan.gov.vn",15,blue,true)
-        line(if(stamp==0L)"Bản có sẵn · Chưa cập nhật trực tuyến" else "Cập nhật: "+java.text.DateFormat.getDateTimeInstance().format(java.util.Date(stamp)))
-        if(!Bulletins.network(c))line("Ngoại tuyến · Đang xem tin lưu trên máy",15,amber)
+        line("Bộ Công an · bocongan.gov.vn",15,blue,true)
+        line(if(stamp==0L)"Bản lưu trên máy" else "Cập nhật: "+java.text.DateFormat.getDateTimeInstance().format(java.util.Date(stamp)))
+        if(!Bulletins.network(c))line("Ngoại tuyến",15,amber)
         prefs.getString("status","")?.takeIf{it.isNotBlank()}?.let{line(it,15,red)}
         fun refresh(){
             toast("Đang kiểm tra nguồn tin…")
@@ -353,7 +397,7 @@ class MainActivity: Activity() {
                 runOnUiThread{if(!isDestroyed && !isFinishing && page==3)draw()}
             }
         }
-        line("Nếu đồng ý, ứng dụng tải tin khi có mạng, khoảng 12 giờ/lần tùy Android. Không gửi tin nhắn. Mở bài sẽ chuyển sang trình duyệt.",14)
+        line("Tải tin khoảng 12 giờ/lần · Không gửi tin nhắn.",14)
         action(if(on)"Tắt cập nhật định kỳ" else "Đồng ý cập nhật định kỳ",!on){
             Bulletins.consent(c,!on)
             draw()
@@ -364,7 +408,7 @@ class MainActivity: Activity() {
             card {
                 line(article.date,14)
                 line(article.title,18,ink,true)
-                action("Đọc trên trang Bộ Công an"){
+                action("Mở bài gốc ↗"){
                     open(Intent(Intent.ACTION_VIEW,android.net.Uri.parse(ORIGIN+article.path)))
                 }
             }
@@ -384,7 +428,8 @@ class MainActivity: Activity() {
 
     private fun settingsPage()=with(body){
         val c=this@MainActivity
-        action("Tương thích Android và chạy nền"){
+        line("Cài đặt",25,ink,true)
+        action("Android & chạy nền"){
             AlertDialog.Builder(c).setTitle("Android 8.0 trở lên").setMessage(
                 "Không giới hạn hãng máy. Chưa kiểm chứng mọi điện thoại, máy tính bảng hoặc kích thước màn hình.\n\n"+
                 "Cấp quyền đọc thông báo để kiểm tra Zalo. Android 13 trở lên cần thêm quyền phát thông báo; kiểm tra từng kênh cảnh báo và chế độ Không làm phiền.\n\n"+
@@ -394,7 +439,7 @@ class MainActivity: Activity() {
                 open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:$packageName")))
             }.show()
         }
-        action("Đăng xuất"){endSession(false)}
+
         action("Quyền riêng tư"){
             AlertDialog.Builder(c).setTitle("Dữ liệu trên thiết bị").setMessage(
                 "Bí danh và mật khẩu lưu dạng băm. Phiên duy trì đến khi đăng xuất. Không đồng bộ tài khoản.\n\n"+
@@ -415,6 +460,9 @@ class MainActivity: Activity() {
                 line("H0 xét tối đa 4 lượt. Kiểm tra thủ công: tối đa 4.096 ký tự, 8 lượt.")
 
                 line(monitor.stats.display(),15,ink)
+                val ingress=IngressDiagnostics.snapshot(c)
+                line("Kỹ thuật (từ khi cài): kết nối ${ingress["connected"]} · ngắt ${ingress["disconnected"]} · callback ${ingress["callback"]} · Zalo hợp lệ ${ingress["ACCEPT"]}",14)
+                line("Lọc trước Đã nhận: app khác ${ingress["OTHER_APP"]} · hồ sơ khác ${ingress["OTHER_PROFILE"]} · bảo vệ tắt ${ingress["PROTECTION_OFF"]} · thiếu quyền ${ingress["ACCESS_MISSING"]}. Không chứa tin/tên. Bộ đếm phiên có thể reset.",14)
                 val r=monitor.review
                 line("Bạn đã đánh giá "+r.total+" lượt. Báo nhầm "+r.fp+" · Bỏ sót "+r.fn,15,ink)
                 line("Bản nghiên cứu phi thương mại. H0 xét ngữ cảnh, AI bổ sung xét tin đơn. Dữ liệu mô phỏng, không tự học từ tin của bạn.",14)
@@ -429,13 +477,19 @@ class MainActivity: Activity() {
             monitor.setQuiet(c,!monitor.quiet(c));draw()
         }
         action("Quyền đọc thông báo"){accessSettings()}
-        action("Cài đặt thông báo"){notificationSettings()}
+        action("Thông báo của AntiScam"){notificationSettings()}
+        if(installed()){
+            action("Tùy chọn trong Zalo"){zaloPreferences()}
+            action("Kênh Zalo trên Android"){notificationSettings(zaloPackage)}
+        }
+        line("Tài khoản",18,ink,true,20)
+        action("Đăng xuất"){endSession(false)}
         action("Xóa tài khoản trên máy"){
             AlertDialog.Builder(c).setTitle("Xóa tài khoản đang dùng?")
                 .setMessage("Xóa thông tin đăng nhập và phiên của tài khoản này, tắt bảo vệ và lịch cập nhật. Không thể hoàn tác. Không ảnh hưởng tài khoản khác.")
                 .setNegativeButton("Hủy",null).setPositiveButton("Xóa tài khoản"){_,_->endSession(true)}.show()
         }
-        line("Ứng dụng chỉ xét bản xem trước Zalo khi bạn bật bảo vệ. Nhắc xác minh của AI luôn dùng kênh yên lặng.",15)
+
     }
     private fun consent(){
         AlertDialog.Builder(this).setTitle("Cho phép kiểm tra Zalo?").setMessage(
@@ -447,7 +501,20 @@ class MainActivity: Activity() {
     }
     private fun open(i:Intent) { try{startActivity(i)}catch(_:RuntimeException){toast("Hãy mở Cài đặt Android để cấp quyền.")} }
     private fun accessSettings()=open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-    private fun notificationSettings()=open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))
+    private fun notificationSettings(pkg:String=packageName)=open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,pkg))
+    private fun zaloPreferences(){
+        // Resolve the published preferences category, not an internal activity name.
+        val prefs=Intent(Intent.ACTION_MAIN).addCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES)
+            .setPackage(zaloPackage)
+        val target=packageManager.queryIntentActivities(prefs,0).mapNotNull { it.activityInfo }
+            .firstOrNull { it.exported && it.packageName==zaloPackage }
+        if(target!=null)try {
+            startActivity(prefs.setClassName(zaloPackage,target.name))
+            return
+        }catch(_:ActivityNotFoundException){}catch(_:SecurityException){}
+        toast("Trong Zalo: Cá nhân → Cài đặt → Thông báo.")
+        notificationSettings(zaloPackage)
+    }
     private fun alerts(){
         val p=getSharedPreferences("zalo",MODE_PRIVATE)
         if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED && !p.getBoolean("asked",false)){
@@ -466,6 +533,7 @@ class MainActivity: Activity() {
             .put("decisionP95",s.decisionPercentile(95)?:JSONObject.NULL)
             .put("samples",s.sampleCount).put("p50",s.percentile(50)?:JSONObject.NULL).put("p95",s.percentile(95)?:JSONObject.NULL)
         Observation.values().forEach{o.put(it.name,s[it])}
+        o.put("ingressTechnicalTotals",JSONObject(IngressDiagnostics.snapshot(this)))
         val r=monitor.review
         o.put("feedback",JSONObject().put("alert_needed",r.tp).put("alert_unneeded",r.fp)
             .put("no_alert_needed",r.fn).put("no_alert_unneeded",r.tn))

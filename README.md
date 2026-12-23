@@ -10,6 +10,8 @@
 
 > **Phạm vi nhánh:** mã Android, bộ luật, test, mã nghiên cứu H0 và bộ phụ trợ tin đơn. Không đưa dữ liệu từng tin, trọng số, khóa ký hoặc APK lên Git. Khi clone và build, app chạy bằng luật, không có suy luận bằng trọng số hoặc gợi ý chủ đề News100. Mục Tin mới trực tuyến hoạt động độc lập. Không dùng số liệu của bản đầy đủ để quảng bá bản chỉ có luật.
 
+**Bắt đầu:** [Clone và build](#5-build-và-kiểm-thử) · [Cài APK và kiểm thử bảo mật](docs/LOCAL_VERIFICATION.md) · [Huấn luyện H0](docs/DATASET.md) · [Điều kiện phân phối](docs/DISTRIBUTION.md).
+
 ## 1. Chức năng
 
 | Mục | Người dùng làm gì? | Ứng dụng xử lý ra sao? |
@@ -18,9 +20,20 @@
 | Zalo | Bật bảo vệ và cấp quyền đọc/phát thông báo | Chỉ xét bản xem trước có thể đọc của Zalo trong cùng hồ sơ. Hiện mức, lý do và cách kiểm tra. Tên hiển thị nếu có và phù hợp, không được xem là bằng chứng danh tính. |
 | Kiểm tra tin nhắn | Nhập văn bản, chia sẻ văn bản thuần hoặc chọn một đoạn để kiểm tra | Một tin hoặc tối đa 8 lượt cùng người gửi, tổng 4.096 ký tự. Không mở đường dẫn trong tin. Không nhập thông tin thật. |
 | Lịch sử | Xem hoặc xóa cảnh báo của phiên | Giữ tối đa 30 kết quả trong bộ nhớ, không tạo kho tin nhắn hoặc danh bạ. Phản hồi chỉ là số đếm, không tự train. |
-| SMS | Dán một tin → Phân loại → Sửa phân loại | Gợi ý Nhà nước, Dịch vụ/nhà mạng, Spam, Nghi lừa đảo hoặc Chưa rõ. Che chữ số. Không đọc hộp thư, không đồng bộ. Nhãn sửa chỉ áp dụng cho tin hiện tại. |
+| Kiểm tra SMS nghi lừa đảo | Dán một tin → Kiểm tra nguy cơ | Che chữ số, kiểm tra tại máy, hiển thị mức cảnh báo, lý do khi có dấu hiệu và cách xác minh. Không cần quyền đọc SMS. Sửa hoặc xóa tin sẽ bỏ kết quả cũ. |
+| Hộp thư SMS (debug) | Đồng bộ SMS đến → cấp quyền rồi bấm lại | Chỉ hiện giờ và nhãn cục bộ. Có thể sửa nhóm trong phiên: tự xưng cơ quan nhà nước, dịch vụ/nhà mạng, spam, nghi lừa đảo hoặc chưa rõ. Không đồng bộ nền. Release không đọc hộp thư. |
 | Tin mới | Xem tiêu đề, ngày, lần cập nhật, mở bài chính thức | Sau khi đồng ý, tải [chuyên mục của Bộ Công an](https://www.bocongan.gov.vn/chuyen-muc/canh-bao-toi-pham-1750063351) qua HTTPS khoảng 12 giờ/lần khi có mạng và Android cho phép. Có cập nhật thủ công, báo lỗi và bản lưu ngoại tuyến. |
 | Cài đặt | Ẩn tên, chọn kênh thông báo, xem Chi tiết, tắt quyền, đăng xuất hoặc xóa tài khoản | Mặc định không đưa tên vào cảnh báo hệ thống. Đăng xuất tắt bảo vệ và lịch tin. Xóa tài khoản có xác nhận và chỉ áp dụng cho tài khoản đang dùng. |
+
+Giới hạn quyền và đồng bộ SMS: [SMS_POLICY](docs/SMS_POLICY.md).
+
+### Tin người lạ đến nhưng không có cảnh báo
+
+“Đã nhận” ở **máy gửi** không đồng nghĩa với việc Zalo đăng thông báo trên **máy nhận**. R4 chỉ xét bản xem trước do Android chuyển đến, không mở cuộc trò chuyện, đọc lịch sử hay tự lấy nội dung từ bộ nhớ tạm.
+
+1. Ở thẻ Zalo, xem **Đã nhận / Đọc được / Đã xét** trong phiên. Nếu không tăng, chọn **Mở tùy chọn thông báo Zalo** khi đang chờ, hoặc **Cài đặt → Tùy chọn trong Zalo**. Trong Zalo, kiểm tra **Cá nhân → Cài đặt → Thông báo → Báo tin nhắn mới** và chuông của cuộc trò chuyện. Kiểm tra thêm **Cài đặt → Kênh Zalo trên Android** trong R4. [Trợ giúp chính thức của Zalo](https://help.zalo.me/huong-dan/chuyen-muc/nhan-tin-va-goi/khac-phuc-loi-nhan-tin/khac-phuc-loi-thong-bao-zalo/).
+2. Để Zalo ở nền khi kiểm tra. Nếu không có thông báo hoặc nội dung bị ẩn, R4 không thể tự đọc tin hay biết tên. Không cần bật hiện nội dung trên màn hình khóa. Khi số nhận tăng nhưng không cảnh báo, xem **Cài đặt → Chi tiết** để phân biệt ẩn, bỏ qua, trùng, đã xét và bị chặn. Một thông báo có thể chứa nhiều tin.
+3. Nếu cần kiểm tra ngay, chọn văn bản và chia sẻ tới AntiScam hoặc dán riêng phần tin cần kiểm tra vào ô trống. Khối văn bản được kiểm tra tại máy sau khi che chữ số. Khi gõ tay, bấm **Kiểm tra ngay**. Không nhập mã thật. Kết quả thủ công không được tính là cảnh báo tự động.
 
 ### Ý nghĩa màu
 
@@ -81,7 +94,7 @@ Hai dòng khác đơn vị đo. **Chưa có tập Zalo thật độc lập đủ
 Cần JDK 17, Android SDK Platform 36, Android SDK Build Tools 35.0.0 và Android Studio hoặc terminal. Cấu hình `ANDROID_HOME` hoặc `sdk.dir` trong `local.properties` riêng. Gradle Wrapper 8.11.1, Android Gradle Plugin 8.9.1, Kotlin 2.0.21. Lần build đầu cần mạng để tải công cụ. Không cần backend hay Python để chạy app.
 
 ```powershell
-git clone --branch feature/antiscam-uth-r4 https://github.com/Buigiahung1/d-n-HACKATHON-UTH-2026.git
+git clone --single-branch --branch feature/antiscam-uth-r4-ui-docs https://github.com/Buigiahung1/d-n-HACKATHON-UTH-2026.git
 cd d-n-HACKATHON-UTH-2026
 .\gradlew.bat :app:assembleDebug
 ```
@@ -91,12 +104,16 @@ APK kết quả: `zalo-app/build/outputs/apk/debug/app-debug.apk`. Trên Linux/m
 **Kiểm thử không cần tài nguyên riêng** (PowerShell):
 
 ```powershell
-.\gradlew.bat :app:testDebugUnitTest --tests '*AccountTest' --tests '*SessionBoundaryTest' --tests '*FeatureTest' --tests '*ContextTest' --tests '*DeliveryTest' --tests '*LiveCheckTest' --tests '*PreviewTest' --tests '*ProductTest' --tests '*VivoProbeTest'
+.\gradlew.bat :app:testDebugUnitTest --tests '*AccountTest' --tests '*SessionBoundaryTest' --tests '*FeatureTest' --tests '*ContextTest' --tests '*DeliveryTest' --tests '*LiveCheckTest' --tests '*PreviewTest' --tests '*ProductTest' --tests '*IngressGateTest' --tests '*VivoProbeTest'
 ```
 
 **Kiểm thử đầy đủ:** ba lớp CoverageTest, DecisionTest, FieldRegressionTest cần bộ tài nguyên khớp. Chỉ khi được phép, đặt `uth2_signals.txt`, `uth2_weights.txt`, `support12.txt`, `intent12.txt` và `topics.bin` vào `zalo-app/src/main/assets/` (được Git bỏ qua). Chạy `.\gradlew.bat :app:testDebugUnitTest :app:lintRelease`. Không vô hiệu hóa test để che lỗi thiếu tài nguyên. [DeviceCheck](zalo-app/src/androidTest/java/qa/uth/DeviceCheck.kt) chỉ dành cho máy ảo thử nghiệm riêng, không cài trên điện thoại cá nhân.
 
 ## 6. Minh chứng và giới hạn
+
+**Bản giao diện 23/12/2026:** 81/81 JVM với tài nguyên nội bộ. AVD API 35 từng gặp ANR khi Android chờ ZaloListener, hai lần chạy lại đạt; chưa xác định nguyên nhân. Vivo V2116 Android 13: cập nhật giữ dữ liệu, mở được và quyền còn cấp. Trong một ca người lạ ở bản trước, số lượt đăng/cập nhật Zalo không tăng nên không có đầu vào để cảnh báo. Chưa nghiệm thu toàn bộ luồng trên máy thật.
+
+**Các mốc lịch sử trước bản giao diện:**
 
 | Môi trường | Kết quả đã ghi nhận |
 |---|---|
@@ -113,7 +130,7 @@ Mật khẩu dùng PBKDF2-HMAC-SHA256 với salt ngẫu nhiên. Phiên duy trì 
 
 Đây không phải ứng dụng chính thức của Zalo hoặc Bộ Công an. [Apache-2.0](docs/Apache-2.0.txt) áp dụng cho các thành phần có giấy phép tương ứng, không phải tuyên bố cấp phép chung cho toàn dự án. VNPhish có điều kiện phi thương mại. Chưa đủ căn cứ để phân phối thương mại hoặc công bố bản đầy đủ.
 
-## 8. Trạng thái clone sạch và phân phối R4
+## 8. Lịch sử kiểm chứng ở bản cũ (không phải kết quả nhánh này)
 
 Các kết quả dưới đây được chạy lại từ clone sạch của nhánh `feature/antiscam-uth-r4` tại commit `8eb1fe6` trên Windows 11, JDK 17.0.21, Gradle 8.11.1, AGP 8.9.1 và Android SDK Platform 36:
 
