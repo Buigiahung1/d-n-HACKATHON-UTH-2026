@@ -64,7 +64,7 @@ flowchart TD
     E --> G[Quyết định, lý do, cách xác minh]
     F --> G
     G --> H[Giao diện và cảnh báo khi cần]
-    I[SMS dán thủ công] --> J[Che chữ số và gợi ý nhãn tại máy]
+    I[SMS dán thủ công] --> J[Che chữ số và kiểm tra nguy cơ tại máy]
     K[Người dùng đồng ý tải tin] --> L[HTTPS đến Bộ Công an]
     L --> M[Danh sách tin và bộ nhớ đệm]
 ```
